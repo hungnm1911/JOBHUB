@@ -2,31 +2,29 @@
 
 ## Current project state
 
-Implemented the selected Bàn điều hành with real APIs: review summary/server-paged
-list + existing snapshot decisions, Companies/Recruiters, Accounts/membership,
-immutable FIELD/POSITION creation, announcement preview/publish/progress, own inbox,
-shared Company support and status statistics. Manager support + notifications are
-implemented. Candidate/Recruiter retain existing inbox and receive announcements.
-Final common Frontend gate passed. Generic lifecycle actions are offered only for
-Candidate or resolved Recruiter accounts; unresolved Company Staff is read-only.
+Admin–Company support was removed by user approval on 2026-11-29: no support pages,
+links, Manager menu, resource API, form schema, notification action or subscription
+remains. Admin/Manager notification inbox, announcements, statistics and all
+account/Company/category/review workflows remain implemented. Application chat is
+unchanged. The approved shadcn Charts/Recharts visual redesign will be delivered
+separately for review, without a commit/push until requested.
 
 ## Deferred / not started
 
-Production deployment, native zoom/assistive technology review and large-dataset
-load tests remain unverified. No scheduled/recallable broadcast, attachment,
-receipts/typing, trend charts or recruitment-chat Admin access. Existing production
-build warns about chunks larger than 500 kB.
+Visual redesign review and its browser verification are separate from the removal
+commit. Native zoom/assistive technology, production deployment and load tests are
+not claimed. Existing build warns about a chunk larger than 500 kB.
 
 ## Verification status
 
-- Final common FE gate passed tests, lint and production build after fixing
-  three existing Candidate lint blockers. Node 24 uses the compatibility environment flag:
-  `NODE_OPTIONS=--no-experimental-global-navigator yarn verify:agent`.
-- Headless Chrome with a separate temporary MongoDB/real BE + FE passed 10 checks:
-  summary and oldest pending records; server Account pagination; Company current
-  detail/Manager/Recruiter list; broadcast preview/publish/worker progress;
-  category creation; live Admin↔Manager Socket chat; per-User read state; Manager
-  broadcast/support inbox; statistics; eight Admin routes at 390px without page
-  overflow. No browser page errors. Desktop 1440×1000 and mobile 390×844.
-- Browser checks do not claim production validation or full coverage of existing
-  account/Company destructive actions, SMTP approval mail or every error state.
+- Removal common gate passed: `NODE_OPTIONS=--no-experimental-global-navigator yarn verify:agent`:
+  all included tests, ESLint and production build passed (2 retirement tests added
+  to the canonical gate). Node 24 compatibility flag is for the existing harness.
+- Retirement tests verify old Admin/Manager routes are absent, inbox/statistics stay
+  routable, retired form/event/notification exports are gone and original recruitment
+  message/notification vocabularies remain.
+- Chrome with temporary real BE/FE/MongoDB also confirmed Admin/Manager menus and
+  Company chat CTA are absent, inbox/statistics remain usable and retired HTTP
+  paths return 404; no browser page errors.
+- Older 2026-11-28 browser checks covered the previous V18 baseline. Their support-chat
+  checks are historical and do not describe an available feature after retirement.

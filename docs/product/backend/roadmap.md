@@ -43,9 +43,9 @@ When a detailed version specification exists and has been reviewed and approved,
 | V15 | Job Invitation và nhánh Recruiter săn ứng viên | COMPLETED AND VERIFIED |
 | V16 | Saved Jobs | PLANNED |
 | V17 | Rich Text Content Integration | READY FOR IMPLEMENTATION |
-| V18 | Admin communication, Company support and platform statistics | COMPLETED AND VERIFIED |
+| V18 | Admin announcements and platform statistics | COMPLETED AND VERIFIED |
 
-V18 Admin communication, Company support và thống kê tổng hợp được người dùng duyệt ngày 2026-11-28; authority: [Product V18](versions/v18-admin-communication-statistics.md) và [Data V18](../../data/backend/versions/v18-admin-communication-statistics-data-model.md). Các dashboard tuyển dụng nâng cao, tăng trưởng và giám sát ngoài phạm vi V18 vẫn `PLANNED`. Summary số lượng hồ sơ xét duyệt Company thuộc mở rộng F04 của V2 được duyệt ngày 2026-11-27, không mở phạm vi dashboard toàn nền tảng.
+V18 Admin announcements và thống kê tổng hợp được người dùng duyệt ngày 2026-11-28; authority: [Product V18](versions/v18-admin-communication-statistics.md) và [Data V18](../../data/backend/versions/v18-admin-communication-statistics-data-model.md). Các dashboard tuyển dụng nâng cao, tăng trưởng và giám sát ngoài phạm vi V18 vẫn `PLANNED`. Summary số lượng hồ sơ xét duyệt Company thuộc mở rộng F04 của V2 được duyệt ngày 2026-11-27, không mở phạm vi dashboard toàn nền tảng.
 
 ---
 
@@ -336,3 +336,6 @@ V2 canonical persistence contract:
 - Product requirements must not be inferred from existing implementation code.
 - Technical or database design must not redefine product business rules.
 - When a business decision changes, the canonical version specification must be updated before implementation based on that changed requirement proceeds.
+
+V18 revision approved 2026-11-29 removes Admin–Company support chat; announcements,
+Admin inbox and statistics remain in scope. See the canonical V18 specification.

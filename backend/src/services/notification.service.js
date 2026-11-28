@@ -1,3 +1,4 @@
+import { RETIRED_NOTIFICATION_TYPES } from "../constants/notification-type.js";
 import { escapeRegex } from "../utils/escape-regex.js";
 import mongoose from "mongoose";
 
@@ -42,6 +43,7 @@ const findNotificationForRecipient = async ({
   const notification = await Notification.findOne({
     _id: notificationId,
     recipientUserId,
+    type: { $nin: RETIRED_NOTIFICATION_TYPES },
   });
 
   if (!notification) {
@@ -52,17 +54,38 @@ const findNotificationForRecipient = async ({
 };
 
 const listNotificationsForRecipient = async ({ recipientUserId }) => {
-  return Notification.find({ recipientUserId }).sort({ createdAt: -1, _id: -1 });
+  return Notification.find({
+    recipientUserId,
+    type: { $nin: RETIRED_NOTIFICATION_TYPES },
+  }).sort({ createdAt: -1, _id: -1 });
 };
 
-const listNotificationPageForRecipient = async ({ recipientUserId, options }) => {
-  if (!options) return { notifications: await listNotificationsForRecipient({ recipientUserId }) };
-  const filter = { recipientUserId,
-    ...(options.type ? { type: options.type } : {}),
-    ...(options.readState ? { readAt: options.readState === "READ" ? { $ne: null } : null } : {}),
-    ...(options.q ? { content: { $regex: escapeRegex(options.q), $options: "i" } } : {}) };
+const listNotificationPageForRecipient = async ({
+  recipientUserId,
+  options,
+}) => {
+  if (!options)
+    return {
+      notifications: await listNotificationsForRecipient({ recipientUserId }),
+    };
+  const filter = {
+    recipientUserId,
+    type: {
+      $nin: RETIRED_NOTIFICATION_TYPES,
+      ...(options.type ? { $eq: options.type } : {}),
+    },
+    ...(options.readState
+      ? { readAt: options.readState === "READ" ? { $ne: null } : null }
+      : {}),
+    ...(options.q
+      ? { content: { $regex: escapeRegex(options.q), $options: "i" } }
+      : {}),
+  };
   const [notifications, total] = await Promise.all([
-    Notification.find(filter).sort(options.sort).skip(options.skip).limit(options.limit),
+    Notification.find(filter)
+      .sort(options.sort)
+      .skip(options.skip)
+      .limit(options.limit),
     Notification.countDocuments(filter),
   ]);
   return { notifications, pagination: paginationMetadata(options, total) };
@@ -71,6 +94,7 @@ const listNotificationPageForRecipient = async ({ recipientUserId, options }) =>
 const countUnreadNotificationsForRecipient = async ({ recipientUserId }) => {
   return Notification.countDocuments({
     recipientUserId,
+    type: { $nin: RETIRED_NOTIFICATION_TYPES },
     readAt: null,
   });
 };
@@ -86,6 +110,7 @@ const openNotificationForRecipient = async ({
     {
       _id: notificationId,
       recipientUserId,
+      type: { $nin: RETIRED_NOTIFICATION_TYPES },
       readAt: null,
     },
     {
@@ -109,7 +134,6 @@ const createNotificationEvent = async ({
   actorUserId = null,
   announcementId = null,
   companyId = null,
-  supportMessageId = null,
   applicationId = null,
   jobInvitationId = null,
   messageId = null,
@@ -123,7 +147,6 @@ const createNotificationEvent = async ({
     actorUserId,
     announcementId,
     companyId,
-    supportMessageId,
     applicationId,
     jobInvitationId,
     messageId,
@@ -142,9 +165,11 @@ const createNotificationEvent = async ({
       throw error;
     }
 
-    const event = await NotificationEvent.findOne({ eventKey }).session(session);
+    const event = await NotificationEvent.findOne({ eventKey }).session(
+      session,
+    );
 
-    if (!event) {
+    if (!event || RETIRED_NOTIFICATION_TYPES.includes(event.type)) {
       throw error;
     }
 
@@ -159,7 +184,7 @@ const materializeNotificationEvent = async ({
 }) => {
   const event = await NotificationEvent.findById(eventId).session(session);
 
-  if (!event) {
+  if (!event || RETIRED_NOTIFICATION_TYPES.includes(event.type)) {
     return null;
   }
 
@@ -179,7 +204,6 @@ const materializeNotificationEvent = async ({
             content: recipient.content,
             announcementId: event.announcementId,
             companyId: event.companyId,
-            supportMessageId: event.supportMessageId,
             applicationId: event.applicationId,
             jobInvitationId: event.jobInvitationId,
             messageId: event.messageId,
@@ -241,7 +265,10 @@ const recoverPendingNotificationEvents = async ({
   limit = DEFAULT_RECOVERY_BATCH_SIZE,
   now = new Date(),
 } = {}) => {
-  const pendingEvents = await NotificationEvent.find({ materializedAt: null })
+  const pendingEvents = await NotificationEvent.find({
+    materializedAt: null,
+    type: { $nin: RETIRED_NOTIFICATION_TYPES },
+  })
     .sort({ createdAt: 1, _id: 1 })
     .limit(limit);
   const recoveredEventIds = [];

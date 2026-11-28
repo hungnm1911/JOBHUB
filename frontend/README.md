@@ -669,8 +669,8 @@ Frontend thuộc repository JOBHUB và sử dụng các điều khoản giấy p
 Đã nối API thật cho `/admin`, `/admin/company-registrations` và snapshot detail,
 `/admin/companies` + detail/Recruiter, `/admin/accounts` + detail,
 `/admin/categories`, `/admin/announcements`, `/admin/notifications`,
-`/admin/support` + `/:companyId`, `/admin/statistics`.
-Manager dùng `/company/support` và `/company/notifications`; Candidate/Recruiter
+`/admin/statistics`.
+Manager dùng `/company/notifications`; Candidate/Recruiter
 nhận broadcast qua inbox hiện có. Không dùng dữ liệu prototype trong production.
 
 Tái sử dụng HTTP client, session guards, Socket.IO, useResource/useListSearch và
@@ -681,3 +681,6 @@ Trạng thái và bằng chứng: [Admin control desk](../docs/project-status/fr
 
 Node 24 cung cấp `navigator` toàn cục; các test hiện có tự khai báo navigator cần
 `NODE_OPTIONS=--no-experimental-global-navigator yarn verify:agent` trong môi trường này.
+
+Admin–Company support đã được loại bỏ ngày 2026-11-29, bao gồm route/menu/API/
+realtime/notification liên quan. Chat Candidate–Recruiter trong Application giữ nguyên.

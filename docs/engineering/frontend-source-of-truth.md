@@ -168,7 +168,7 @@ Verification owners: `test/company-manager-workspace.test.js` and
 `test:company-manager` in the common `verify:agent` gate. HTTP API semantics are
 recorded in the V1–V4 and Recruiter API contracts; project status records evidence.
 
-## V18 Admin control desk and Company support
+## V18 Admin control desk
 
 - `features/company-registration-review/` remains canonical for review overview,
   list and snapshot decision. Overview now reads server summary independently;
@@ -176,15 +176,16 @@ recorded in the V1–V4 and Recruiter API contracts; project status records evid
 - `features/admin-management/` owns Admin accounts/current Companies/Recruiters,
   immutable category creation, announcements/inbox and statistics presentation.
   `public.js` is its explicit interface for Admin notification bell and shared
-  Admin resource/presentation used by review and support screens; it does not
+  Admin resource/presentation used by review screens; it does not
   introduce a second data cache or another hook layer.
-- `features/company-support/` owns shared Admin/Manager support UI. Pages bind
-  Company route params and key tenant/User changes; Manager tenant comes from BE.
-- Existing `platform-admin.api.js`, `notification.api.js`, `category.api.js` and
-  new `support.api.js` own transport. Layouts only compose navigation and feature
-  widgets, never call resource APIs. `useAdminResource` wraps canonical useResource
-  with focus/CONNECT/Notification/support-event HTTP rereads and cleanup.
-- `utils/constant.js` owns NOTIFICATION_TYPE, REALTIME_EVENT.SUPPORT_MESSAGE and
+- Admin–Company support UI, API module, pages, routes, menu items, form schema,
+  notification links and socket subscriptions were removed on 2026-11-29.
+  The Manager notification inbox remains; Application chat owners are unchanged.
+- Existing `platform-admin.api.js`, `notification.api.js`, `category.api.js`
+  own transport. Layouts only compose navigation and feature widgets, never call
+  resource APIs. `useAdminResource` wraps canonical useResource with
+  focus/CONNECT/Notification HTTP rereads and cleanup.
+- `utils/constant.js` owns NOTIFICATION_TYPE and
   the local NOTIFICATION_READ_EVENT, which refreshes the bell after read mutation.
   Candidate notification utility reexports its former vocabulary for compatibility;
   Candidate/Recruiter inbox owners retain their presentation/navigation behavior.

@@ -1,34 +1,33 @@
-# Backend V18 Admin communication and statistics
+# Backend V18 Admin announcements and statistics
 
 ## Current project state
 
-User-approved V18 scope is implemented and verified on 2026-11-28.
-Announcement audience snapshot/durable batch recovery, Company-submission Admin
-notifications, Company support with independent authorization/idempotency and
-read-only platform aggregates are implemented. Existing Notification inbox and
-realtime plane are reused. Application chat authorization remains unchanged.
+The 2026-11-29 user-approved support retirement is implemented and verified.
+Admin–Company support services/models/controllers/routes/Socket fan-out are gone.
+Its notification type is retired, hidden from every inbox/count/fetch/open read
+and excluded from both direct materialization and pending recovery.
+Announcements, Company-submit Admin notifications, platform statistics and original
+Application chat remain implemented. Product/Data/API authority reflects retirement.
 
 ## Deferred / not started
 
-Email/push/SMS, scheduled/targeted/recallable announcements, attachment/typing/
-receipts/ticket assignment, trends/date filters/export and KPI realtime remain out
-of scope. Production deployment/load testing is not claimed. Announcement audience
-capture uses a transaction with bounded insert chunks; very large audiences remain
-subject to the deployment's MongoDB transaction time/resource limits.
+Explicit `v18-retire-company-support` data cleanup has been verified only on a
+throwaway test database, not run on the user/production database. Stop old writers,
+run the canonical runner's read-only preflight, then execute migration per README.
+No destructive cleanup runs on startup. Until then retired data is inaccessible
+through inbox/recovery and the removed support API.
+Production load/deployment and external SMTP/Cloudinary smoke are not claimed.
+Announcement audience capture still inherits MongoDB transaction resource limits.
 
 ## Verification status
 
-- Focused Notification + existing kernel/inbox regression: 3 files / 16 tests passed.
-- Focused support/statistics: 1 file / 4 tests passed, including concurrent idempotent
-  Send, tenant/role denial, Company lock, guard timestamps and zero-filled statistics.
-- First common gate: lint 0 errors/2 existing warnings; ARCH-001–019 passed;
-  222 files passed, refresh-access suite failed to start temporary MongoDB because
-  its chosen port was already in use (2277 passed/7 skipped).
-- Final common gate rerun passed: `cd backend && npm run verify:agent -- -- --maxWorkers=2`;
-  lint 0 errors/2 existing warnings, ARCH-001–019, 223 files / 2284 tests passed.
-  Two independent test workers were used; no suite was excluded or skipped.
-- Additional isolated delivery smoke passed with 80 recipients and 20-row batches:
-  injected one materialization failure stayed pending, subsequent recovery completed
-  with exactly 80 inbox items/no duplicate, and zero-audience publication completed.
-- Chrome checks used isolated MongoDB + real HTTP/Socket.IO, not production data;
-  see Frontend V18 leaf. SMTP/Cloudinary/production external-service smoke not run.
+- `npm run verify:agent -- -- --maxWorkers=2` passed: 227 files / 2288 tests,
+  lint 0 errors/2 existing warnings and ARCH-001–019 passed. No skipped suites.
+- Focused removal/notification/statistics regression: 5 files / 21 tests passed.
+- Retirement tests cover absent HTTP endpoints; hidden legacy inbox/unread/fetch/
+  open/filter; no retired rematerialization; read-only preflight, scoped cleanup,
+  retained Application messages/notifications and idempotent migration.
+- Original support behavior tests were deleted; statistics and permission tests
+  were retained in `test/admin/v18-statistics.test.js`.
+- Chrome against a temporary real BE/FE and MongoDB passed Admin/Manager navigation
+  removal, Company chat CTA removal, remaining stats/inbox and retired HTTP 404s.

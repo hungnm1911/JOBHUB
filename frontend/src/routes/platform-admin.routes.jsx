@@ -5,7 +5,6 @@ import AdminCompanyDetailPage from '@/pages/AdminCompanyDetailPage'
 import AdminCategoriesPage from '@/pages/AdminCategoriesPage'
 import AdminAnnouncementsPage from '@/pages/AdminAnnouncementsPage'
 import AdminNotificationsPage from '@/pages/AdminNotificationsPage'
-import AdminSupportPage from '@/pages/AdminSupportPage'
 import AdminStatisticsPage from '@/pages/AdminStatisticsPage'
 import PlatformAdminLayout from '@/components/layouts/PlatformAdminLayout'
 import AdminCompanyRegistrationReviewPage from '@/pages/AdminCompanyRegistrationReviewPage'
@@ -37,8 +36,6 @@ const platformAdminRoutes = [
               { path: 'categories', element: <AdminCategoriesPage /> },
               { path: 'announcements', element: <AdminAnnouncementsPage /> },
               { path: 'notifications', element: <AdminNotificationsPage /> },
-              { path: 'support', element: <AdminSupportPage /> },
-              { path: 'support/:companyId', element: <AdminSupportPage /> },
               { path: 'statistics', element: <AdminStatisticsPage /> },
 
               {

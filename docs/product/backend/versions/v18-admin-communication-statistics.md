@@ -1,14 +1,16 @@
-# V18 — Admin communication, support and statistics
+# V18 — Admin announcements and statistics
 
 Status: APPROVED FOR IMPLEMENTATION by the user on 2026-11-28, following review
 of `work/admin-interface-proposal/implementation-scope.md` and explicit approval
 of all proposed defaults. This specification owns the new behavior; existing
 V1–V17 lifecycle and Application chat authority remain unchanged.
 
+Revision approved by the user on 2026-11-29: retire Admin–Company support chat.
+
 ## Goal and scope
 
 Implement the selected JOBHUB Bàn điều hành, platform announcements, Admin
-inbox, Company support chat, and point-in-time platform statistics. FE uses real
+inbox and point-in-time platform statistics. FE uses real
 HTTP contracts, existing auth and Socket.IO. No mock production data.
 
 ## F01 — Platform announcements
@@ -30,30 +32,23 @@ completes immediately. No edit/delete/recall/scheduling, targeting, email/push/S
 
 ## F02 — Admin notifications
 
-Reuse own Notification list, unread-count, fetch/open and realtime. New types:
-PLATFORM_ANNOUNCEMENT, COMPANY_SUBMITTED, SUPPORT_MESSAGE_CREATED. On Company
-submit, snapshot currently ACTIVE Admin recipients; on Manager support message,
-notify currently ACTIVE Admins. On Admin support message, notify current eligible
-Manager. Human sender never self-notifies. Required source obligations are atomic
-with source writes, recovery uses snapshots, readAt remains per User. No mark-all,
-unread reset, per-module unread persistence, typing, receipts or presence.
+Reuse own Notification list, unread-count, fetch/open and realtime. V18 adds
+PLATFORM_ANNOUNCEMENT and COMPANY_SUBMITTED. On Company submit, snapshot currently
+ACTIVE Admin recipients. Human sender never self-notifies. Required source
+obligations are atomic with source writes, recovery uses snapshots, readAt remains
+per User. No mark-all, unread reset or per-module unread persistence.
 
-## F03 — Company support
+## F03 — Retired Company support
 
-At most one SupportConversation per Company, independent of V11 Application
-Conversation. All ACTIVE Admins share access. Only current ACTIVE Company Manager
-with ACTIVE membership of APPROVED+ACTIVE Company has Company-side access; no
-Recruiter/Candidate access. Either side can initiate by sending first text message
-(1–4000 chars). Both sides have list/read/send UI, HTTP history pagination, realtime
-and HTTP resynchronization on reconnect. Each message records actual User identity
-and senderName/role snapshot. Idempotent send uses sender+Company+clientRequestId;
-changed payload under an existing key returns 409.
+Admin–Company support is removed by explicit user decision on 2026-11-29.
+No Admin/Manager support route, API, UI, realtime payload or new notification is
+available. Original V11 Application chat remains unchanged and does not grant
+Admin/Manager recruitment-chat authority.
 
-Each read/send reevaluates current authorization. Admin can read retained history
-after Company lock; no send after lock. Manager loses access with User/membership/
-Company eligibility loss. Send serializes against User, membership and Company
-lifecycle writes. No ticket assignment/SLA, attachments, edits/deletes, group chat,
-Application chat access or changes to recruitment workflow.
+Existing retired notifications are excluded from inbox/count/open/recovery even
+before cleanup. Explicit versioned migration removes only retired support source
+collections, its notifications/events and obsolete reference fields. Deploy after
+stopping old writers; never perform destructive cleanup implicitly on startup.
 
 ## F04 — Platform statistics
 
@@ -71,7 +66,7 @@ Bàn điều hành uses navy sidebar and existing JOBHUB tokens/React components
 Admin routes include overview, Company registrations/list/snapshot decision,
 Companies/current detail/Recruiters, Accounts/detail with independent membership
 state, immutable FIELD/POSITION creation, announcements/compose/progress, own
-notifications, shared Company support, statistics. Manager has Company support UI.
+notifications and statistics. Manager retains its notification inbox.
 Existing V2 approve/reject/lock/account rules remain authoritative, including 503
 approval email failure after a committed approval: reread before another action.
 List filtering/sorting/paging uses server contracts, no client-side total guesses.
@@ -82,6 +77,6 @@ Loading/error/empty states, confirmations and duplicate-submit protection requir
 BR-01: Authentication and current eligibility are server-owned on every protected read/write.
 BR-02: Durable source/obligation writes are atomic; recipient+logical event unique.
 BR-03: Realtime is post-commit best-effort; HTTP persisted state is authoritative.
-BR-04: Admin support never grants access to Application Conversation/Message.
+BR-04: Retiring support must preserve Application Conversation/Message and their permissions.
 BR-05: Announcement audience and published content are immutable.
 BR-06: Existing product/data meanings and account/membership separation are preserved.

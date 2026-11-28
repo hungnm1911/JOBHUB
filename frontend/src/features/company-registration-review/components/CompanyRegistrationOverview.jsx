@@ -115,12 +115,6 @@ function CompanyRegistrationOverview({ listPath, detailPath, accountPanel }) {
         </Link>
         <Link
           className="rounded-lg border bg-card px-4 py-3 text-primary"
-          to="/admin/support"
-        >
-          Hộp thư doanh nghiệp
-        </Link>
-        <Link
-          className="rounded-lg border bg-card px-4 py-3 text-primary"
           to="/admin/statistics"
         >
           Xem thống kê nền tảng

@@ -33,4 +33,7 @@ export {
   zodResolver,
 }
 
-export { announcementSchema, supportMessageSchema, adminCategorySchema } from './admin-communication.schema'
+export {
+  announcementSchema,
+  adminCategorySchema,
+} from './admin-communication.schema'

@@ -747,8 +747,8 @@ reread them. No V8 access, new Backend API, schema or realtime protocol is added
 The existing Notification worker also schedules bounded announcement/Company-submit
 obligation recovery through announcement.service.js. AnnouncementRecipient is
 source delivery work, not a second inbox/event log. Existing NotificationEvent
-materialization remains the sole inbox writer. V18 source services may invoke the
-same sockets facade after committed support messages; support:message is a distinct
-payload and never changes Application chat authority. New models are initialized
+materialization remains the sole inbox writer. Admin–Company support was retired on 2026-11-29; its transport and source owners
+are removed. Explicit retirement migration cleans only that legacy feature.
+Original Application chat authority/transport remains unchanged. New models are initialized
 before starting the existing worker. Announcement progress retry telemetry belongs
 to its source delivery rows, not to NotificationEvent or Socket distribution.

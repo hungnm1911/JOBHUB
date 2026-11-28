@@ -4,9 +4,9 @@ Status: APPROVED FOR IMPLEMENTATION; supports approved V18 Product Specification
 
 ## Purpose and changes
 
-New Announcement, AnnouncementRecipient, SupportConversation, SupportMessage.
-Extend canonical Notification/NotificationEvent with type-specific announcementId,
-companyId and supportMessageId. Existing types/reference invariants unchanged.
+Announcement and AnnouncementRecipient remain the V18 source entities.
+Extend canonical Notification/NotificationEvent with type-specific announcementId
+and companyId. Existing types/reference invariants unchanged.
 Statistics reads existing entities only; no aggregate-counter persistence.
 
 ## Entity relations and invariants
@@ -23,17 +23,9 @@ Failed delivery remains pending. Recovery retries bounded batches and deduplicat
 through canonical eventKey and {eventId,recipientUserId}. Progress is derived from
 recipient rows, not a second delivery counter. No recipient email/profile copies.
 
-SupportConversation: companyId unique, lastMessageAt, timestamps. Company owns
-support identity; no Application reference or participant-controlled tenant ID.
-SupportMessage: conversationId, companyId, senderUserId, senderName, senderRole
-(PLATFORM_ADMIN/COMPANY_MANAGER), clientRequestId, content, timestamps. Unique
-{companyId,senderUserId,clientRequestId}; history index {companyId,createdAt,_id}.
-No mutable read-receipt/unread-message counter. Notification read state is separate.
-
 Notification and NotificationEvent new reference matrix:
 - PLATFORM_ANNOUNCEMENT: announcementId required, all other resource refs null.
 - COMPANY_SUBMITTED: companyId required, all other resource refs null.
-- SUPPORT_MESSAGE_CREATED: companyId and supportMessageId required, other refs null.
 New refs forbidden for all old types. Canonical eventId required for every inbox item.
 New type recipient/content snapshots use existing NotificationEvent; broadcast
 uses one bounded single-recipient event per AnnouncementRecipient.
@@ -47,13 +39,9 @@ An empty seed also completes. Source Company is retained; no unbounded retries i
 ## Transactions and concurrency
 
 Announcement + all audience rows commit together, snapshot read concern; sender
-ACTIVE Admin is reacquired inside transaction. Message, conversation lastMessageAt,
-and NotificationEvent commit together. Send acquires current User, Company and
-Manager membership by conditional writes; lifecycle actions conflict on same docs.
-Idempotent replay is permitted only after current authorization, returns existing
-logical result, rejects changed payload. Unique indexes arbitrate concurrent first
-conversation creation and duplicate sends; retry duplicate races outside aborted
-transaction. Realtime emits only after commit; restart recovery is safe.
+ACTIVE Admin is reacquired inside transaction. Published content/audience remain
+immutable. Idempotent replay returns the existing logical result and rejects changed
+payload. Realtime Notification delivery follows durable materialization.
 
 ## Index readiness and compatibility
 
@@ -62,3 +50,23 @@ Canonical startup initializes new indexes before workers. New fields default nul
 submissions are not retroactively broadcast; only the new submit seed is recovered.
 No migration of Application chats or statistics counters. Required replica-set
 transaction deployment is inherited from existing backend workflows.
+
+## Support retirement approved — 2026-11-29
+
+SupportConversation/SupportMessage and supportMessageId are no longer runtime schema.
+`SUPPORT_MESSAGE_CREATED` is a retired type, retained only in the canonical retired
+vocabulary to exclude historical records and select cleanup targets.
+
+Explicit migration `v18-retire-company-support`:
+- read-only preflight counts `supportconversations`, `supportmessages`, retired
+  notifications/events and obsolete `supportMessageId` fields;
+- delete only retired notifications/events, unset that obsolete field on retained
+  notifications/events, then drop only the two retired source collections;
+- idempotent verify confirms no remaining retired data/fields/collections;
+- does not touch Users, Companies, announcements or Application conversations/messages;
+- runs through the existing migration runner, with model auto-init disabled. Never
+  run on startup. Stop old application writers before executing the migration.
+
+Until migration, retired inbox items are hidden from every own-read/count/open API,
+and pending retired events are excluded from recovery and direct materialization.
+No migration on a user/prod database is implied by implementing this code change.

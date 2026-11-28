@@ -8,7 +8,6 @@ import {
   Users,
   Shapes,
   Megaphone,
-  MessageSquare,
   ChartNoAxesCombined,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom'
@@ -23,7 +22,6 @@ const adminNavigation = [
   { to: '/admin/accounts', label: 'Tài khoản', icon: Users },
   { to: '/admin/categories', label: 'Danh mục', icon: Shapes },
   { to: '/admin/announcements', label: 'Thông báo hệ thống', icon: Megaphone },
-  { to: '/admin/support', label: 'Hỗ trợ doanh nghiệp', icon: MessageSquare },
   { to: '/admin/statistics', label: 'Thống kê', icon: ChartNoAxesCombined },
 ]
 

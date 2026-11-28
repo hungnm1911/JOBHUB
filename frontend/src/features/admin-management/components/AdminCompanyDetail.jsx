@@ -145,16 +145,6 @@ function AdminCompanyDetail({ companyId }) {
       <PageHeader
         title="Hồ sơ doanh nghiệp"
         description="Thông tin hiện tại; hồ sơ xét duyệt được lưu riêng theo snapshot."
-        actions={
-          company && (
-            <Link
-              className="rounded-md border bg-card px-4 py-2 text-sm text-primary"
-              to={`/admin/support/${companyId}`}
-            >
-              Chat với doanh nghiệp
-            </Link>
-          )
-        }
       />
       {notice && (
         <p className="rounded-lg border bg-secondary p-4 text-sm" role="status">

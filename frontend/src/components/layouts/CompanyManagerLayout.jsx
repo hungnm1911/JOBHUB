@@ -3,7 +3,6 @@ import {
   BriefcaseBusiness,
   Building2,
   Users,
-  MessageSquare,
   Bell,
 } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
@@ -14,7 +13,6 @@ const navigation = [
   { to: '/company/jobs', label: 'Job tuyển dụng', icon: BriefcaseBusiness },
   { to: '/company/recruiters', label: 'Recruiter', icon: Users },
   { to: '/company/profile', label: 'Hồ sơ công ty', icon: Building2 },
-  { to: '/company/support', label: 'Hỗ trợ JOBHUB', icon: MessageSquare },
   { to: '/company/notifications', label: 'Thông báo', icon: Bell },
 ]
 

@@ -68,7 +68,6 @@ function AdminNotifications({ isManager = false }) {
             ['', 'Tất cả'],
             [NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT, 'Thông báo hệ thống'],
             [NOTIFICATION_TYPE.COMPANY_SUBMITTED, 'Hồ sơ mới'],
-            [NOTIFICATION_TYPE.SUPPORT_MESSAGE_CREATED, 'Hỗ trợ doanh nghiệp'],
           ]}
         />
       </AdminToolbar>
@@ -112,18 +111,6 @@ function AdminNotifications({ isManager = false }) {
                     Mở hồ sơ xét duyệt →
                   </Link>
                 )}
-              {item.type === NOTIFICATION_TYPE.SUPPORT_MESSAGE_CREATED && (
-                <Link
-                  className="inline-block text-sm text-primary"
-                  to={
-                    isManager
-                      ? '/company/support'
-                      : `/admin/support/${item.companyId}`
-                  }
-                >
-                  Mở hội thoại hỗ trợ →
-                </Link>
-              )}
             </li>
           ))}
         </ul>
