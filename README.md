@@ -313,6 +313,28 @@ Nếu chỉ thay đổi manifest/lockfile bên ngoài container, chạy
 trước backend khi cả hai cùng thay đổi. Các script này thao tác trên volume
 `node_modules` hiện có; không cần xóa toàn bộ Docker volumes.
 
+`docker compose up --build` không cập nhật dependency trong các named volume
+đã tồn tại. Nếu backend báo thiếu native binding của `@napi-rs/canvas` hoặc
+`DOMMatrix is not defined`, đồng bộ lại từ lockfile hiện tại rồi restart:
+
+```bash
+docker compose exec -T -w /app/ai-kit backend npm ci
+docker compose exec -T backend npm ci
+docker compose restart backend
+```
+
+Chạy backend gate trong container development:
+
+```bash
+docker compose exec -T backend npm run verify:agent
+```
+
+Stage `development` cài `libcurl4` và đặt
+`MONGOMS_DISTRO=ubuntu-22.04` để MongoMemoryServer dùng binary có bản ARM64,
+tránh URL Debian ARM64 trả 403. Sau khi Dockerfile thay đổi, chạy
+`docker compose up -d --build backend`. Khi binary chưa có trong cache,
+MongoMemoryServer cần mạng để tải; các test tạo replica set cục bộ riêng.
+
 Backend dev dùng DNS `1.1.1.1` và `8.8.8.8` để tra SRV của Atlas, tránh DNS
 router/WSL đã trả `ENODATA` trên máy phát triển này. Có thể đổi bằng
 `DEV_DNS_PRIMARY`/`DEV_DNS_SECONDARY` nếu mạng chặn các DNS đó. Khi đổi cổng
@@ -374,7 +396,12 @@ git clone <repository-url>
 cd JOBHUB
 ```
 
-### 2. Cài đặt và cấu hình backend
+### 2. Cài đặt và cấu hình backend local (không Docker)
+
+Nếu đang chạy Compose, dừng hai service trước để giải phóng cổng `8000` và
+`5173`: `docker compose stop backend frontend`. Những lần chạy local sau
+không cần khởi động Docker. Backend vẫn cần kết nối MongoDB replica set hoặc
+Atlas đã cấu hình trong `backend/.env`.
 
 Backend phụ thuộc local package `@jobhub/ai-kit` qua `file:../ai-kit`. `npm ci` trong `backend/` chỉ tạo symlink tới thư mục `ai-kit/` cùng cấp, không cài dependency của AI Kit, nên phải cài `ai-kit/` trước:
 
@@ -383,10 +410,23 @@ cd ai-kit
 npm ci
 cd ../backend
 npm ci
-cp .env.example .env
+# Chỉ tạo .env nếu chưa có; giữ cấu hình/secret hiện tại.
+test -f .env || cp .env.example .env
+```
+
+Trong Windows PowerShell, thay dòng `test -f ...` bằng:
+
+```powershell
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
 ```
 
 `ai-kit/` không có process riêng; chỉ backend được khởi động.
+Dependency backend và AI Kit được cài bằng `npm ci` theo npm lockfile; có thể
+dùng Yarn để chạy script sau đó. Nếu `ai-kit/node_modules` trống hoặc trước
+đây đã cài backend bằng Yarn Classic, chạy lại hai lệnh `npm ci` theo đúng
+thứ tự trên để khôi phục dependency và symlink `@jobhub/ai-kit`.
 
 Điền đầy đủ cấu hình trong `backend/.env`. MongoDB local phải chạy ở chế độ replica set, ví dụ URI:
 
@@ -410,10 +450,11 @@ node scripts/run-migration.js v4-experience-level-dataset
 Chạy backend:
 
 ```bash
-npm run dev
+yarn dev
 ```
 
 Backend mặc định phục vụ REST API và Socket.IO tại `http://localhost:8000`.
+Sau lần cài đặt đầu tiên, chỉ cần `cd backend && yarn dev` từ repository root.
 
 > [!WARNING]
 > Không chạy các migration lịch sử khác một cách máy móc trên database có dữ liệu. Đọc status/data contract tương ứng, backup và chạy preflight khi được hỗ trợ.
@@ -425,11 +466,13 @@ Mở terminal thứ hai từ repository root:
 ```bash
 cd frontend
 yarn install --frozen-lockfile
-cp .env.example .env
+test -f .env || cp .env.example .env
 yarn dev
 ```
 
 Frontend mặc định chạy tại `http://localhost:5173` và cấu hình mẫu gọi backend tại port `8000`.
+Trong Windows PowerShell, tạo `.env` bằng ví dụ `Test-Path` ở phần backend
+thay cho dòng `test -f ...`.
 
 Đảm bảo `backend/.env` cho phép origin frontend:
 

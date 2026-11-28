@@ -2,6 +2,12 @@
 
 ## Current project state
 
+- **Host-local installation verified (2026-11-29):** On macOS ARM64 / Node
+  24.4.0, `npm ci` in `ai-kit/` followed by `npm ci` in `backend/` restores
+  package-local dependencies and the Backend sibling-directory symlink.
+  Backend starts with `yarn dev` without Docker. The package import, native
+  canvas binding, and real PDF text extraction work on the host.
+
 - **Readiness:** The AI Kit technical foundation is ready. This leaf tracks the
   shared package, provider, document extraction, and Backend integration state.
   See the [AI-V01 status](v01-job-cv-normalization.md) for F01/F02, Backend
@@ -50,6 +56,13 @@
   exported from the package root or integrated with Uploaded CV normalization. Historical Scribe
   evidence below does not verify this PDF.js implementation.
 
+- **Docker ARM64 dependency installation verified (2026-11-29):** The npm
+  lockfile includes every declared platform binding for the existing canvas
+  and rolldown versions. A portability regression check guards those entries.
+  Clean Docker development build and refreshed dependency volumes support
+  real PDF text extraction on Linux ARM64 without the previous `DOMMatrix`
+  startup failure. Package manifests and existing locked versions are unchanged.
+
 - **Integrated; verified:** Backend declares AI Kit as the local npm dependency
   `file:../ai-kit`. `backend/src/services/ai-kit.service.js` is the sole Backend
   package consumer and creates the shared instance through the package-root
@@ -90,6 +103,20 @@
   addressed.
 
 ## Verification status
+
+- 2026-11-29 host-local setup: `npm run verify:agent` passed **34 files /
+  536 tests**, including ESLint, on macOS ARM64 / Node 24.4.0. A direct
+  extraction of the synthetic developer PDF returned 1,226 characters.
+  No live LLM provider call was made. Backend runtime evidence is recorded
+  in [Platform and operations](../backend/platform-and-operations.md).
+
+- 2026-11-29 Docker ARM64 repair: the missing canvas binding and `DOMMatrix`
+  failure reproduced before repair; the lockfile completeness assertion also
+  failed before repair. After `npm ci`, focused lockfile/PDF extraction/lifecycle
+  tests passed **3 files / 35 tests**, and `npm run verify:agent` passed
+  **34 files / 536 tests**, including ESLint. Real PDF extraction passed again
+  after Backend recreation. Backend runtime/gate evidence is recorded in
+  [Platform and operations](../backend/platform-and-operations.md).
 
 - 2026-11-22 provider diagnostics: Codex, Gemini, and Groq adapters now send
   full provider responses and exceptions to the injected logger's optional

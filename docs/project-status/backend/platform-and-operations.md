@@ -2,6 +2,28 @@
 
 ## Current project state
 
+2026-11-29: Host-local development is verified on macOS ARM64 / Node 24.4.0.
+Installing AI Kit and then Backend with `npm ci` restores the sibling-package
+symlink and host dependencies. After stopping the two Compose services that
+held ports 8000/5173, `yarn dev` in Backend and Frontend starts both directly
+on the host. Backend connects to the configured Atlas database and Cloudinary;
+both HTTP roots return 200, local CORS and Socket.IO handshake pass, and the
+Frontend production build passes. Existing `.env` files and dependency
+versions are preserved. README documents installation and subsequent local
+startup without Docker.
+
+2026-11-29: Docker development startup on Linux ARM64 is restored by filling
+missing optional native-binding metadata in the AI Kit and Backend npm
+lockfiles, preserving existing package versions. Dependency volumes were
+refreshed, the Backend development image rebuilt, and the service recreated.
+Live startup connected to the configured development MongoDB and `/api/`
+returned HTTP 200; real PDF extraction passed. README now explains that
+rebuilding an image does not refresh existing dependency volumes.
+The development image also selects Ubuntu 22.04 MongoMemoryServer binaries
+and includes `libcurl4`, resolving the Debian ARM64 download/startup blockers.
+The login database regression passes in an isolated image; the recreated
+development API returns HTTP 200.
+
 2026-11-28: the Backend production lockfile resolves `mongoose@9.11.4`,
 `proxy-addr@2.0.8`, `body-parser@2.4.0`, `engine.io@6.6.10`, and
 `multer@2.3.0`. The two critical and three public-deploy denial-of-service
@@ -99,11 +121,33 @@ and its injected AI Kit logger.
   changed.
 
 **Verification:**
+- 2026-11-29 MongoMemoryServer ARM64 follow-up: the development Docker stage
+  selects `MONGOMS_DISTRO=ubuntu-22.04` and installs `libcurl4`. Before repair,
+  the Ubuntu binary downloaded successfully but the login suite failed to
+  start MongoDB because `libcurl.so.4` was missing. The rebuilt image passed
+  the login suite (6 tests), then the final isolated login/archive regression
+  passed **2 files / 13 tests** with unchanged assertions and timeouts.
+  `docker run --rm --name jobhub-backend-verify-arm64 --entrypoint npm -w
+  /app/backend jobhub-backend run verify:agent` passed ESLint (2 existing
+  warnings) and ARCH-001–ARCH-019. Its test phase hit a 10-second MongoDB
+  startup timeout in `v7-candidate-cv-archive.test.js` after many passing
+  suites and was interrupted after that failure; the full gate did not pass.
+  The same archive suite passed in the final isolated rerun. The recreated
+  development service has the new distro setting and `/api/` returned 200.
+- 2026-11-29 ARM64 dependency repair: `docker compose -f compose.yaml build
+  backend` passed, followed by `up -d --no-deps backend`, real PDF extraction,
+  and HTTP 200 from `/api/`. Focused AI Kit integration/logging tests passed
+  **2 files / 2 tests**. The common `npm run verify:agent` passed ESLint
+  (0 errors / 2 existing warnings) and ARCH-001–ARCH-019, but its Vitest phase
+  could not initialize MongoMemoryServer: the requested
+  `mongodb-linux-aarch64-debian12-8.2.6.tgz` download returned HTTP 403.
+  The repeating database failures were interrupted; the full Backend gate
+  did not pass. No live provider, Cloudinary, or SMTP operation was performed.
 - 2026-11-28 Cloudinary folder configuration: three focused test files passed
   (10 tests), changed-file ESLint and ARCH-001–ARCH-019 passed, and
   `git diff --check` passed. The full Backend gate was intentionally skipped
   at the user's request; no live Cloudinary operation was performed.
-- Latest backend gate (2026-11-28 CM correctness fixes): `npm run verify:agent` passed 221 files / 2,277 tests, ARCH-001–ARCH-019, ESLint 0 errors / 2 existing warnings.
+- Latest successful backend gate (2026-11-28 CM correctness fixes): `npm run verify:agent` passed 221 files / 2,277 tests, ARCH-001–ARCH-019, ESLint 0 errors / 2 existing warnings.
 - 2026-10-18 clean-install check on temporary `ai-kit/` + `backend/` copies
   without `node_modules`/`.env` (Node 20.19.1, npm 10.8.2): after the
   canonical two-step install, `npm ls @jobhub/ai-kit --depth=0` passed,
@@ -274,6 +318,24 @@ and its injected AI Kit logger.
 - **Documented only:** repository-level and backend-specific agent contracts exist.
 
 ## Verification status
+
+- 2026-11-29 host-local setup (macOS ARM64 / Node 24.4.0): clean `npm ci`
+  in AI Kit followed by Backend passed; the Backend package is a symlink to
+  the sibling AI Kit directory. `yarn dev` in each application served HTTP
+  200 on ports 8000/5173, Backend connected to Atlas and Cloudinary, Vite
+  served the React entry, and local CORS / Socket.IO handshake passed.
+  `cd frontend && yarn build` passed with the existing large-chunk warning;
+  the full Frontend gate was not run. `cd backend && npm run verify:agent`
+  passed ESLint (2 existing warnings) and ARCH-001–ARCH-019; its test phase
+  reported **225 files passed / 1 failed, all 2,287 tests passed**. The one
+  suite failure was the 30-second `afterAll(disconnectTestDatabase)` timeout
+  in `v7-candidate-cv-builder-roundtrip.test.js`. A focused rerun passed
+  **1 file / 3 tests** with unchanged assertions and timeouts. The full
+  Backend gate therefore remains non-passing for this run; it was not
+  repeated. Both local development processes and the two Compose services
+  were stopped after smoke verification to free the application ports.
+  Existing `.env` files and dependency versions were preserved. No live LLM
+  provider or SMTP operation was performed.
 
 - 2026-11-28 Render denial-of-service dependency patch: `npm ci --no-audit
   --no-fund` passed locally (Node 20 emitted an existing `file-type@22.0.1`
