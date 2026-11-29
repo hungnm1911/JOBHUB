@@ -16,7 +16,7 @@ Backend nghiệp vụ bằng Express/MongoDB, frontend bằng React/Vite và ph�
 
 JOBHUB hỗ trợ toàn bộ chuỗi tuyển dụng từ quản lý tài khoản và Company, đăng Job, tìm kiếm việc/CV, ứng tuyển, phân công Application, pipeline, chat, lịch phỏng vấn, thông báo đến Job Invitation.
 
-Repository hiện có độ trưởng thành không đồng đều giữa hai ứng dụng: backend đã triển khai phần lớn phạm vi V1–V15, trong khi frontend mới hoàn tất nền tảng kỹ thuật và authentication lifecycle V1; UI nghiệp vụ vẫn chưa được xây dựng.
+Ứng dụng đang chạy tại [jobhub-vn.vercel.app](https://jobhub-vn.vercel.app/) (frontend Vercel, build trực tiếp từ `frontend/`) và [jobhub-server-production.onrender.com](https://jobhub-server-production.onrender.com/api/) (backend Render, build bằng `backend/Dockerfile`). Frontend hiện có các workspace Candidate, Recruiter, Company Manager và Platform Admin; AI Kit chạy cùng tiến trình backend.
 
 > [!IMPORTANT]
 > README này là cổng vào kỹ thuật của repository. Backend và các Frontend surface dùng [Backend Product Specifications](docs/product/backend/versions/) cùng [Backend Data Contracts](docs/data/backend/versions/); AI Kit dùng [AI Kit roadmap](docs/product/ai-kit/roadmap.md), [Product Specifications](docs/product/ai-kit/versions/) và [Data Contracts](docs/data/ai-kit/versions/). [Engineering docs](docs/engineering/) quyết định kiến trúc/owner, còn [Project Status](docs/project-status/index.md) ghi nhận trạng thái triển khai cùng bằng chứng xác minh.
@@ -24,6 +24,7 @@ Repository hiện có độ trưởng thành không đồng đều giữa hai �
 ## Mục lục
 
 - [Tổng quan](#tổng-quan)
+- [AI Kit trong đồ án](#ai-kit-trong-đồ-án)
 - [Trạng thái sản phẩm](#trạng-thái-sản-phẩm)
 - [Chức năng chính](#chức-năng-chính)
 - [Kiến trúc hệ thống](#kiến-trúc-hệ-thống)
@@ -44,10 +45,9 @@ Repository hiện có độ trưởng thành không đồng đều giữa hai �
 
 | Ứng dụng | Vai trò | Trạng thái hiện tại | Tài liệu |
 | --- | --- | --- | --- |
-| Backend | REST API, nghiệp vụ, persistence, worker và realtime server | Phần lớn V1–V15 đã triển khai; V8 còn `IN PROGRESS` | [Backend README](backend/README.md) |
-| Frontend | Browser UI, routing, auth client, HTTP/realtime client | Foundation và authentication lifecycle V1 đã xác minh; chưa có UI nghiệp vụ | [Frontend README](frontend/README.md) |
-| Backend Product/Data docs | Yêu cầu nghiệp vụ và hợp đồng persistence | V1–V15 có tài liệu phiên bản; V16–V17 mới ở roadmap | [Docs](docs/product/backend/) |
-| AI Kit | Private local Node.js package `@jobhub/ai-kit`, chạy trong Backend runtime; không có process/server riêng | Technical foundation sẵn sàng. AI-V01 F01/F02 và Backend B1/B2 đã triển khai, xác minh offline; Final Acceptance còn chờ recheck. AI-V02/V03 chưa được phê duyệt | [AI Kit README](ai-kit/README.md) · [Foundation](docs/project-status/ai-kit/foundation.md) · [AI-V01 status](docs/project-status/ai-kit/v01-job-cv-normalization.md) |
+| Backend | REST API, nghiệp vụ, MongoDB, worker và Socket.IO | V1–V6, V9–V15 và V18 hoàn tất verification; V7/V17 đang triển khai, V8 có baseline và phần mở rộng được nghiệm thu theo phạm vi riêng | [Backend README](backend/README.md) |
+| Frontend | Website và workspace theo vai trò | Có luồng xác thực, tìm Job, Candidate CV/Application/AI, Recruiter, Company Manager và Admin; mức nghiệm thu từng phần khác nhau | [Frontend README](frontend/README.md) |
+| AI Kit | Package riêng `@jobhub/ai-kit` trong backend process | AI-V01–V06 đã có phần triển khai; acceptance và verification khác nhau theo phiên bản | [AI Kit README](ai-kit/README.md) · [AI Kit status](docs/project-status/index.md#ai-kit) |
 
 ### Điểm nổi bật
 
@@ -59,6 +59,21 @@ Repository hiện có độ trưởng thành không đồng đều giữa hai �
 - Request tracing xuyên HTTP bằng `X-Request-Id` và structured logging ở production.
 - Kiến trúc frontend có canonical owner cho router, Redux, Axios, Socket.IO, validation và theme.
 - Cổng verification riêng cho backend, AI Kit và frontend.
+
+## AI Kit trong đồ án
+
+AI Kit là phase hỗ trợ ứng viên **hiểu CV của mình phù hợp với công việc nào, cần cải thiện gì và có thể chuẩn bị một bản CV riêng cho Job đã chọn**. Ứng viên chủ động yêu cầu từng thao tác; kết quả AI là thông tin tham khảo để họ quyết định chỉnh sửa hoặc ứng tuyển. AI Kit không tự nộp hồ sơ hay quyết định tuyển dụng.
+
+| Use case | Ứng viên thực hiện | Kết quả nhận được |
+| --- | --- | --- |
+| [Chấm điểm CV theo Job](ai-kit/README.md#chấm-điểm-cv-theo-job-ai-v03) | Chọn một Job và CV của mình | Điểm phù hợp 0–100, điểm của năm nhóm tiêu chí và mức đóng góp của từng nhóm |
+| [Đánh giá CV và gợi ý cải thiện](ai-kit/README.md#đánh-giá-cv-và-gợi-ý-cải-thiện-ai-v04) | Yêu cầu đánh giá CV với Job đã chọn | Điểm, nhận xét tổng quan, nhận xét từng tiêu chí và góp ý theo nội dung CV |
+| [Tối ưu CV cho một Job](ai-kit/README.md#tối-ưu-cv-theo-job-ai-v06) | Xem đề xuất, so sánh bản trước/sau rồi xác nhận lưu | Một **Generated CV Draft mới** để tiếp tục xem và chỉnh sửa; CV nguồn giữ nguyên |
+| [Tìm việc phù hợp](ai-kit/README.md#tìm-việc-phù-hợp-ai-v05) | Đặt CV mặc định và yêu cầu gợi ý | Tối đa 10 Job đang đủ điều kiện hiển thị, xếp theo điểm phù hợp, kèm lý do |
+
+Về kỹ thuật, AI-V01/V02 chuẩn hóa Job, Generated CV hoặc Uploaded PDF CV thành dữ liệu có cấu trúc. AI-V03 dùng LLM đối chiếu kỹ năng với bằng chứng trong CV, rồi dùng quy tắc xác định để tính điểm theo năm tiêu chí; AI-V04 thêm phản hồi; AI-V05 dùng tìm kiếm ngữ nghĩa để chọn Job ứng viên trước khi chấm điểm; AI-V06 tạo đề xuất nội dung CV để ứng viên xem trước. Backend giữ quyền truy cập, nguồn dữ liệu và việc lưu Draft; AI Kit là package chạy cùng backend process. Xem [luồng kỹ thuật và giới hạn từng use case](ai-kit/README.md#cách-ai-kit-hoạt-động).
+
+Trạng thái từng phiên bản khác nhau: AI-V03 đã được chấp nhận, AI-V04 được chấp nhận về Product/Functional nhưng còn thiếu full Backend gate của phase, AI-V05 đang chờ Final Acceptance, và AI-V06 đã được chấp nhận cho luồng Preview → Diff → Commit với giới hạn kiểm chứng đã ghi nhận. [AI Kit Project Status](docs/project-status/index.md#ai-kit) là nguồn theo dõi bằng chứng mới nhất.
 
 ## Trạng thái sản phẩm
 
@@ -74,8 +89,8 @@ Theo [Backend Product Roadmap](docs/product/backend/roadmap.md):
 | V4.2 | Structured Salary, Metadata Catalog và Candidate Skill Keyword Search | `COMPLETED / ACCEPTED` |
 | V5 | Job và vòng đời phê duyệt Job | `COMPLETED AND VERIFIED` |
 | V6 | Recruitment Team và chuyển giao trách nhiệm | `COMPLETED AND VERIFIED` |
-| V7 | Candidate Profile và thư viện CV | `COMPLETED AND VERIFIED` |
-| V8 | Job Discovery | `IN PROGRESS` |
+| V7 | Candidate Profile và thư viện CV | `IN PROGRESS` |
+| V8 | Job Discovery | Baseline `COMPLETED AND VERIFIED`; Featured `ACCEPTED` trong phạm vi tập trung; Recruiter Discovery đã loại bỏ |
 | V9 | Candidate chủ động Apply và tạo Application | `COMPLETED AND VERIFIED` |
 | V10 | Phân công Application và Recruitment Pipeline | `COMPLETED AND VERIFIED` |
 | V11 | Conversation và Chat thuộc Application | `COMPLETED AND VERIFIED` |
@@ -84,17 +99,18 @@ Theo [Backend Product Roadmap](docs/product/backend/roadmap.md):
 | V14 | Candidate Search trên CV `PUBLIC` | `COMPLETED AND VERIFIED` |
 | V15 | Job Invitation và nhánh Recruiter săn ứng viên | `COMPLETED AND VERIFIED` |
 | V16 | Saved Jobs | `PLANNED` |
-| V17 | Dashboard, thống kê và giám sát | `PLANNED` |
+| V17 | Rich Text Content Integration | `READY FOR IMPLEMENTATION` trên roadmap; các slice backend/frontend đang triển khai |
+| V18 | Admin announcements và platform statistics | `COMPLETED AND VERIFIED` |
 
 > [!NOTE]
-> Bảng trên là trạng thái sản phẩm cấp repository, không phải mức hoàn thiện UI. Frontend hiện chỉ có status leaf V1; việc backend hoàn thành một phiên bản không đồng nghĩa màn hình frontend của phiên bản đó đã tồn tại.
+> Bảng theo [Backend roadmap](docs/product/backend/roadmap.md). V16 vẫn ghi `PLANNED` ở roadmap dù mã đã có API/UI Saved Jobs; xem [Product Specification V16](docs/product/backend/versions/v16-saved-jobs.md), route backend và [frontend status](docs/project-status/frontend/v03-job-discovery.md) trước khi coi phiên bản đã nghiệm thu. Trạng thái chi tiết và giới hạn xác minh thuộc các [status leaf](docs/project-status/index.md), không suy từ sự hiện diện của route.
 
 Ý nghĩa trạng thái:
 
 - `IN PROGRESS`: đã bắt đầu triển khai nhưng toàn bộ phạm vi chưa hoàn tất xác minh.
 - `COMPLETED AND VERIFIED`: phạm vi được phê duyệt đã triển khai và vượt qua verification bắt buộc.
 - `COMPLETED / ACCEPTED`: đã qua thêm Final Acceptance Review.
-- `PLANNED`: chỉ có vị trí trên roadmap, chưa được phép suy diễn yêu cầu chi tiết.
+- `PLANNED`: nhãn trên roadmap chưa xác nhận phiên bản đã được phê duyệt/hoàn tất; không suy diễn nghiệm thu từ route hoặc tiêu đề phiên bản.
 
 ## Chức năng chính
 
@@ -136,6 +152,8 @@ Theo [Backend Product Roadmap](docs/product/backend/roadmap.md):
 - Notification bền vững, unread/open state và recovery.
 - Socket.IO fan-out cho Notification, Message và Conversation state.
 - Job Invitation send/read/reject/accept/revoke/expiration/invalidation.
+- Candidate lưu/bỏ lưu Job; AI matching, đánh giá CV, gợi ý Job và Preview → Diff → Commit bản CV tối ưu.
+- Platform Admin phát announcement, xem inbox và snapshot thống kê; chat hỗ trợ Admin–Company đã được loại bỏ.
 
 Danh sách endpoint và boundary chi tiết nằm trong [Backend README](backend/README.md#danh-mục-endpoint).
 
@@ -152,6 +170,7 @@ flowchart LR
     Cloudinary[(Cloudinary)]
     SMTP[SMTP]
     Location[Province Open API v1]
+    AI[AI Kit trong backend process]
 
     Browser -->|HTTPS / JSON| API
     Browser <-->|Authenticated realtime| Socket
@@ -162,6 +181,7 @@ flowchart LR
     Services --> Cloudinary
     Services --> SMTP
     Services --> Location
+    Services --> AI
 ```
 
 ### Backend dependency direction
@@ -192,7 +212,7 @@ Nguyên tắc cốt lõi là mỗi trách nhiệm có một canonical owner. Rep
 | --- | --- |
 | Frontend runtime | React 19, React Router 7, Redux Toolkit |
 | Frontend tooling | Vite 8, ESLint 10 |
-| Styling/UI | Tailwind CSS 4, shadcn/ui conventions, Radix, Lucide, Sonner |
+| Styling/UI | Tailwind CSS 4, shadcn/ui, Radix, Lucide, Sonner, Recharts |
 | Form/validation | React Hook Form, Zod |
 | HTTP/realtime client | Axios, Socket.IO Client |
 | Backend runtime | Node.js ES Modules, Express 5 |
@@ -202,7 +222,7 @@ Nguyên tắc cốt lõi là mỗi trách nhiệm có một canonical owner. Rep
 | Authentication | JWT, session-bound refresh credential, bcryptjs |
 | Email | Nodemailer/SMTP |
 | Backend testing | Vitest, Supertest, MongoDB Memory Server |
-| AI Kit | Node.js ES Modules, Gemini/Groq adapters, PDF.js, Vitest |
+| AI Kit | Node.js ES Modules, Codex/Gemini/Groq adapters, PDF.js, Vitest |
 
 ## Cấu trúc repository
 
@@ -238,7 +258,7 @@ JOBHUB/
 │   │   ├── styles/                  # Tailwind/theme tokens
 │   │   ├── utils/                   # Constants/shared helpers
 │   │   └── validation/              # Zod/RHF provider và schemas
-│   ├── test/                        # Focused authentication tests
+│   ├── test/                        # Focused feature/route/interaction Node tests
 │   └── README.md
 ├── docs/
 │   ├── product/                     # Roadmap và version specifications
@@ -343,10 +363,10 @@ hoặc truy cập từ máy khác, đặt đồng bộ `DEV_BACKEND_ORIGIN`,
 Nếu editor trên Windows không kích hoạt reload qua WSL/Docker, chạy với
 `DEV_POLLING=true docker compose up --build`; polling tăng mức dùng CPU.
 
-### Production dự kiến: frontend Vercel, backend Render
+### Production hiện tại: frontend Vercel, backend Render
 
 `compose.prod.yaml` dùng để kiểm tra production image trên máy cá nhân. Image
-frontend Nginx là phương án host độc lập; đường triển khai dự kiến là Vercel
+frontend Nginx là phương án host độc lập; môi trường đang dùng Vercel
 build Vite trực tiếp từ `frontend/` và Render build image backend từ
 `backend/Dockerfile`. Hai domain độc lập; frontend gọi trực tiếp backend qua
 HTTPS cho API và Socket.IO, không phụ thuộc Docker network hay Nginx proxy.
@@ -370,24 +390,18 @@ Thiết lập deployment khi chọn domain (origin HTTPS không có dấu `/` cu
 
 | Nền tảng | Thiết lập |
 | --- | --- |
-| Vercel frontend | Đã deploy tại <https://jobhub-vn.vercel.app/>. Root Directory `frontend`; Production Branch `main`; Node.js 22.x. `frontend/vercel.json` khai báo Vite, `yarn install --frozen-lockfile`, `yarn build`, Output Directory `dist`, SPA rewrite và bỏ qua build nhánh khác `main` (không có preview deployment). Đặt `VITE_APP_ENV=production`, `VITE_API_BASE_URL=https://<backend-domain>/api`, `VITE_SOCKET_URL=https://<backend-domain>`. Chi tiết: [Frontend README](frontend/README.md#vercel-production). |
-| Render backend | GitHub Integration, Docker Web Service, branch `main`, Auto-Deploy `On Commit`; để Root Directory là repo root, Dockerfile Path `backend/Dockerfile`, Docker Build Context `.` để build được `ai-kit/`. Dùng Dockerfile `CMD` mặc định, không đặt pre-deploy command. Đặt `NODE_ENV=production`, `APP_BASE_URL=https://<backend-domain>`, `FRONTEND_BASE_URL=https://<frontend-domain>`, `CORS_ALLOWED_ORIGINS=https://<frontend-domain>` và toàn bộ biến bắt buộc trong `backend/.env.example`. Dùng `PORT` do Render cung cấp (mặc định `10000`) và Health Check Path `/api/`. |
+| Vercel frontend | <https://jobhub-vn.vercel.app/>. Root Directory `frontend`; Node.js 22.x; `frontend/vercel.json` dùng Vite, Yarn lockfile, `dist`, SPA rewrite và chỉ build nhánh `main`. Đặt `VITE_APP_ENV=production`, `VITE_API_BASE_URL=https://jobhub-server-production.onrender.com/api`, `VITE_SOCKET_URL=https://jobhub-server-production.onrender.com` tại thời điểm build. Chi tiết: [Frontend README](frontend/README.md#vercel-production). |
+| Render backend | <https://jobhub-server-production.onrender.com/api/>. Docker Web Service dùng `backend/Dockerfile` với build context `.` ở repository root để có cả `ai-kit/`; chạy `CMD` của production stage. Đặt `NODE_ENV=production`, `APP_BASE_URL=https://jobhub-server-production.onrender.com`, `FRONTEND_BASE_URL=https://jobhub-vn.vercel.app`, `CORS_ALLOWED_ORIGINS=https://jobhub-vn.vercel.app` và secret/biến bắt buộc theo [`backend/.env.example`](backend/.env.example). Dùng `PORT` của Render; health check `/api/`. |
 
-> [!NOTE]
-> Backend Render chưa được deploy; các biến `VITE_*` trên Vercel hiện là giá trị giữ chỗ, nên chức năng cần API chưa hoạt động trên domain production. Khi backend có URL, cập nhật hai biến `VITE_*`, redeploy frontend và đặt `CORS_ALLOWED_ORIGINS`/`FRONTEND_BASE_URL` trên Render thành `https://jobhub-vn.vercel.app`.
+`VITE_*` được đóng vào bundle khi Vercel build: thay URL backend cần redeploy frontend. Hai URL công khai đã trả HTTP 200 ở lần kiểm tra ngày 2026-11-29 (`/api/` trả JSON, `/` trả HTML); bundle Vercel chứa Render API/Socket origins và response API cho phép Vercel origin qua CORS. Lần kiểm tra này chưa xác nhận đăng nhập, Socket.IO, email, upload hay toàn bộ luồng nghiệp vụ production.
 
 Compose không tạo MongoDB local hoặc tự chạy migration. Với database mới, đọc
 hướng dẫn migration bên dưới trước khi khởi động backend. Image backend cần
-process luôn chạy cho Socket.IO và các worker hiện có. Render Free có 512 MB RAM,
-spin down khi không có traffic và chặn outbound SMTP port `25`/`465`/`587`.
-Brevo hỗ trợ SMTP port `2525`: dùng `SMTP_HOST=smtp-relay.brevo.com`,
-`SMTP_PORT=2525`, `SMTP_SECURE=false` để Nodemailer nâng cấp kết nối bằng
-STARTTLS khi server quảng bá hỗ trợ. Cần thử gửi email thực tế trên Render và
-đặt `MAIL_FROM_ADDRESS` thành sender đã xác minh nếu `SMTP_USER` là login kỹ thuật
-của Brevo; xác nhận credential và gửi email thực tế trên Render trước khi coi
-email production hoạt động.
-Render Free không phù hợp nếu worker cần chạy liên tục hoặc Socket.IO cần
-kết nối không gián đoạn.
+process luôn chạy cho Socket.IO và worker hiện có. Kiểm tra giới hạn plan Render
+đang dùng với kết nối lâu và tác vụ nền. Cấu hình SMTP và sender đã xác minh qua
+environment của Render; thử gửi email thật trước khi coi email production hoạt
+động. Kiểm tra riêng các thao tác dữ liệu, upload và AI provider vì HTTP 200 của
+`/api/` chỉ xác nhận server đã qua startup checks, chưa xác minh các luồng đó.
 
 ### 1. Clone repository
 
@@ -551,9 +565,9 @@ Root `package.json` chuyển tiếp lệnh tới script hiện có của từng 
 | `yarn server start` | Chạy backend production entry point |
 | `yarn build` | Build frontend |
 | `yarn client preview` | Preview frontend bundle |
-| `yarn lint` | Lint backend, AI Kit và frontend |
-| `yarn test` | Chạy backend tests, AI Kit tests và frontend auth tests |
-| `yarn verify:agent` | Chạy lần lượt cổng verification của cả ba thư mục |
+| `yarn logs:backend` / `yarn logs:frontend` | Theo dõi Docker Compose logs |
+| `yarn deps:sync:backend` / `yarn deps:sync:ai-kit` / `yarn deps:sync:frontend` | Đồng bộ named volume dependency của Docker development |
+| `yarn restart:backend` / `yarn restart:frontend` | Khởi động lại service Docker development |
 
 Dùng `yarn client <script>`, `yarn server <script>` hoặc `yarn ai-kit <script>` để chạy riêng từng phần, ví dụ `yarn server test:watch`, `yarn client verify:agent`, `yarn ai-kit test`. Các tham số phía sau được chuyển tiếp, ví dụ `yarn client dev --host 0.0.0.0` hoặc `yarn server test --reporter=verbose`.
 
@@ -582,6 +596,8 @@ Chạy trong `ai-kit/`:
 | `npm test` | Chạy offline Vitest suite |
 | `npm run test:watch` | Vitest watch mode |
 | `npm run verify:agent` | Cổng offline chính thức: lint + toàn bộ test |
+| `npm run smoke:codex` | Live smoke Codex, chạy tường minh và có thể tiêu thụ quota |
+| `npm run smoke:uploaded-cv:codex` | Live smoke Uploaded CV qua Codex |
 | `npm run smoke:gemini` | Live smoke Gemini, chạy tường minh và có thể tiêu thụ quota |
 | `npm run smoke:groq` | Live smoke Groq, chạy tường minh và có thể tiêu thụ quota |
 
@@ -596,7 +612,7 @@ Chạy trong `frontend/`:
 | `yarn preview` | Preview bundle ở local |
 | `yarn lint` | ESLint |
 | `yarn test:auth` | Focused authentication tests |
-| `yarn verify:agent` | Auth tests + lint + production build |
+| `yarn verify:agent` | Các suite Node tập trung, lint và production build |
 
 ## API và realtime
 
@@ -634,8 +650,7 @@ Xem chi tiết:
 
 - [Backend endpoint catalog](backend/README.md#danh-mục-endpoint)
 - [Backend realtime contract](backend/README.md#realtime-với-socketio)
-- [Frontend HTTP/auth lifecycle](frontend/README.md#http-client-và-xử-lý-lỗi)
-- [Frontend realtime client](frontend/README.md#realtime-với-socketio)
+- [Frontend architecture, HTTP và realtime](frontend/README.md#công-nghệ-và-tổ-chức-mã)
 
 ## Kiểm thử và xác minh
 
@@ -666,7 +681,7 @@ cd frontend
 yarn verify:agent
 ```
 
-Bao gồm focused authentication Node tests, ESLint và Vite production build.
+Bao gồm các Node test tập trung khai báo trong `frontend/package.json`, ESLint và Vite production build.
 
 ### Giới hạn của verification
 
@@ -712,7 +727,7 @@ Agent/contributor workflow đầy đủ nằm trong [AGENTS.md](AGENTS.md), [bac
 - Trên Vercel chỉ nhánh `main` được deploy (`ignoreCommand` trong `frontend/vercel.json`); không có GitHub Actions.
 - Bật HTTPS và hỗ trợ WebSocket/Socket.IO upgrade qua reverse proxy.
 
-Checklist chi tiết nằm trong [Backend README](backend/README.md#triển-khai-production) và [Frontend README](frontend/README.md#build-và-triển-khai-production).
+Checklist chi tiết nằm trong [Backend README](backend/README.md#triển-khai-production) và [Frontend README](frontend/README.md#vercel-production).
 
 ## Tài liệu nguồn chuẩn
 

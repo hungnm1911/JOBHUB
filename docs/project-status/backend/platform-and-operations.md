@@ -2,6 +2,15 @@
 
 ## Current project state
 
+2026-11-29: The public Backend Render Docker deployment at
+`https://jobhub-server-production.onrender.com/api/` responds with HTTP 200
+JSON. The separate Vercel frontend at `https://jobhub-vn.vercel.app/` responds
+with HTTP 200 HTML; its served JavaScript bundle contains the Render origin for
+both API and Socket.IO. This confirms public endpoint availability and the
+frontend build-time origin. A GET with the Vercel `Origin` received the matching
+`Access-Control-Allow-Origin` header. This does not verify authenticated flows,
+Socket.IO handshake, upload, SMTP, AI requests, or full production acceptance.
+
 2026-11-29: Host-local development is verified on macOS ARM64 / Node 24.4.0.
 Installing AI Kit and then Backend with `npm ci` restores the sibling-package
 symlink and host dependencies. After stopping the two Compose services that
@@ -172,18 +181,15 @@ and its injected AI Kit logger.
 
 ## Operational provisioning
 
-- **Frontend deployed on Vercel 2026-11-28; Backend not deployed:** the
-  Frontend is reported deployed at `https://jobhub-vn.vercel.app/` using
-  `frontend/vercel.json` (Vite, frozen-lockfile install, `dist`, SPA rewrite,
-  builds only for `main`). Its `VITE_*` values are placeholders because no
-  Render Backend exists yet, so API and Socket.IO flows are not functional there.
-  An HTTP check confirmed `/` and a deep path return `200 text/html` and a
-  missing `/assets/` file returns `404`; a production build with dummy
-  `VITE_*` values succeeded and contained no `localhost:8000`. No backend
-  request, auth refresh, Socket.IO, CORS, or `yarn verify:agent` check was run.
-  Pending: deploy Backend, set real `VITE_*` values and redeploy, and set
-  `CORS_ALLOWED_ORIGINS`/`FRONTEND_BASE_URL` to the Vercel origin. See
-  [Frontend README](../../../frontend/README.md#vercel-production).
+- **Render Backend and Vercel Frontend publicly reachable 2026-11-29:**
+  Render Docker serves `https://jobhub-server-production.onrender.com/api/`;
+  Vercel serves `https://jobhub-vn.vercel.app/` from `frontend/` without Docker.
+  HTTP checks returned 200 for both roots. The served Vercel JavaScript
+  contains the Render API and Socket.IO origins, replacing the placeholder
+  values recorded on 2026-11-28. The API root responds with a matching CORS
+  allow-origin header for Vercel. Auth refresh, Socket.IO handshake, browser
+  interactions, email, upload and full-gate production verification remain unchecked.
+  See [Frontend README](../../../frontend/README.md#vercel-production).
 - **Atlas production initialized; live verified 2026-11-28:** The new `jobhub`
   database on `jobhub-prod.a956r7b.mongodb.net` began with zero collections.
   The V4.2 Salary cutover applied and verified the strict `jobs` validator;
@@ -318,6 +324,16 @@ and its injected AI Kit logger.
 - **Documented only:** repository-level and backend-specific agent contracts exist.
 
 ## Verification status
+
+- 2026-11-29 documentation/deployment check: `curl -L` returned `200
+  application/json` from Render `/api/` and `200 text/html` from Vercel `/`.
+  The Vercel entry bundle contained both
+  `https://jobhub-server-production.onrender.com/api` and
+  `https://jobhub-server-production.onrender.com`. A GET with
+  `Origin: https://jobhub-vn.vercel.app` returned a matching
+  `Access-Control-Allow-Origin` header. No authenticated or
+  state-changing production request was made; code verification gates were not
+  rerun for this documentation-only update.
 
 - 2026-11-29 Recruiter Discovery removal: final `cd backend && npm run verify:agent`
   passed **227 files / 2,282 tests**, **ARCH-001–ARCH-019** and ESLint (0 errors /
