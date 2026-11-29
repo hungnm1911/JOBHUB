@@ -20,16 +20,26 @@ const footerColumns = [
 
 const footerLabels = ['Điều khoản sử dụng', 'Chính sách bảo mật', 'Trung tâm trợ giúp']
 
-function AppFooter({ isCompanyManager = false }) {
-  if (isCompanyManager) {
+function AppFooter({ isCompanyManager = false, isRecruiter = false, showDiscoveryLinks = true }) {
+  if (isCompanyManager || isRecruiter) {
     return (
       <footer className="border-t bg-card">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-sm sm:px-6">
           <Link className="font-semibold" to="/">© {new Date().getFullYear()} JOBHUB</Link>
           <nav aria-label="Điều hướng doanh nghiệp" className="flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground">
-            <Link className="hover:text-primary" to="/company/jobs">Job tuyển dụng</Link>
-            <Link className="hover:text-primary" to="/company/recruiters">Recruiter</Link>
-            <Link className="hover:text-primary" to="/company/profile">Hồ sơ công ty</Link>
+            {isCompanyManager ? (
+              <>
+                <Link className="hover:text-primary" to="/company/jobs">Job tuyển dụng</Link>
+                <Link className="hover:text-primary" to="/company/recruiters">Recruiter</Link>
+                <Link className="hover:text-primary" to="/company/profile">Hồ sơ công ty</Link>
+              </>
+            ) : (
+              <>
+                <Link className="hover:text-primary" to="/recruiter/jobs">Job tuyển dụng</Link>
+                <Link className="hover:text-primary" to="/recruiter/my-applications">Hồ sơ của tôi</Link>
+                <Link className="hover:text-primary" to="/recruiter/messages">Tin nhắn</Link>
+              </>
+            )}
           </nav>
         </div>
       </footer>
@@ -57,7 +67,7 @@ function AppFooter({ isCompanyManager = false }) {
             <nav aria-label={column.title} key={column.title}>
               <h2 className="text-sm font-bold uppercase tracking-wide">{column.title}</h2>
               <ul className="mt-4 space-y-3 text-sm text-hero-muted">
-                {column.links.map((link) => (
+                {column.links.filter((link) => showDiscoveryLinks || link.to !== '/jobs').map((link) => (
                   <li key={link.label}>
                     <Link
                       className="transition-colors hover:text-hero-foreground focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-hero-foreground"

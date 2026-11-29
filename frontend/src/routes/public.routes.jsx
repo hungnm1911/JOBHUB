@@ -13,7 +13,7 @@ import JobDiscoveryRoute from './components/JobDiscoveryRoute'
 
 const publicRoutes = [
   {
-    element: <JobDiscoveryRoute allowCompanyManagerHome />,
+    element: <JobDiscoveryRoute allowCompanyStaffHome />,
     children: [
       {
         index: true,

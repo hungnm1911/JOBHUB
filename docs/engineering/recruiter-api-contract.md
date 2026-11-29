@@ -103,26 +103,22 @@ Tests: `backend/test/job/recruiter-fe-api-completion.test.js`, amended scoped
 Job/team projection regressions, and the official Backend gate. Live providers,
 Frontend UI and production load require separate verification.
 
-## Recruiter public Discovery
+## Recruiter Discovery boundary
 
-Approved authority: [V8 §4.3, F01–F08, BR-03/04/35/37/38](../product/backend/versions/v8-job-discovery.md).
-The existing optional-auth reads now also admit Recruiters through
-`company.service.js::resolveRecruiterBusinessContext` on every request:
+Recruiter Discovery was removed by the approved change on 2026-11-29.
 
-- `GET /api/job-discovery/jobs`: existing public keyword/filter/sort/pagination
-  contract, including optional `companyId` for any publicly eligible Company.
-- `GET /api/job-discovery/jobs/:jobId`: public/historical read-only Job projection.
-- `GET /api/job-discovery/companies/:companyId`: public Company profile.
+Approved authority: [V8 §4.3, F01–F08, BR-03/04/38](../product/backend/versions/v8-job-discovery.md).
+Authenticated Recruiter requests to `GET /api/job-discovery/jobs`,
+`GET /api/job-discovery/jobs/:jobId` and `GET /api/job-discovery/companies/:companyId`
+return `403` with `details.field=role`, like other Company Staff and Admin.
+The Discovery service no longer resolves Recruiter membership or Company business
+context. Guest/Candidate public reads retain optional-session authentication.
 
-Company Manager/Admin remain denied. Current User, membership, password setup
-and actor Company gates remain authoritative; missing membership/Company uses
-the existing resolver's not-found response. The actor's tenant does not constrain
-public resource ownership. Private/unpublished/deleted/ineligible Company data
-remains unavailable and public DTOs omit team/approval/internal metrics. Reads
-do not grant Apply, Saved Jobs or Candidate CV/AI permissions; no schema or new
-endpoint. FE sends the current optional session rather than dropping credentials.
-The approved Recruiter website is `/`, public browsing uses `/jobs` and
-`/companies/:companyId`, and management stays under `/recruiter/*`.
+The Recruiter website stays at `/`, using internal Company Job/My Application/
+Notification APIs. Job cards open `/recruiter/jobs/:jobId`; the header/footer and
+homepage contain no Discovery links, market search or market preview. Login keeps
+valid `/recruiter`/`/recruiter/*` return links and sends obsolete public Discovery
+return links to `/`. No schema, endpoint or persistence change is needed.
 
 ## Company Manager workspace consumption — 2026-11-27
 

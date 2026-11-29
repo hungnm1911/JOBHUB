@@ -83,9 +83,11 @@ function toPostLoginLocation(user, navigationState, membership) {
   }
 
   const isCompanyManager = user?.role === USER_ROLE.COMPANY_STAFF && membership?.role === COMPANY_MEMBER_ROLE.COMPANY_MANAGER
+  const isRecruiter = user?.role === USER_ROLE.COMPANY_STAFF && membership?.role === COMPANY_MEMBER_ROLE.RECRUITER
   const defaultPath = '/'
   const from = readReturnLocation(navigationState?.from)
-  if (!from || (isCompanyManager && from.pathname !== '/' && !from.pathname.startsWith('/company/'))) {
+  if (!from || (isCompanyManager && from.pathname !== '/' && !from.pathname.startsWith('/company/')) ||
+    (isRecruiter && from.pathname !== '/' && from.pathname !== '/recruiter' && !from.pathname.startsWith('/recruiter/'))) {
     return { pathname: defaultPath }
   }
 

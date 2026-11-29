@@ -16,6 +16,7 @@ function RootLayout() {
   const isCandidate = !isAccountActivationFlow && viewer.resolved && viewer.role === USER_ROLE.CANDIDATE
   const isFullBleedWorkspace = location.pathname.startsWith('/candidate/messages')
   const isCompanyWorkspace = location.pathname.startsWith('/company/')
+  const isRecruiter = !isAccountActivationFlow && viewer.isRecruiter
   const isCompanyManager = !isAccountActivationFlow && viewer.isCompanyManager
 
   return (
@@ -30,10 +31,10 @@ function RootLayout() {
         <AppHeader
           accountArea={isAccountActivationFlow ? null : <HeaderAccountMenu />}
           homeTo={isCompanyWorkspace && !isCompanyManager ? '/company/jobs' : '/'}
-          showDiscoveryAction={!isCompanyWorkspace && !isCompanyManager}
+          showDiscoveryAction={!isCompanyWorkspace && viewer.role !== USER_ROLE.COMPANY_STAFF}
           isCandidate={isCandidate}
           isCompanyManager={isCompanyManager}
-          isRecruiter={!isAccountActivationFlow && viewer.isRecruiter}
+          isRecruiter={isRecruiter}
         />
 
         <FlashMessage />
@@ -47,7 +48,7 @@ function RootLayout() {
           <Outlet />
         </main>
 
-        {!isFullBleedWorkspace && <AppFooter isCompanyManager={isCompanyManager} />}
+        {!isFullBleedWorkspace && <AppFooter isCompanyManager={isCompanyManager} isRecruiter={isRecruiter} showDiscoveryLinks={viewer.role !== USER_ROLE.COMPANY_STAFF} />}
       </div>
     </UnsavedChangesProvider>
   )

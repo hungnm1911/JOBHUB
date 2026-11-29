@@ -470,11 +470,11 @@ nghĩa vụ Company submit; startup khởi tạo index mới trước khi chạy
 | `GET` | `/api/jobs/candidate-search/cvs` | Recruiter đủ quyền | Tìm Candidate CV `PUBLIC` |
 | `GET` | `/api/jobs/candidate-search/cvs/:cvId/preview` | Recruiter đủ quyền | Preview CV đủ điều kiện tìm kiếm |
 
-Ba API `/api/job-discovery/*` nhận Guest, Candidate và Recruiter đủ điều kiện
-business access hiện hữu; Company Manager/Admin vẫn bị từ chối. Recruiter chỉ
-nhận public projection, không có Apply/Save/AI Candidate. FE giữ token phiên
-hiện tại trên các public read, không hạ request thành Guest. Chi tiết ở
-[Recruiter API contract](../docs/engineering/recruiter-api-contract.md#recruiter-public-discovery).
+Ba API `/api/job-discovery/*` nhận Guest/Candidate với optional authentication.
+Authenticated Company Staff (Recruiter/Company Manager) và Admin bị từ chối `403`.
+Trang chủ Recruiter `/` chỉ dùng read API nội bộ; Job công ty mở tại
+`/recruiter/jobs/:jobId`. Chi tiết ở
+[Recruiter API contract](../docs/engineering/recruiter-api-contract.md#recruiter-discovery-boundary).
 
 ### Candidate Application, Interview và Invitation
 

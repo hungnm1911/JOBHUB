@@ -58,7 +58,7 @@ Frontend screens and their separate gate limitation are recorded in
 [Company Manager workspace](../frontend/company-manager-workspace.md). No schema,
 dependency or lifecycle change was introduced.
 
-2026-11-27: the Recruiter public Discovery extension passed the common Backend gate. Scoped behavior is recorded in [V8 status](v8-job-discovery.md); the Recruiter website and Frontend limitations are recorded in [Recruiter home](../frontend/recruiter-home.md). No schema, dependency or lifecycle change was introduced.
+2026-11-29: Recruiter Discovery was removed, restoring the Guest/Candidate-only V8 actor boundary. Focused Discovery tests and the common Backend gate pass. Scoped behavior is in [V8 status](v8-job-discovery.md), with the preserved internal homepage and passing separate Frontend gate in [Recruiter home](../frontend/recruiter-home.md). No schema, dependency or lifecycle change.
 
 Error handling and runtime request logging are standardized across Backend
 and its injected AI Kit logger.
@@ -319,6 +319,16 @@ and its injected AI Kit logger.
 
 ## Verification status
 
+- 2026-11-29 Recruiter Discovery removal: final `cd backend && npm run verify:agent`
+  passed **227 files / 2,282 tests**, **ARCH-001–ARCH-019** and ESLint (0 errors /
+  2 existing V6 warnings), using default sequential configuration with no excluded
+  tests or changed timeouts. Focused V8 passed **1 file / 32 tests**. The separate
+  Frontend gate passed **168 tests**, lint and build. Browser fixtures verify
+  Recruiter home/navigation and denied V8 routes; no live authenticated E2E,
+  Atlas/provider, SMTP/Cloudinary or load check is claimed for this removal.
+  Scoped state: [V8](v8-job-discovery.md) and
+  [Recruiter home](../frontend/recruiter-home.md).
+
 - 2026-11-29 host-local setup (macOS ARM64 / Node 24.4.0): clean `npm ci`
   in AI Kit followed by Backend passed; the Backend package is a symlink to
   the sibling AI Kit directory. `yarn dev` in each application served HTTP
@@ -397,7 +407,6 @@ and its injected AI Kit logger.
   services. No real Atlas, SMTP, Cloudinary or authenticated browser-to-Backend
   E2E is claimed; the UI browser checks used mocked transport.
 
-- 2026-11-27 Recruiter website / public Discovery: final `cd backend && npm run verify:agent` passed **219 files / 2,273 tests**, **ARCH-001–ARCH-019**, ESLint **0 errors / 2 existing V6 warnings**. Default sequential configuration, no excluded tests or changed timeouts. The working tree included the unchanged pre-existing uncommitted V15 test delta; that file remains outside this feature commit. Focused Discovery passed **1 file / 38 tests**. Integration uses disposable MongoDB and mocked external services; no live Atlas/SMTP/Cloudinary/provider or browser E2E is claimed. Frontend has its separate gate and known lint failures as recorded in [Recruiter home](../frontend/recruiter-home.md).
 
 - 2026-11-27 Admin phases 2–3: final `cd backend && npm run verify:agent` passed **219 files / 2,267 tests**, **ARCH-001–ARCH-019**, ESLint **0 errors / 2 existing V6 warnings**. No tests were excluded and timeouts were unchanged. Focused registration search/summary and existing read regressions passed **3 files / 18 tests**. An earlier gate run was stopped to include the empty-key query regression; the final run above verified the completed code. Route/README/integration inventory matched **15/15 endpoints** and `git diff --check` passed. The gate ran on the working tree including the unchanged pre-existing V15 test delta, outside this feature. Integration tests use MongoMemoryReplSet and mocked external services; no live MongoDB/SMTP/Cloudinary, browser or Frontend verification is claimed. Scoped implementation state is recorded in [V2](v02-company-onboarding-platform-administration.md).
 
