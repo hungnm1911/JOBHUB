@@ -42,8 +42,8 @@ Theo [Backend Product Roadmap](../docs/product/backend/roadmap.md):
 | V4.2 | Structured Salary, metadata catalog và tìm kiếm kỹ năng | `COMPLETED / ACCEPTED` |
 | V5 | Job và vòng đời phê duyệt Job | `COMPLETED AND VERIFIED` |
 | V6 | Recruitment Team và chuyển giao trách nhiệm | `COMPLETED AND VERIFIED` |
-| V7 | Candidate Profile và thư viện CV | `COMPLETED AND VERIFIED` |
-| V8 | Job Discovery | `IN PROGRESS` |
+| V7 | Candidate Profile và thư viện CV | `IN PROGRESS` |
+| V8 | Job Discovery | Baseline `COMPLETED AND VERIFIED`; Featured `ACCEPTED` trong phạm vi tập trung; Recruiter Discovery đã loại bỏ |
 | V9 | Candidate chủ động Apply và tạo Application | `COMPLETED AND VERIFIED` |
 | V10 | Phân công Application và Recruitment Pipeline | `COMPLETED AND VERIFIED` |
 | V11 | Conversation và Chat thuộc Application | `COMPLETED AND VERIFIED` |
@@ -51,9 +51,11 @@ Theo [Backend Product Roadmap](../docs/product/backend/roadmap.md):
 | V13 | Notification và phân phối realtime | `COMPLETED AND VERIFIED` |
 | V14 | Candidate Search trên CV `PUBLIC` | `COMPLETED AND VERIFIED` |
 | V15 | Job Invitation và nhánh Recruiter săn ứng viên | `COMPLETED AND VERIFIED` |
-| V16–V17 | Saved Jobs; dashboard, thống kê và giám sát | `PLANNED` |
+| V16 | Saved Jobs | `PLANNED` trên roadmap; API và UI đã có, chưa có status leaf nghiệm thu riêng |
+| V17 | Rich Text Content Integration | `READY FOR IMPLEMENTATION` trên roadmap; các slice đã triển khai, version chưa hoàn tất |
+| V18 | Admin announcements và platform statistics | `COMPLETED AND VERIFIED` |
 
-Các trạng thái `IN PROGRESS` phản ánh việc một phần lớn chức năng có thể đã hiện diện nhưng cổng nghiệm thu cuối hoặc phạm vi còn lại chưa đóng. Xem từng status leaf từ [điểm vào Project Status](../docs/project-status/index.md) trước khi dựa vào một năng lực cho production.
+Các trạng thái trên lấy từ [Backend Product Roadmap](../docs/product/backend/roadmap.md). Riêng V16 có độ lệch giữa nhãn roadmap và mã hiện tại; sự hiện diện của API không phải bằng chứng Final Acceptance. Xem từng status leaf từ [điểm vào Project Status](../docs/project-status/index.md) trước khi dựa vào một năng lực cho production.
 
 ## Chức năng chính
 
@@ -71,6 +73,8 @@ Các trạng thái `IN PROGRESS` phản ánh việc một phần lớn chức n�
 - Candidate Availability, đề xuất lịch phỏng vấn, confirm/decline/cancel và các quy tắc đồng thời liên quan.
 - Notification bền vững, unread count/open, recovery worker và fan-out realtime best-effort.
 - Recruiter gửi/quản lý/revoke Job Invitation; Candidate xem/reject/accept; worker vật chất hóa hết hạn.
+- Candidate Saved Jobs; các HTTP entry cho AI matching, đánh giá CV, gợi ý Job và Preview/Commit CV tối ưu.
+- Platform Admin phát announcement và xem thống kê snapshot; Admin–Company support chat đã được loại bỏ, Application chat vẫn hoạt động.
 - Request tracing, error handler tập trung, graceful shutdown và kiểm tra hạ tầng lúc khởi động.
 
 ## Công nghệ
@@ -239,6 +243,7 @@ Các biến dưới đây đang được `src/config/index.js` yêu cầu phải
 | `JWT_ALGORITHM` | Thuật toán JWT | `HS256` |
 | `JWT_INVITE_SECRET` | Secret cho invite/activation token | secret khác `JWT_SECRET` |
 | `JWT_INVITE_EXPIRES_IN` | TTL invite token | `24h` |
+| `AI_OPTIMIZATION_PROPOSAL_SECRET` | Ký Proposal AI-V06; tối thiểu 32 ký tự, khác hai JWT secret | chuỗi ngẫu nhiên riêng |
 | `BCRYPT_SALT_ROUNDS` | Cost của bcrypt | `10` |
 | `ADMIN_EMAIL` | Email Platform Admin cấu hình | email hợp lệ |
 | `ADMIN_PASSWORD` | Mật khẩu Platform Admin cấu hình | secret mạnh |
@@ -267,6 +272,9 @@ Các biến dưới đây đang được `src/config/index.js` yêu cầu phải
 | `NOTIFICATION_RECOVERY_INTERVAL_MS` | `60000` | Chu kỳ recovery Notification |
 | `NOTIFICATION_RECOVERY_BATCH_SIZE` | `100` | Kích thước batch recovery |
 | `JOB_INVITATION_EXPIRATION_INTERVAL_MS` | `60000` | Chu kỳ vật chất hóa Invitation hết hạn |
+| `CCPRO_API_KEY` | Không đặt | Codex-compatible provider credential |
+| `CCPRO_BASE_URL` | Không đặt | Codex-compatible Responses API base URL |
+| `CCPRO_MODEL` | Không đặt | Codex-compatible model |
 | `GEMINI_API_KEY` | Không đặt | Gemini credential tùy chọn; cần cho Gemini live smoke hoặc capability được phê duyệt sử dụng Gemini |
 | `GEMINI_MODEL` | Không đặt | Gemini model tùy chọn do Backend chuẩn hóa và inject vào AI Kit |
 | `GROQ_API_KEY` | Không đặt | Groq credential tùy chọn; cần cho Groq live smoke hoặc capability được phê duyệt sử dụng Groq |
@@ -274,7 +282,7 @@ Các biến dưới đây đang được `src/config/index.js` yêu cầu phải
 | `LOG_LEVEL` | `debug` ở development, `info` ở môi trường khác | `silent`, `error`, `warn`, `info` hoặc `debug` |
 | `LOG_TIME_ZONE` | `Asia/Bangkok` | Múi giờ IANA cho timestamp log dạng `YYYY-MM-DD HH:mm:ss` |
 
-AI Kit không đọc `process.env`; Backend sở hữu bốn biến provider trên và inject cấu hình đã chuẩn hóa. Xem [AI Kit README](../ai-kit/README.md#configuration) cho setup và smoke checks.
+AI Kit không đọc `process.env`; Backend sở hữu các biến provider và inject giá trị đã chuẩn hóa. Xem [AI Kit README](../ai-kit/README.md#provider-và-pdf) cho setup và smoke checks.
 
 `CORS_ALLOWED_ORIGINS` chỉ nhận HTTP(S) origin, không có path/query/credential. Ví dụ:
 
@@ -446,6 +454,7 @@ nghĩa vụ Company submit; startup khởi tạo index mới trước khi chạy
 | --- | --- | --- | --- |
 | `GET` | `/api/candidate/profile` | Candidate | Xem profile của chính mình |
 | `PATCH` | `/api/candidate/profile` | Candidate | Cập nhật profile |
+| `POST` | `/api/candidate/profile/avatar` | Candidate | Upload avatar |
 | `GET` | `/api/candidate/cvs` | Candidate | Danh sách CV đang hoạt động |
 | `POST` | `/api/candidate/cvs` | Candidate | Tạo Generated CV draft |
 | `POST` | `/api/candidate/cvs/uploaded` | Candidate | Tạo Uploaded CV từ PDF |
@@ -464,9 +473,9 @@ nghĩa vụ Company submit; startup khởi tạo index mới trước khi chạy
 
 | Method | Endpoint | Quyền | Mô tả |
 | --- | --- | --- | --- |
-| `GET` | `/api/job-discovery/jobs` | Public, hỗ trợ auth tùy chọn | Tìm/danh sách Job công khai |
-| `GET` | `/api/job-discovery/jobs/:jobId` | Public, hỗ trợ auth tùy chọn | Chi tiết Job công khai |
-| `GET` | `/api/job-discovery/companies/:companyId` | Public, hỗ trợ auth tùy chọn | Company profile công khai |
+| `GET` | `/api/job-discovery/jobs` | Guest/Candidate | Tìm/danh sách Job công khai; Company Staff/Admin nhận `403` |
+| `GET` | `/api/job-discovery/jobs/:jobId` | Guest/Candidate | Chi tiết Job công khai; Company Staff/Admin nhận `403` |
+| `GET` | `/api/job-discovery/companies/:companyId` | Guest/Candidate | Company profile công khai; Company Staff/Admin nhận `403` |
 | `GET` | `/api/jobs/candidate-search/cvs` | Recruiter đủ quyền | Tìm Candidate CV `PUBLIC` |
 | `GET` | `/api/jobs/candidate-search/cvs/:cvId/preview` | Recruiter đủ quyền | Preview CV đủ điều kiện tìm kiếm |
 
@@ -497,6 +506,21 @@ Trang chủ Recruiter `/` chỉ dùng read API nội bộ; Job công ty mở t�
 | `GET` | `/api/candidate/invitations/:invitationId` | Candidate | Chi tiết Job Invitation |
 | `POST` | `/api/candidate/invitations/:invitationId/reject` | Candidate | Từ chối Invitation |
 | `POST` | `/api/candidate/invitations/:invitationId/accept` | Candidate | Chấp nhận Invitation và tạo Application |
+
+### Candidate Saved Jobs và AI
+
+| Method | Endpoint | Quyền | Mô tả |
+| --- | --- | --- | --- |
+| `GET` | `/api/candidate/saved-jobs` | Candidate | Danh sách Job đã lưu |
+| `PUT`, `DELETE` | `/api/candidate/saved-jobs/:jobId` | Candidate | Lưu/bỏ lưu Job |
+| `POST` | `/api/candidate/jobs/:jobId/match` | Candidate | Match một CV của mình với Job |
+| `POST` | `/api/candidate/jobs/:jobId/evaluate-cv` | Candidate | Đánh giá CV theo Job |
+| `POST` | `/api/candidate/job-recommendations` | Candidate | Gợi ý Job từ CV mặc định |
+| `POST` | `/api/candidate/jobs/:jobId/optimize-cv/preview` | Candidate | Xem đề xuất tối ưu CV, chưa tạo Draft |
+| `POST` | `/api/candidate/jobs/:jobId/optimize-cv/commit` | Candidate | Xác nhận đề xuất đã ký để tạo Generated Draft |
+
+V16 Saved Jobs vẫn mang nhãn `PLANNED` trong roadmap; mục này ghi nhận route đang có, không tuyên bố nghiệm thu V16. AI-V05 Final Acceptance còn chờ; AI-V06 Preview → Diff → Commit đã được Product Owner chấp nhận với các giới hạn ghi trong [AI Kit status](../docs/project-status/index.md#ai-kit).
+Xem [tổng quan và luồng kỹ thuật AI Kit](../ai-kit/README.md#cách-ai-kit-hoạt-động) để phân biệt chấm điểm, đánh giá, tối ưu CV và gợi ý Job.
 
 ### Job, Recruitment Team và Pipeline
 
@@ -560,9 +584,10 @@ không phân trang, trả `{ managedJobs, currentWorkloadByAssignee }`; mỗi it
 `countsByStatus`, `currentWorkloadByAssignee`. Đây là projection V10 dành cho
 pipeline, khác danh sách Job thông thường ở `/api/jobs`.
 
-Frontend hiện chỉ tiêu thụ `/api/job-discovery/jobs`, chưa có consumer cho
-`/api/jobs` hoặc `/api/jobs/managed`. Follow-up UI Recruiter cần truyền scope
-và đọc pagination khi xây dựng màn hình; không có thay đổi Frontend trong task này.
+Frontend Recruiter hiện tiêu thụ Job nội bộ từ `/api/jobs` và các read API
+liên quan; trang chủ không còn tiêu thụ public Job Discovery. Xem
+[Recruiter home status](../docs/project-status/frontend/recruiter-home.md) cho
+scope, route và giới hạn verification hiện tại.
 
 #### Endpoint Job hiện có
 
@@ -779,12 +804,15 @@ backend/
 
 ## Triển khai production
 
+Backend đang chạy trên Render tại <https://jobhub-server-production.onrender.com/api/>, dùng production stage của [`Dockerfile`](Dockerfile). Lần kiểm tra HTTP `GET /api/` ngày 2026-11-29 trả `200` JSON; response với Vercel `Origin` có `Access-Control-Allow-Origin: https://jobhub-vn.vercel.app`. Startup đi qua MongoDB/Cloudinary checks trước khi mở HTTP, nhưng lần kiểm tra này chưa xác nhận đăng nhập, realtime, email, thao tác dữ liệu/upload hoặc AI trên môi trường thật.
+
 - Deployment/build context phải chứa cả `ai-kit/` và `backend/` cùng cấp, vì `node_modules/@jobhub/ai-kit` là symlink tới `../ai-kit` khi cài và khi chạy; chỉ copy riêng `backend/` là không đủ. Chạy `npm ci` trong `ai-kit/` rồi trong `backend/`; chỉ khởi động backend.
 - Đặt `NODE_ENV=production` để tắt route probe/test file và ẩn stack trace khỏi response.
 - Dùng secret manager của nền tảng triển khai; không đóng gói `.env` hoặc credential vào image/source control.
 - Chạy MongoDB replica set/Atlas và thực hiện migration/cutover bắt buộc trước khi deploy phiên bản mã nguồn phụ thuộc vào chúng.
 - Đảm bảo collection validator/index readiness; startup sẽ fail closed với một số invariant bắt buộc.
 - Cấu hình chính xác `APP_BASE_URL` và `CORS_ALLOWED_ORIGINS` cho domain HTTPS thật.
+- Trên Render dùng `APP_BASE_URL=https://jobhub-server-production.onrender.com`, `FRONTEND_BASE_URL=https://jobhub-vn.vercel.app`, `CORS_ALLOWED_ORIGINS=https://jobhub-vn.vercel.app`; không thêm `/api` hay dấu `/` cuối vào origin. `PORT` lấy từ môi trường Render; app lắng nghe trên `0.0.0.0`.
 - Chạy sau reverse proxy HTTPS và process/container supervisor có hỗ trợ `SIGTERM` cùng thời gian graceful shutdown phù hợp.
 - Cho phép outbound đến MongoDB, Cloudinary, SMTP và Province Open API v1.
 - Thu thập JSON logs và giữ `X-Request-Id` xuyên qua reverse proxy để truy vết.

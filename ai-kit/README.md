@@ -1,152 +1,158 @@
 # JOBHUB AI Kit
 
-`@jobhub/ai-kit` is JOBHUB's private local Node.js package for AI-specific adapters and computation. It uses JavaScript ES modules, lives beside `backend/` and `frontend/`, and is consumed by Backend through `file:../ai-kit`.
+`@jobhub/ai-kit` là package Node.js ES Modules riêng của JOBHUB, được backend dùng qua `file:../ai-kit`. AI Kit chạy **trong cùng backend process**: không có HTTP server, port, database connection hay service deploy riêng. Backend production đang dùng [`backend/Dockerfile`](../backend/Dockerfile) với build context ở root để đóng gói cả `ai-kit/` và `backend/` lên Render.
 
-AI Kit runs in the Backend process and has no HTTP server, port, startup command, or deployment service of its own. The technical foundation is ready. AI-V01 Final Acceptance remains PENDING RECHECK; AI-V02 and AI-V03 Product/Data authority is APPROVED and Final Acceptance is ACCEPTED. AI-V03 F01–F04 and its Candidate Backend HTTP entry are implemented and verified offline; representative live semantic evaluation and accepted deviations are recorded in the [AI-V03 status](../docs/project-status/ai-kit/v03-job-cv-matching-scoring.md).
+README này mô tả cách cài, API package và giới hạn kỹ thuật. [AI Kit roadmap](../docs/product/ai-kit/roadmap.md), [Product Specifications](../docs/product/ai-kit/versions/) và [Data Contracts](../docs/data/ai-kit/versions/) quy định phạm vi nghiệp vụ/dữ liệu; [Project Status](../docs/project-status/index.md#ai-kit) ghi nhận triển khai, acceptance và verification từng phiên bản. Các capability liên quan Job/CV vẫn tuân theo Backend Product/Data authority.
 
-## Installation
+## Cách AI Kit hoạt động
 
-From the repository root, install AI Kit before Backend:
+Phase AI Kit giải quyết ba nhu cầu của Candidate: **đo mức phù hợp của CV với Job**, **hiểu và cải thiện CV**, và **khám phá Job phù hợp từ CV mặc định**. Các use case dùng chung dữ liệu Job/CV đã chuẩn hóa nhưng phục vụ những quyết định khác nhau. Candidate quyết định chọn Job/CV, xem đề xuất, lưu Draft và ứng tuyển; điểm AI không phải xác suất được tuyển dụng.
+
+```mermaid
+flowchart LR
+    Candidate[Candidate yêu cầu] --> Backend[Backend kiểm tra quyền và đọc Job/CV]
+    Backend --> Normalize[AI-V01/V02 chuẩn hóa Job/CV]
+    Normalize --> Match[AI-V03 chấm điểm một cặp Job–CV]
+    Normalize --> Evaluate[AI-V04 đánh giá và dùng chính sách điểm V03]
+    Evaluate --> Preview[AI-V06 tạo Proposal và Preview Diff]
+    Preview --> Decision{Candidate xác nhận lưu?}
+    Decision -->|Có| Draft[Backend tạo Generated CV Draft mới]
+    Backend --> Default[Chuẩn hóa Default CV]
+    Default --> Retrieval[AI-V05 truy hồi Job bằng Atlas Vector Search]
+    Retrieval --> Rank[Batch assessment và xếp điểm theo V03]
+    Rank --> Recommendations[Tối đa 10 Job và lý do]
+```
+
+Backend là nơi xác thực Candidate, kiểm tra quyền với Job/CV, quản lý MongoDB và ghi Draft. AI Kit cung cấp chuẩn hóa, đánh giá ngữ nghĩa, phép tính điểm và nội dung đề xuất qua `createAiKit`. Generated CV dùng dữ liệu Builder; Uploaded PDF CV được trích text layer và chuẩn hóa ngữ nghĩa. Profile chỉ tiếp tục vào các use case khi đáp ứng trạng thái `READY`; lỗi AI/provider không được đổi thành điểm 0 giả.
+
+### Chấm điểm CV theo Job (AI-V03)
+
+Candidate chọn một Job đang được phép xem và một CV thuộc quyền của mình; Backend chuẩn bị `JobMatchProfile` và `CVMatchProfile`, rồi gọi `matchJobCv` qua `POST /api/candidate/jobs/:jobId/match`. LLM đối chiếu **yêu cầu kỹ năng** với bằng chứng trong CV, kể cả kỹ năng tương đương về ngữ nghĩa. Mã hệ thống chấm bốn nhóm metadata còn lại và tính Match Score; LLM không tự đặt trọng số hay điểm tổng.
+
+| Tiêu chí | Trọng số trong Match Score |
+| --- | ---: |
+| Kỹ năng | 40% |
+| Nhóm nghề nghiệp (Career Category) | 25% |
+| Mức kinh nghiệm (Experience Level) | 25% |
+| Loại hình việc làm (Employment Type) | 5% |
+| Hình thức làm việc (Work Mode) | 5% |
+
+Mỗi điểm thành phần nằm trong 0–100. Khi cả hai nhóm kỹ năng đều có yêu cầu, Required đóng góp 80% điểm kỹ năng, Preferred/Unspecified đóng góp 20%. Kết quả gồm điểm tổng, năm điểm thành phần, trọng số và mức đóng góp; không lưu Match Result vào database. **Thiếu bằng chứng** khác với **có bằng chứng không phù hợp**; thiếu dữ liệu có thể cho một thành phần 0 nhưng lỗi inference phải trả lỗi. Xem [Product AI-V03](../docs/product/ai-kit/versions/v03-job-cv-matching-scoring.md) và [owner tính điểm](src/matching/weighted-match-scoring.js).
+
+### Đánh giá CV và gợi ý cải thiện (AI-V04)
+
+Use case này bổ sung phần giải thích cho cùng chính sách chấm điểm. Candidate chọn Job/CV và gọi `POST /api/candidate/jobs/:jobId/evaluate-cv`. Backend kiểm tra quyền và chuẩn hóa dữ liệu; một lần LLM inference trả đánh giá kỹ năng có cấu trúc, nhận xét tổng quan, nhận xét cho năm tiêu chí và góp ý theo các phần CV. AI Kit kiểm tra kết quả và dùng phép tính V03 để tính điểm chính thức. Vì vậy **nhận xét do AI tạo, điểm do quy tắc hệ thống tính**.
+
+Ứng viên có thể thấy vì sao CV hiện tại phù hợp hoặc còn thiếu bằng chứng, rồi tự quyết định sửa nội dung nào trước khi ứng tuyển. Góp ý cũng có thể nhắc đến kinh nghiệm, dự án, học vấn hoặc chứng chỉ dù chúng không phải tiêu chí điểm độc lập. Kết quả đánh giá không tự lưu, sửa CV, tạo bản CV mới hay Apply; một gợi ý viết lại chỉ là tư vấn và không được trình bày kinh nghiệm giả định như sự thật. Xem [Product AI-V04](../docs/product/ai-kit/versions/v04-cv-evaluation-improvement.md) và [evaluation owner](src/evaluation/cv-evaluation.js).
+
+### Tối ưu CV theo Job (AI-V06)
+
+Sau khi đánh giá, Candidate có thể yêu cầu tạo bản CV hướng đến Job đó. Luồng hiện tại gồm hai HTTP action: `POST /api/candidate/jobs/:jobId/optimize-cv/preview` và `POST /api/candidate/jobs/:jobId/optimize-cv/commit`.
+
+1. **Preview:** Backend đọc lại Job/CV được phép dùng, bảo đảm kết quả AI-V04 thuộc đúng cặp Job–CV và tạo Generated baseline. Với Uploaded PDF, việc chuyển nội dung sang baseline là best-effort. AI Kit dùng Job, bằng chứng CV và góp ý V04 để đề xuất thay đổi trong bảy phần nghề nghiệp: tóm tắt, kỹ năng, kinh nghiệm, dự án, học vấn, chứng chỉ và ngôn ngữ. Backend ghép đề xuất với baseline, trả bản trước/sau và một Proposal có chữ ký; bước này **chưa ghi CV**.
+2. **Diff và quyết định:** Frontend cho Candidate so sánh baseline với nội dung đề xuất. Candidate có thể bỏ qua; hệ thống không tự chấp nhận nội dung AI.
+3. **Commit:** Backend xác minh chữ ký Proposal, thời hạn 60 phút, danh tính, quyền truy cập và revision của CV nguồn. Nếu CV nguồn đã đổi, yêu cầu bị từ chối để Candidate Preview lại. Commit không gọi AI lần nữa; Backend tạo một `GENERATED/DRAFT` mới đúng từ nội dung đã xem, giữ CV nguồn nguyên vẹn. Candidate tiếp tục xem, chỉnh sửa và tự quyết định Activate hoặc dùng Draft.
+
+AI không được bịa kỹ năng, chức danh, thời gian, bằng cấp hoặc thành tích để khớp Job. Proposal không được lưu phía server; Commit trong MVP chưa có idempotency, nên khi kết quả lưu không rõ vì lỗi mạng, Candidate cần kiểm tra CV Library trước khi thử lại. Tối ưu không bảo đảm điểm CV tăng. Xem [Product AI-V06](../docs/product/ai-kit/versions/v06-job-targeted-cv-optimization.md), [AI optimization owner](src/optimization/cv-optimization.js) và [Backend Preview/Commit owner](../backend/src/services/candidate-cv-optimization.service.js).
+
+### Tìm việc phù hợp (AI-V05)
+
+Candidate đặt một CV `ACTIVE` làm Default và yêu cầu gợi ý tại `POST /api/candidate/job-recommendations`. Backend chỉ dùng CV mặc định của chính Candidate; nếu không có CV hợp lệ, hệ thống trả lỗi để Candidate chọn CV thay vì tự chọn một CV khác.
+
+1. Chuẩn hóa Default CV bằng AI-V01 hoặc AI-V02 và tạo văn bản truy vấn nghề nghiệp.
+2. Atlas Vector Search dùng `embeddingText` của Job để truy hồi Job có liên quan ngữ nghĩa. Mã hiện tại lấy tối đa 50 kết quả truy hồi và chọn tối đa 12 Job cho lần đánh giá; Backend lọc theo Job/Company đang đủ điều kiện hiển thị.
+3. AI Kit đánh giá kỹ năng và tạo lý do cho tập Job trong **một batch**. Sau đó hệ thống áp dụng đúng năm tiêu chí/trọng số V03 cho từng Job, sắp xếp theo Match Score giảm dần và trả tối đa 10 Job cùng điểm và lý do.
+
+Vector similarity chỉ chọn ứng viên cho bước đánh giá, **không phải Match Score** hay thứ tự cuối. AI-V05 không lọc hoặc cộng điểm theo Location/Salary, không có ngưỡng điểm tối thiểu và không tự Apply. Nếu batch AI trả kết quả thiếu/sai cấu trúc, request thất bại thay vì trả danh sách chấm điểm giả. [Product AI-V05](../docs/product/ai-kit/versions/v05-candidate-job-recommendation.md), [Backend retrieval owner](../backend/src/services/candidate-job-recommendation-retrieval.service.js) và [ranking owner](../backend/src/services/candidate-job-recommendation.service.js) mô tả chi tiết; Final Acceptance vẫn `PENDING`.
+
+## Trạng thái capability
+
+| Phiên bản | Năng lực đang có | Trạng thái ghi nhận |
+| --- | --- | --- |
+| AI-V01 | Chuẩn hóa Job và Generated CV; backend consumer nội bộ | Đã triển khai, xác minh offline; Final Acceptance chờ recheck |
+| AI-V02 | Chuẩn hóa Uploaded PDF CV, đọc PDF Buffer và semantic extraction | Final Acceptance `ACCEPTED`; backend consumer nội bộ |
+| AI-V03 | Match Result, semantic assessment và weighted scoring; Candidate HTTP entry | Đã triển khai/xác minh offline, Final Acceptance `ACCEPTED` |
+| AI-V04 | Đánh giá CV theo Job, feedback và gợi ý cải thiện | Product/Functional Acceptance `ACCEPTED`; full Backend gate cho phase này chưa chạy |
+| AI-V05 | Job embedding text, CV query, retrieval, batch semantic assessment, ranking và Candidate recommendation API | Slice đã triển khai; Final Acceptance `PENDING` |
+| AI-V06 | Tối ưu CV theo Job; backend/frontend Preview → Diff → Commit tạo Generated Draft | Product Owner chấp nhận phase; một số full gate/live fallback/E2E còn chưa xác minh |
+
+Bảng tóm tắt [status leaf](../docs/project-status/index.md#ai-kit), không thay thế chi tiết acceptance. AI-V05 roadmap vẫn ghi implementation `NOT STARTED` dù status leaf và mã đã có các slice; dùng status leaf để theo dõi bằng chứng triển khai và báo cáo độ lệch này trước khi tuyên bố version hoàn tất.
+
+## Cài đặt và chạy local
+
+Cần Node.js 22.x và npm. Cài AI Kit trước Backend vì `npm ci` trong backend tạo sibling symlink tới package nhưng không cài dependency của nó:
 
 ```bash
 cd ai-kit
 npm ci
-
 cd ../backend
 npm ci
 ```
 
-The Backend dependency is a sibling-directory symlink. Installing or copying only `backend/` does not install AI Kit's dependencies; local and deployment contexts must contain both directories. There is no npm workspace or root bootstrap script for this flow.
+Không có lệnh `start` cho AI Kit. Từ `backend/`, chạy `npm run dev` hoặc `npm start` sau khi cấu hình [`backend/.env`](../backend/.env.example). Docker development và Render production đều dùng build context repository root. `backend/Dockerfile` cài dependency của AI Kit rồi Backend trong cả hai stage.
 
-## PDF text extraction
+## Public API và ownership
 
-The internal `src/document/pdf-text-extractor.js` owner uses Mozilla PDF.js
-(`pdfjs-dist/legacy/build/pdf.mjs`). `extractPdfText(pdfPath)` accepts a non-empty
-path string and returns page text in document order, with line breaks and blank
-lines between pages. It cleans up pages and destroys the loading task on success
-or failure, including failed document loading. Concurrent calls own separate tasks.
-This module is not exported from the package root.
-
-`pdfjs-dist` is pinned to `5.6.205`, which supports the verified Node 20.19.1
-runtime (`>=20.19.0 || >=22.13.0 || >=24`); newer PDF.js releases require newer
-Node versions. Recheck runtime compatibility before upgrading. PDF.js needs no
-provider key, OCR language assets, or separate worker configuration in Node.
-The extractor resolves standard font data from the installed `pdfjs-dist`
-package, so text extraction needs no external font download.
-The legacy Node import and task lifecycle follow the
-[Mozilla Node example](https://github.com/mozilla/pdf.js/blob/v5.6.205/examples/node/getinfo.mjs).
-PDF.js does not recognize text in scanned images; OCR is deferred.
-
-## Configuration
-
-Backend is the only runtime environment owner. Put optional provider configuration in `backend/.env`, using [`backend/.env.example`](../backend/.env.example) as the template:
-
-| Variable | Purpose |
-| --- | --- |
-| `CCPRO_API_KEY` | Codex-compatible API credential |
-| `CCPRO_BASE_URL` | Codex-compatible Responses API base URL |
-| `CCPRO_MODEL` | Codex model name |
-| `GEMINI_API_KEY` | Gemini credential |
-| `GEMINI_MODEL` | Gemini model name |
-| `GROQ_API_KEY` | Groq credential |
-| `GROQ_MODEL` | Groq model name; current default is `openai/gpt-oss-120b` |
-
-AI Kit has no `.env` file and does not read `process.env`; Backend injects normalized configuration and its canonical logger. Live smoke requires the matching provider key/model. Never commit or print credentials.
-
-## Source structure
-
-```text
-ai-kit/
-├── src/
-│   ├── index.js                  # Production package facade
-│   ├── create-ai-kit.js          # Dependency-injection factory and F01/F02 composition
-│   ├── llm/                      # Codex/Gemini/Groq adapters, usage logs, and fallback policy
-│   ├── normalization/            # AI-V01 deterministic F01 Job and F02 Generated CV normalization
-│   └── document/                 # PDF.js text extraction adapter
-├── scripts/                      # Manual provider smoke harnesses
-├── test/                         # Offline foundation and AI-V01 normalization tests
-├── AGENTS.md                     # Scoped contributor/agent contract
-└── package.json                  # Package exports and npm commands
-```
-
-This is the implemented structure, not a scaffold for future agents, matching, recommendation, retrieval, embeddings, or profile persistence.
-
-## Public API and Backend integration
-
-The current production entrypoint is the package root:
+Package root chỉ export factory:
 
 ```js
-import { createAiKit } from "@jobhub/ai-kit";
+import { createAiKit } from '@jobhub/ai-kit'
 ```
 
-`createAiKit` validates optional injected Codex/Gemini/Groq configuration and the required logger contract, then returns a frozen instance exposing exactly `normalizeJob` (F01) and `normalizeGeneratedCv` (F02). These synchronous, deterministic functions need no provider configuration and do not log. The package root exports only `createAiKit`.
+`createAiKit({ llm, logger })` nhận logger do Backend sở hữu và provider config tùy chọn; instance trả về có các method hiện hành:
 
-The normalizer owners ([Job](src/normalization/job-normalization.js) and [Generated CV](src/normalization/cv-normalization.js)) define the source projections, runtime profile shapes, `READY`/`FAILED` results, and coded input-refusal errors. The factory exposes those functions unchanged. The former LLM extraction stage, contract loader, and `v01-contract.json` have been retired; F01/F02 use no LLM or JSON Schema validator. Matching, recommendation, and agent operations remain outside the current public API.
+| Nhóm | Method |
+| --- | --- |
+| Normalization | `normalizeJob`, `normalizeGeneratedCv`, `normalizeUploadedCv` |
+| Matching/evaluation | `matchJobCv`, `evaluateCv` |
+| Recommendation | `buildJobEmbeddingText`, `buildCvQueryText`, `assessRecommendationBatch`, `scoreRecommendationAssessment` |
+| Optimization | `optimizeCv` |
 
-[`backend/src/services/ai-kit.service.js`](../backend/src/services/ai-kit.service.js) is the sole Backend runtime integration owner. [B1 `normalizeInternalJob`](../backend/src/services/job-ai-normalization.service.js) calls F01 for authorized internal Jobs; [B2 `normalizeOwnGeneratedCandidateCv`](../backend/src/services/candidate-cv-ai-normalization.service.js) calls F02 for a Candidate's own active Generated CVs. Backend startup does not yet import the AI Kit integration, so AI Kit is not part of the full startup/shutdown lifecycle. The `tooling/smoke-codex`, `tooling/smoke-gemini`, and `tooling/smoke-groq` exports serve only manual smoke launchers; provider adapters and other internals are not public business APIs.
+[`src/create-ai-kit.js`](src/create-ai-kit.js) là owner của factory và composition. Backend tích hợp qua [`backend/src/services/ai-kit.service.js`](../backend/src/services/ai-kit.service.js); authorization, MongoDB, persistence, HTTP, worker, config và logger thuộc Backend. Candidate HTTP endpoints có trong [Backend README](../backend/README.md#candidate-saved-jobs-và-ai). Không import sâu từ `src/` vào backend production và không đọc `process.env` trong AI Kit source.
 
-## Development commands
+```text
+src/
+├── normalization/    # Job, Generated CV và Uploaded CV
+├── matching/         # Match orchestration, semantic + deterministic scoring
+├── evaluation/       # CV evaluation
+├── recommendation/   # Embedding/query text, batch assessment, scoring
+├── optimization/     # CV optimization
+├── llm/              # Codex, Gemini, Groq adapters và fallback
+└── document/         # PDF.js text extraction
+```
 
-Run offline development checks from `ai-kit/`:
+## Provider và PDF
+
+Backend sở hữu `CCPRO_API_KEY`, `CCPRO_BASE_URL`, `CCPRO_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL` trong [`backend/.env.example`](../backend/.env.example). AI Kit nhận cấu hình đã chuẩn hóa bằng injection, không có `.env` riêng. Chỉ cấp credential cho provider cần dùng; không đưa credential vào repository hoặc log.
+
+Adapter Codex dùng Responses API; Gemini/Groq có adapter riêng. AI-V06 có fallback theo thứ tự Codex → Gemini → Groq cho kết quả hợp lệ; không suy ra rằng một lần smoke của một provider đã chứng minh toàn chuỗi. Provider calls có thể tiêu tốn quota và chịu giới hạn mạng/model. [AI Kit foundation status](../docs/project-status/ai-kit/foundation.md) ghi hợp đồng retry/fallback, logging và giới hạn runtime.
+
+PDF.js (`pdfjs-dist` khóa phiên bản `5.6.205`) đọc text layer từ file/Buffer PDF; ảnh scan không có OCR nên có thể không trích được chữ. Luồng Uploaded CV có semantic extraction nhưng kết quả chất lượng phụ thuộc PDF và provider. Mỗi lần extraction sở hữu và dọn loading task của chính nó.
+
+## Kiểm tra
+
+Chạy offline từ `ai-kit/`:
 
 ```bash
-cd ai-kit
-
 npm run lint
 npm test
-npm run test:watch
 npm run verify:agent
 ```
 
-`verify:agent` is the canonical offline gate (`lint` plus Vitest). Normal tests mock provider SDK/network behavior and consume no provider quota. The local text-native PDF fixture exercises PDF.js without an external service.
-
-Run live provider smoke explicitly when credentials and network access are available:
+`verify:agent` là gate ESLint + Vitest, không gọi provider thật. Khi thay đổi Backend integration, chạy thêm `cd ../backend && npm run verify:agent`. Live smoke là thao tác tường minh, có thể dùng quota:
 
 ```bash
 npm run smoke:codex
+npm run smoke:uploaded-cv:codex
 npm run smoke:gemini
 npm run smoke:groq
 ```
 
-All three smoke commands log the provider/model at start, each API request's
-provider/model/SDK operation before sending, normalized token usage from the
-adapter, and pass/fail with elapsed `durationMs`. The request-start log is also
-emitted for regular adapter calls and every retry/fallback attempt. Success is
-logged only after the expected response marker is validated. CLI output
-redacts the configured API key; unexpected response text is not printed.
+Các script smoke đi qua backend tooling và đọc cấu hình từ Backend. Không có một kết quả smoke đơn lẻ nào xác nhận mọi provider, fallback, browser flow hoặc production deployment.
 
-Smoke may consume quota and reads credentials through Backend configuration. Each provider must be verified separately; one provider's result does not verify another provider or the fallback path. From the repository root, also run this for Backend integration/runtime changes:
+## Tài liệu liên quan
 
-```bash
-cd backend
-npm run verify:agent
-```
-
-## Current limitations
-
-- Public Job and Uploaded CV normalization, HTTP endpoints, Job/CV CRUD hooks, and AI-specific persistence remain deferred. B1/B2 are runtime service entries only.
-- AI #1/#2/#3 matching/scoring, recommendation/retrieval, and CV agents remain deferred.
-- The internal provider-chain fallback utility is not composed into any capability.
-- PDF.js extracts existing text layers; it does not perform OCR. PDFs without extractable text return an empty string. There is no complete uploaded-CV ingestion pipeline.
-- Buffer input and OCR remain outside the current extractor API.
-- Each extraction destroys its own loading task/worker; no shared disposal or Backend shutdown hook is required.
-- The tracked Node 20 compatibility warning remains unresolved: `file-type@22.0.1` requires Node `>=22`, while the verified environment uses Node 20.19.1.
-
-See the [AI Kit foundation status](../docs/project-status/ai-kit/foundation.md)
-for shared package evidence and the [AI-V01 status](../docs/project-status/ai-kit/v01-job-cv-normalization.md)
-for normalization and acceptance evidence.
-
-## Documentation references
-
-| Document | Responsibility |
-| --- | --- |
-| [AI Kit agent contract](AGENTS.md) | Required reading and operational workflow for work under `ai-kit/` |
-| [Application architecture](../docs/engineering/architecture.md) | Current state, target convention, and architectural constraints |
-| [AI Kit conventions](../docs/engineering/ai-kit-conventions.md) | Enforceable coding, integration, security, and verification rules |
-| [AI Kit sources of truth](../docs/engineering/ai-kit-source-of-truth.md) | Canonical owners, consumers, and forbidden duplication |
-| [AI Kit foundation status](../docs/project-status/ai-kit/foundation.md) | Shared package, provider, extraction, and integration evidence |
-| [AI-V01 status](../docs/project-status/ai-kit/v01-job-cv-normalization.md) | F01/F02, Backend B1/B2, and Final Acceptance evidence |
-| [AI-V03 status](../docs/project-status/ai-kit/v03-job-cv-matching-scoring.md) | Matching implementation, verification, and Final Acceptance evidence |
-| [AI Kit Product roadmap](../docs/product/ai-kit/roadmap.md) | AI Kit version, scope, and acceptance status authority |
-| [AI Kit Product Specifications](../docs/product/ai-kit/versions/) | Approved detailed AI Kit business requirements, including AI-V01 |
-| [AI Kit Data Contracts](../docs/data/ai-kit/versions/) | Approved AI Kit persistence and data-defined contracts, including AI-V01 |
+- [AI Kit Product Roadmap](../docs/product/ai-kit/roadmap.md), [Product Specifications](../docs/product/ai-kit/versions/) và [Data Contracts](../docs/data/ai-kit/versions/).
+- [AI Kit status](../docs/project-status/index.md#ai-kit) và [foundation](../docs/project-status/ai-kit/foundation.md).
+- [Architecture](../docs/engineering/architecture.md), [AI Kit Conventions](../docs/engineering/ai-kit-conventions.md) và [AI Kit Sources of Truth](../docs/engineering/ai-kit-source-of-truth.md).
+- [Backend README](../backend/README.md) và [agent contract](AGENTS.md).
