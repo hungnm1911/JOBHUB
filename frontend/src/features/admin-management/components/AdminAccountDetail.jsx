@@ -65,7 +65,7 @@ function AdminAccountDetail({ userId }) {
       <AdminState resource={resource}>
         {account && (
           <>
-            <section className="space-y-5 rounded-xl border bg-card p-6">
+            <section className="space-y-5 admin-panel p-6">
               <h2 className="font-semibold">Tài khoản nền tảng</h2>
               <AdminDetails
                 items={[
@@ -89,7 +89,7 @@ function AdminAccountDetail({ userId }) {
               />
             </section>
             {account.membership && (
-              <section className="space-y-5 rounded-xl border bg-card p-6">
+              <section className="space-y-5 admin-panel p-6">
                 <h2 className="font-semibold">Membership doanh nghiệp</h2>
                 <AdminDetails
                   items={[

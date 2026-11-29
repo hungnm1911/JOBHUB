@@ -1,101 +1,97 @@
+import { lazy, Suspense } from 'react'
+import {
+  Users,
+  Building2,
+  BriefcaseBusiness,
+  FileStack,
+  RefreshCw,
+  Clock3,
+  ChartNoAxesCombined,
+} from 'lucide-react'
 import PageHeader from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import { getPlatformStatisticsApi } from '@/apis/platform-admin.api'
 import useAdminResource from '../hooks/useAdminResource'
-import { AdminState, AdminStatus } from './AdminUi'
-function Breakdown({ title, values }) {
-  const total = Object.values(values).reduce((a, b) => a + b, 0)
-  return (
-    <section className="space-y-4 rounded-xl border bg-card p-6">
-      <h2 className="font-semibold">{title}</h2>
-      <ul className="space-y-4">
-        {Object.entries(values).map(([key, count]) => (
-          <li className="space-y-2" key={key}>
-            <div className="flex items-center justify-between gap-3 text-sm">
-              <AdminStatus value={key} />
-              <span className="tabular-nums">
-                {count.toLocaleString('vi-VN')}
-              </span>
-            </div>
-            <meter
-              aria-label={key}
-              className="block h-2 w-full accent-primary"
-              min="0"
-              max={total || 1}
-              value={count}
-            >
-              {count}
-            </meter>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
+import { AdminState } from './AdminUi'
+import AdminMetricCard from './AdminMetricCard'
+const AdminStatisticsCharts = lazy(() => import('./AdminStatisticsCharts'))
 function AdminStatistics() {
   const resource = useAdminResource(getPlatformStatisticsApi)
   const stats = resource.data?.statistics
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       <PageHeader
         title="Thống kê nền tảng"
-        description="Số liệu tổng hợp hiện tại, bao gồm các bản ghi ở mọi trạng thái."
+        description="Một góc nhìn tổng thể về người dùng và hoạt động trên JOBHUB."
         actions={
           <Button
             disabled={resource.refreshing}
             onClick={resource.reload}
             variant="outline"
           >
-            Làm mới
+            <RefreshCw
+              aria-hidden="true"
+              className={`size-4 ${resource.refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
+            />
+            Làm mới dữ liệu
           </Button>
         }
       />
       <AdminState resource={resource}>
         {stats && (
           <>
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-              {[
-                ['Tài khoản', stats.users.total],
-                ['Doanh nghiệp', stats.companies.total],
-                ['Job', stats.jobs.total],
-                ['Application', stats.applications.total],
-              ].map(([title, value]) => (
-                <section className="rounded-xl border bg-card p-5" key={title}>
-                  <h2 className="text-sm text-muted-foreground">{title}</h2>
-                  <p className="mt-3 text-3xl font-semibold tabular-nums">
-                    {value.toLocaleString('vi-VN')}
-                  </p>
-                </section>
-              ))}
+            <div className="grid min-w-0 grid-cols-2 gap-4 xl:grid-cols-4">
+              <AdminMetricCard
+                title="Tổng tài khoản"
+                value={stats.users.total}
+                description="Tất cả vai trò trên nền tảng"
+                icon={Users}
+              />
+              <AdminMetricCard
+                title="Doanh nghiệp"
+                value={stats.companies.total}
+                description="Bao gồm hồ sơ đang là bản nháp"
+                icon={Building2}
+              />
+              <AdminMetricCard
+                title="Job tuyển dụng"
+                value={stats.jobs.total}
+                description="Tổng Job ở mọi trạng thái"
+                icon={BriefcaseBusiness}
+              />
+              <AdminMetricCard
+                title="Hồ sơ ứng tuyển"
+                value={stats.applications.total}
+                description="Tổng Application đã được tạo"
+                icon={FileStack}
+              />
             </div>
-            <p className="text-xs text-muted-foreground">
-              Cập nhật: {new Date(stats.generatedAt).toLocaleString('vi-VN')}.
-              Các nhóm được đọc độc lập; không phải snapshot giao dịch giữa mọi
-              collection.
+            <div className="flex flex-wrap items-center justify-between gap-3 border-y py-3 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2">
+                <ChartNoAxesCombined aria-hidden="true" className="size-4" />
+                Phân bố dữ liệu hiện tại
+              </span>
+              <span className="flex items-center gap-2">
+                <Clock3 aria-hidden="true" className="size-3.5" />
+                Cập nhật {new Date(stats.generatedAt).toLocaleString('vi-VN')}
+              </span>
+            </div>
+            <Suspense
+              fallback={
+                <div
+                  role="status"
+                  className="admin-panel p-8 text-sm text-muted-foreground"
+                >
+                  Đang tải biểu đồ…
+                </div>
+              }
+            >
+              <AdminStatisticsCharts stats={stats} />
+            </Suspense>
+            <p className="text-xs leading-5 text-muted-foreground">
+              Các số liệu được tổng hợp tại thời điểm tải. Làm mới để xem dữ
+              liệu mới nhất.
             </p>
-            <div className="grid gap-5 lg:grid-cols-2">
-              <Breakdown
-                title="Trạng thái tài khoản"
-                values={stats.users.byStatus}
-              />
-              <Breakdown
-                title="Vai trò người dùng"
-                values={stats.users.byActorType}
-              />
-              <Breakdown
-                title="Phê duyệt doanh nghiệp"
-                values={stats.companies.byApprovalStatus}
-              />
-              <Breakdown
-                title="Hoạt động doanh nghiệp"
-                values={stats.companies.byOperationalStatus}
-              />
-              <Breakdown title="Trạng thái Job" values={stats.jobs.byStatus} />
-              <Breakdown
-                title="Trạng thái Application"
-                values={stats.applications.byStatus}
-              />
-            </div>
           </>
         )}
       </AdminState>

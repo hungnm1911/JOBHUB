@@ -13,7 +13,7 @@ function AdminNotificationBell({ to = '/admin/notifications' }) {
   return (
     <Link
       aria-label={`Thông báo${count === undefined ? '' : `, ${count} chưa đọc`}`}
-      className="relative inline-flex min-h-10 items-center gap-2 rounded-md border bg-card px-3 text-sm hover:bg-secondary"
+      className="relative inline-flex min-h-10 items-center gap-2 rounded-lg px-2.5 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
       title={
         resource.error
           ? 'Không thể tải số thông báo, mở để thử lại'

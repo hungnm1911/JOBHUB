@@ -16,7 +16,6 @@ function useAdminResource(load, params) {
     const remove = [
       SOCKET_LIFECYCLE_EVENT.CONNECT,
       REALTIME_EVENT.NOTIFICATION,
-      REALTIME_EVENT.SUPPORT_MESSAGE,
     ].map((event) => subscribeRealtimeEvent(event, reload))
     return () => {
       window.removeEventListener('focus', reload)

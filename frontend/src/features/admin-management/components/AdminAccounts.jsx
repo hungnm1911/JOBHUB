@@ -35,7 +35,7 @@ function AdminAccounts() {
     <div className="space-y-6">
       <PageHeader
         title="Tài khoản"
-        description="Quản lý tài khoản trên nền tảng. Trạng thái User và membership được hiển thị riêng."
+        description="Theo dõi tài khoản, vai trò và quyền tham gia doanh nghiệp."
       />
       {search.companyId && (
         <p className="text-sm text-muted-foreground">
@@ -88,7 +88,7 @@ function AdminAccounts() {
           headers={[
             'Tài khoản',
             'Vai trò',
-            'Trạng thái User',
+            'Tài khoản',
             'Membership',
             'Chi tiết',
           ]}

@@ -1,104 +1,165 @@
-import HeaderAccountMenu from '@/features/authentication/components/HeaderAccountMenu'
-import { AdminNotificationBell } from '@/features/admin-management/public'
 import {
   Building2,
   BriefcaseBusiness,
-  House,
   LayoutDashboard,
   Users,
   Shapes,
   Megaphone,
-  MessageSquare,
   ChartNoAxesCombined,
+  ClipboardCheck,
+  ChevronRight,
 } from 'lucide-react'
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router-dom'
-
+import {
+  Link,
+  NavLink,
+  Outlet,
+  ScrollRestoration,
+  useLocation,
+} from 'react-router-dom'
+import HeaderAccountMenu from '@/features/authentication/components/HeaderAccountMenu'
+import { AdminNotificationBell } from '@/features/admin-management/public'
 import FlashMessage from '@/components/common/FlashMessage'
 import { cn } from '@/lib/utils'
 
 const adminNavigation = [
-  { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/admin/company-registrations', label: 'Xét duyệt', icon: Building2 },
-  { to: '/admin/companies', label: 'Doanh nghiệp', icon: Building2 },
-  { to: '/admin/accounts', label: 'Tài khoản', icon: Users },
-  { to: '/admin/categories', label: 'Danh mục', icon: Shapes },
-  { to: '/admin/announcements', label: 'Thông báo hệ thống', icon: Megaphone },
-  { to: '/admin/support', label: 'Hỗ trợ doanh nghiệp', icon: MessageSquare },
-  { to: '/admin/statistics', label: 'Thống kê', icon: ChartNoAxesCombined },
+  {
+    to: '/admin',
+    label: 'Tổng quan',
+    icon: LayoutDashboard,
+    end: true,
+    section: 'Điều hành',
+  },
+  {
+    to: '/admin/company-registrations',
+    label: 'Xét duyệt doanh nghiệp',
+    icon: ClipboardCheck,
+    section: 'Điều hành',
+  },
+  {
+    to: '/admin/companies',
+    label: 'Doanh nghiệp',
+    icon: Building2,
+    section: 'Quản lý',
+  },
+  {
+    to: '/admin/accounts',
+    label: 'Tài khoản',
+    icon: Users,
+    section: 'Quản lý',
+  },
+  {
+    to: '/admin/categories',
+    label: 'Danh mục nghề nghiệp',
+    icon: Shapes,
+    section: 'Quản lý',
+  },
+  {
+    to: '/admin/announcements',
+    label: 'Thông báo hệ thống',
+    icon: Megaphone,
+    section: 'Nền tảng',
+  },
+  {
+    to: '/admin/statistics',
+    label: 'Thống kê',
+    icon: ChartNoAxesCombined,
+    section: 'Nền tảng',
+  },
 ]
-
 function PlatformAdminLayout() {
+  const { pathname } = useLocation()
+  const active = adminNavigation.find((item) =>
+    item.end ? pathname === item.to : pathname.startsWith(item.to),
+  )
   return (
-    <div className="flex min-h-svh flex-col bg-background lg:flex-row">
+    <div className="admin-shell" data-area="platform-admin">
       <ScrollRestoration />
-      <aside className="flex shrink-0 flex-col gap-4 bg-hero px-4 py-4 text-hero-foreground lg:sticky lg:top-0 lg:h-svh lg:w-64 lg:gap-8 lg:px-5 lg:py-6">
-        <Link
-          className="inline-flex items-center gap-2 font-semibold tracking-tight"
-          to="/admin"
-        >
-          <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <aside className="admin-sidebar">
+        <Link className="admin-brand" to="/admin">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <BriefcaseBusiness aria-hidden="true" className="size-5" />
           </span>
           <span>
-            <span className="block leading-tight">JOBHUB</span>
-            <span className="block text-xs font-medium text-hero-muted">
+            <span className="block text-xl font-semibold tracking-tight">
+              JOBHUB
+            </span>
+            <span className="mt-0.5 block text-xs text-hero-muted">
               Platform Admin
             </span>
           </span>
         </Link>
-
-        <nav
-          aria-label="Điều hướng quản trị"
-          className="flex flex-wrap gap-1 lg:flex-col"
-        >
-          {adminNavigation.map((item) => {
-            const Icon = item.icon
-
-            return (
-              <NavLink
-                className={({ isActive }) =>
-                  cn(
-                    'flex shrink-0 items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-hero-muted transition-colors hover:bg-hero-foreground/10 hover:text-hero-foreground',
-                    isActive && 'bg-hero-foreground/15 text-hero-foreground',
-                  )
-                }
-                end={item.end}
-                key={item.to}
-                to={item.to}
-              >
-                <Icon aria-hidden="true" className="size-4" />
-                {item.label}
-              </NavLink>
-            )
-          })}
+        <nav aria-label="Điều hướng quản trị" className="admin-navigation">
+          {['Điều hành', 'Quản lý', 'Nền tảng'].map((section) => (
+            <div className="admin-nav-group" key={section}>
+              <p className="admin-nav-label">{section}</p>
+              <div className="flex flex-wrap gap-1 lg:flex-col">
+                {adminNavigation
+                  .filter((item) => item.section === section)
+                  .map(({ to, label, icon: Icon, end }) => (
+                    <NavLink
+                      className={({ isActive }) =>
+                        cn(
+                          'admin-nav-link',
+                          isActive && 'admin-nav-link-active',
+                        )
+                      }
+                      end={end}
+                      key={to}
+                      to={to}
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        className="size-[18px] shrink-0"
+                      />
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
+              </div>
+            </div>
+          ))}
         </nav>
-
-        <Link
-          className="mt-auto hidden items-center gap-2 rounded-lg px-3 py-2 text-sm text-hero-muted transition-colors hover:text-hero-foreground lg:flex"
-          to="/"
-        >
-          <House aria-hidden="true" className="size-4" />
-          Về trang chủ JOBHUB
-        </Link>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex min-h-18 flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-3 sm:px-8">
-          <span className="text-sm text-muted-foreground">
-            Không gian quản trị
+        <div className="admin-sidebar-footer">
+          <span className="flex size-8 items-center justify-center rounded-lg border border-hero-foreground/15">
+            <BriefcaseBusiness aria-hidden="true" className="size-4" />
           </span>
-          <div className="flex items-center gap-3">
-            <AdminNotificationBell />
-            <HeaderAccountMenu />
+          <div>
+            <p className="text-xs font-medium">Quản trị nền tảng</p>
+            <p className="mt-1 text-xs text-hero-muted">JOBHUB Workspace</p>
           </div>
         </div>
+      </aside>
+      <div className="min-w-0 flex-1">
+        <header className="admin-topbar">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex min-w-0 items-center gap-2 text-sm"
+          >
+            <Link
+              className="hidden text-muted-foreground hover:text-primary sm:inline"
+              to="/admin"
+            >
+              Không gian quản trị
+            </Link>
+            <ChevronRight
+              aria-hidden="true"
+              className="hidden size-3.5 text-muted-foreground sm:block"
+            />
+            <span className="truncate font-medium">
+              {active?.label ?? 'Thông báo của bạn'}
+            </span>
+          </nav>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-4">
+            <AdminNotificationBell />
+            <span className="hidden h-6 border-l sm:block" />
+            <HeaderAccountMenu />
+          </div>
+        </header>
         <FlashMessage />
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-8">
+        <main className="admin-main">
           <Outlet />
         </main>
       </div>
     </div>
   )
 }
-
 export default PlatformAdminLayout

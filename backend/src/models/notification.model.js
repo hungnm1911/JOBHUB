@@ -52,7 +52,6 @@ const notificationSchema = new Schema(
     },
     announcementId: { type: Schema.Types.ObjectId, ref: "Announcement", default: null, immutable: true },
     companyId: { type: Schema.Types.ObjectId, ref: "Company", default: null, immutable: true },
-    supportMessageId: { type: Schema.Types.ObjectId, ref: "SupportMessage", default: null, immutable: true },
     applicationId: {
       type: Schema.Types.ObjectId,
       ref: "Application",

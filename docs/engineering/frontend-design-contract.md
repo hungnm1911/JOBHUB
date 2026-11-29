@@ -338,3 +338,35 @@ claim rendering/accessibility/integration đã pass chỉ từ lint/build.
 
 **[Đo]** Khi chưa có evidence, thông số tiếp tục ở trạng thái cần kiểm chứng;
 baseline approval không biến chúng thành fixed values hoặc browser-verified UI.
+
+
+## 13. Approved Admin visual delta — 2026-11-29
+
+User approved a redesign of all implemented Platform Admin screens using
+[shadcn/ui Charts](https://ui.shadcn.com/docs/components/radix/chart) with Recharts,
+with KPI composition inspired by [Tremor](https://www.tremor.so/docs/visualizations/barlist).
+This delta covers the Admin shell, overview, registration list/detail,
+accounts, Companies/Recruiters, immutable categories, announcements, inbox and
+statistics. It retains JOBHUB blue/navy, existing typography and canonical flows;
+other actor surfaces keep their baseline.
+
+- Group existing navigation in a navy sidebar, with a compact breadcrumb/account
+  header. Narrow screens wrap navigation without introducing another route or drawer.
+- Use aligned KPI cards for actual counts, flat comparison tables with shared
+  search/filter/pagination, and clear detail/decision sections. Keep search,
+  sorting and pagination on the server. Empty pagination has no fictitious page count.
+- Statistics has four current-total KPIs and six breakdown charts. Account role
+  and Company operational breakdowns use donuts; the other state distributions
+  use horizontal bars. Counts, proportions and generatedAt come from the existing
+  statistics response. No date picker, trend line or percentage-change claim is
+  supported by this endpoint.
+- Preserve account lifecycle, membership, Company approval and Company operation
+  as distinct concepts. Every chart has text labels and an accessible count table;
+  empty datasets show an empty state, not a sample chart.
+- Scope Admin presentation tokens under `data-area="platform-admin"`. Keep existing
+  forms, confirmations, permissions, realtime HTTP resync and error/retry behavior.
+  The shared notification inbox retains its Manager consumer.
+
+Support-chat retirement was committed/pushed separately. After the local visual
+review stage and Docker dependency fix, the user explicitly requested commit/push
+of this visual delta on `minhnd`.

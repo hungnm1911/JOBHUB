@@ -31,10 +31,9 @@ const assertNotificationReferenceInvariant = (event) => {
   const adminReferenceTypes = {
     [NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT]: ["announcementId"],
     [NOTIFICATION_TYPE.COMPANY_SUBMITTED]: ["companyId"],
-    [NOTIFICATION_TYPE.SUPPORT_MESSAGE_CREATED]: ["companyId", "supportMessageId"],
   };
   const expected = adminReferenceTypes[event.type];
-  const adminRefs = ["announcementId", "companyId", "supportMessageId"];
+  const adminRefs = ["announcementId", "companyId"];
   if (expected) {
     for (const key of [...adminRefs, "applicationId", "jobInvitationId", "messageId", "interviewScheduleId"]) {
       if (expected.includes(key) ? event[key] == null : event[key] != null) {
@@ -146,7 +145,6 @@ const notificationEventSchema = new Schema(
     },
     announcementId: { type: Schema.Types.ObjectId, ref: "Announcement", default: null, immutable: true },
     companyId: { type: Schema.Types.ObjectId, ref: "Company", default: null, immutable: true },
-    supportMessageId: { type: Schema.Types.ObjectId, ref: "SupportMessage", default: null, immutable: true },
     applicationId: {
       type: Schema.Types.ObjectId,
       ref: "Application",

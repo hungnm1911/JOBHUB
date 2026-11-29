@@ -1,3 +1,4 @@
+import { FolderTree, ChevronRight, Layers3 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { useSearchParams } from 'react-router-dom'
@@ -70,7 +71,7 @@ function AdminCategories() {
     <div className="space-y-6">
       <PageHeader
         title="Danh mục nghề nghiệp"
-        description="Cấu trúc hai cấp: lĩnh vực và vị trí. Chỉ bổ sung danh mục mới."
+        description="Xây dựng danh mục lĩnh vực và vị trí thống nhất cho nền tảng."
         actions={
           <Button
             onClick={() => {
@@ -88,11 +89,15 @@ function AdminCategories() {
         </p>
       )}
       <AdminState resource={fields}>
-        <section className="grid overflow-hidden rounded-xl border bg-card md:grid-cols-[240px_minmax(0,1fr)]">
+        <section className="grid admin-panel md:grid-cols-[240px_minmax(0,1fr)]">
           <nav
             aria-label="Lĩnh vực"
             className="flex flex-col gap-1 border-b bg-secondary/30 p-3 md:border-r md:border-b-0"
           >
+            <p className="mb-2 flex items-center gap-2 px-3 py-2 text-xs font-medium text-muted-foreground">
+              <FolderTree aria-hidden="true" className="size-4" />
+              Lĩnh vực nghề nghiệp
+            </p>
             {fields.data?.fields.map((item) => (
               <button
                 aria-current={selected?.id === item.id ? 'true' : undefined}
@@ -100,7 +105,15 @@ function AdminCategories() {
                 key={item.id}
                 onClick={() => setParams({ fieldId: item.id })}
               >
-                {item.name}
+                <span className="flex items-center justify-between gap-2">
+                  <span>{item.name}</span>
+                  {selected?.id === item.id && (
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 shrink-0"
+                    />
+                  )}
+                </span>
               </button>
             ))}
             {!fields.data?.fields.length && (
@@ -127,7 +140,14 @@ function AdminCategories() {
               <AdminState resource={positions}>
                 <ul className="divide-y">
                   {positions.data?.positions.map((item) => (
-                    <li className="py-4 text-sm" key={item.id}>
+                    <li
+                      className="flex items-center gap-3 py-4 text-sm"
+                      key={item.id}
+                    >
+                      <Layers3
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-muted-foreground"
+                      />
                       {item.name}
                     </li>
                   ))}

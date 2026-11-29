@@ -1,67 +1,71 @@
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Search,
+  Inbox,
+  TriangleAlert,
+  LoaderCircle,
+  X,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
-
+import {
+  getAdminStatusLabel,
+  getAdminStatusTone,
+  formatAdminNumber,
+} from '../admin-presentation'
 function AdminStatus({ value, label }) {
-  const labels = {
-    ACTIVE: 'Hoạt động',
-    LOCKED: 'Đã khóa',
-    TERMINATED: 'Đã chấm dứt',
-    PENDING_ACTIVATION: 'Chờ kích hoạt',
-    NOT_SUBMITTED: 'Bản nháp',
-    PENDING: 'Chờ duyệt',
-    APPROVED: 'Đã duyệt',
-    REJECTED: 'Đã từ chối',
-    INACTIVE: 'Chưa hoạt động',
-    CANDIDATE: 'Ứng viên',
-    COMPANY_MANAGER: 'Company Manager',
-    RECRUITER: 'Recruiter',
-    PLATFORM_ADMIN: 'Platform Admin',
-    DRAFT: 'Bản nháp',
-    PENDING_APPROVAL: 'Chờ duyệt',
-    PUBLISHED: 'Đã xuất bản',
-    CLOSED: 'Đã đóng',
-    EXPIRED: 'Hết hạn',
-    COMPLETE: 'Đã phân phối',
-    APPLIED: 'Đã ứng tuyển',
-    SCREENING: 'Sàng lọc',
-    CONTACTED: 'Đã liên hệ',
-    INTERVIEW_SCHEDULED: 'Đã lên lịch',
-    INTERVIEW_COMPLETED: 'Đã phỏng vấn',
-    HIRED: 'Đã tuyển',
-    WITHDRAWN: 'Đã rút',
-    UNRESOLVED: 'Chưa xác định',
-  }
-  const tone = ['LOCKED', 'TERMINATED', 'REJECTED'].includes(value)
-    ? 'bg-destructive/10 text-destructive'
-    : ['ACTIVE', 'APPROVED', 'COMPLETE', 'PUBLISHED'].includes(value)
-      ? 'bg-primary/10 text-primary'
-      : 'bg-secondary text-secondary-foreground'
   return (
-    <span
-      className={`inline-flex rounded-md px-2 py-1 text-xs font-medium ${tone}`}
-    >
-      {label ?? labels[value] ?? value ?? '—'}
+    <span className={`admin-status admin-status-${getAdminStatusTone(value)}`}>
+      {label ?? getAdminStatusLabel(value)}
     </span>
   )
 }
 function AdminState({ resource, children }) {
   if (resource.loading)
     return (
-      <p
-        aria-live="polite"
-        className="rounded-xl border bg-card p-8 text-muted-foreground"
-      >
-        Đang tải dữ liệu…
-      </p>
+      <div aria-busy="true" role="status" className="admin-panel p-6">
+        <div className="mb-5 flex items-center gap-2 text-sm text-muted-foreground">
+          <LoaderCircle
+            aria-hidden="true"
+            className="size-4 animate-spin motion-reduce:animate-none"
+          />
+          Đang tải dữ liệu…
+        </div>
+        <div aria-hidden="true" className="space-y-3">
+          {[1, 2, 3].map((key) => (
+            <div
+              className="h-10 animate-pulse rounded-md bg-secondary motion-reduce:animate-none"
+              key={key}
+            />
+          ))}
+        </div>
+      </div>
     )
   if (resource.error)
     return (
-      <div role="alert" className="space-y-3 rounded-xl border bg-card p-6">
-        <p>{resource.error.message}</p>
-        <Button onClick={resource.reload} variant="outline">
-          Thử lại
-        </Button>
+      <div
+        role="alert"
+        className="admin-panel flex flex-wrap items-start gap-4 p-6"
+      >
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/5 text-destructive">
+          <TriangleAlert aria-hidden="true" className="size-5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">Không thể tải dữ liệu</p>
+          <p className="mt-1 break-words text-sm text-muted-foreground">
+            {resource.error.message}
+          </p>
+          <Button
+            className="mt-4"
+            onClick={resource.reload}
+            size="sm"
+            variant="outline"
+          >
+            Thử lại
+          </Button>
+        </div>
       </div>
     )
   return children
@@ -70,27 +74,32 @@ function AdminTable({ headers, children, empty }) {
   return (
     <div
       aria-label="Bảng dữ liệu"
-      className="overflow-x-auto rounded-xl border bg-card"
+      className="admin-panel overflow-x-auto"
       tabIndex={0}
     >
-      <table className="w-full min-w-[620px] text-left text-sm">
-        <thead className="border-b bg-secondary/60 text-xs text-muted-foreground">
+      <table className="admin-table">
+        <thead>
           <tr>
             {headers.map((h) => (
-              <th className="px-5 py-3 font-medium" key={h} scope="col">
+              <th key={h} scope="col">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody>
           {empty ? (
             <tr>
-              <td
-                className="px-5 py-12 text-center text-muted-foreground"
-                colSpan={headers.length}
-              >
-                Chưa có kết quả phù hợp.
+              <td colSpan={headers.length}>
+                <div className="flex flex-col items-center gap-2 py-12 text-center">
+                  <span className="mb-2 flex size-11 items-center justify-center rounded-xl bg-secondary text-muted-foreground">
+                    <Inbox aria-hidden="true" className="size-5" />
+                  </span>
+                  <p className="font-medium">Chưa có kết quả phù hợp</p>
+                  <p className="text-sm text-muted-foreground">
+                    Thử từ khóa khác hoặc điều chỉnh bộ lọc.
+                  </p>
+                </div>
               </td>
             </tr>
           ) : (
@@ -103,13 +112,19 @@ function AdminTable({ headers, children, empty }) {
 }
 function AdminPager({ pagination, onPageChange }) {
   if (!pagination) return null
-  const { page, total, totalPages } = pagination
+  const { page, limit, total, totalPages } = pagination
+  const start = total === 0 || page > totalPages ? 0 : (page - 1) * limit + 1
+  const end = start ? Math.min(page * limit, total) : 0
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-3 px-1 py-4 text-xs text-muted-foreground">
       <span>
-        {total} kết quả · Trang {page}/{totalPages || 0}
+        {formatAdminNumber(start)}–{formatAdminNumber(end)} trong{' '}
+        <strong className="font-medium text-foreground">
+          {formatAdminNumber(total)}
+        </strong>{' '}
+        kết quả
       </span>
-      <nav aria-label="Phân trang" className="flex gap-2">
+      <nav aria-label="Phân trang" className="flex items-center gap-3">
         <Button
           aria-label="Trang trước"
           disabled={page <= 1}
@@ -119,9 +134,12 @@ function AdminPager({ pagination, onPageChange }) {
           size="sm"
           variant="outline"
         >
-          <ChevronLeft className="size-4" />
-          Trước
+          <ChevronLeft aria-hidden="true" className="size-4" />
+          <span className="hidden sm:inline">Trước</span>
         </Button>
+        <span className="tabular-nums">
+          {totalPages ? `Trang ${page}/${totalPages}` : 'Không có trang'}
+        </span>
         <Button
           aria-label="Trang sau"
           disabled={page >= totalPages}
@@ -129,8 +147,8 @@ function AdminPager({ pagination, onPageChange }) {
           size="sm"
           variant="outline"
         >
-          Sau
-          <ChevronRight className="size-4" />
+          <span className="hidden sm:inline">Sau</span>
+          <ChevronRight aria-hidden="true" className="size-4" />
         </Button>
       </nav>
     </div>
@@ -138,16 +156,16 @@ function AdminPager({ pagination, onPageChange }) {
 }
 function AdminSelect({ label, value, onChange, options }) {
   return (
-    <label className="grid gap-1.5 text-xs text-muted-foreground">
+    <label className="grid min-w-0 gap-2 text-xs font-medium text-muted-foreground">
       <span>{label}</span>
       <select
-        className="h-10 max-w-full rounded-md border bg-card px-3 text-sm text-foreground"
+        className="h-10 max-w-full rounded-lg border bg-card px-3 text-sm font-normal text-foreground outline-none focus:ring-2 focus:ring-ring/25"
         onChange={(e) => onChange(e.target.value)}
         value={value}
       >
         {options.map(([key, text]) => (
           <option key={key} value={key}>
-            {text}
+            {key === text ? getAdminStatusLabel(text) : text}
           </option>
         ))}
       </select>
@@ -156,16 +174,33 @@ function AdminSelect({ label, value, onChange, options }) {
 }
 function AdminToolbar({ search, setFilters, reload, children }) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-4">
-      <label className="grid min-w-0 flex-1 gap-1.5 text-xs text-muted-foreground">
+    <div className="admin-panel flex flex-wrap items-end gap-3 p-4">
+      <label className="grid min-w-[160px] flex-1 gap-2 text-xs font-medium text-muted-foreground">
         <span>Tìm kiếm</span>
-        <Input
-          aria-label="Tìm kiếm"
-          maxLength={200}
-          onChange={(e) => setFilters({ q: e.target.value })}
-          placeholder="Nhập từ khóa…"
-          value={search.q ?? ''}
-        />
+        <span className="relative">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute top-3 left-3 size-4"
+          />
+          <Input
+            aria-label="Tìm kiếm"
+            className="h-10 rounded-lg pr-9 pl-9 font-normal"
+            maxLength={200}
+            onChange={(e) => setFilters({ q: e.target.value })}
+            placeholder="Nhập từ khóa tìm kiếm…"
+            value={search.q ?? ''}
+          />
+          {search.q && (
+            <button
+              aria-label="Xóa từ khóa"
+              className="absolute top-2.5 right-2.5 rounded-sm text-muted-foreground hover:text-foreground"
+              onClick={() => setFilters({ q: '' })}
+              type="button"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </button>
+          )}
+        </span>
       </label>
       {children}
       <AdminSelect
@@ -174,7 +209,12 @@ function AdminToolbar({ search, setFilters, reload, children }) {
         options={['10', '20', '50', '100'].map((v) => [v, v])}
         value={search.limit ?? '20'}
       />
-      <Button aria-label="Làm mới" onClick={reload} variant="outline">
+      <Button
+        aria-label="Làm mới"
+        className="h-10 rounded-lg"
+        onClick={reload}
+        variant="outline"
+      >
         <RefreshCw aria-hidden="true" className="size-4" />
       </Button>
     </div>
@@ -182,11 +222,11 @@ function AdminToolbar({ search, setFilters, reload, children }) {
 }
 function AdminDetails({ items }) {
   return (
-    <dl className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+    <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2">
       {items.map(([label, value]) => (
         <div className="min-w-0" key={label}>
-          <dt className="mb-1 text-xs text-muted-foreground">{label}</dt>
-          <dd className="break-words text-sm [overflow-wrap:anywhere]">
+          <dt className="mb-2 text-xs text-muted-foreground">{label}</dt>
+          <dd className="break-words text-sm leading-6 [overflow-wrap:anywhere]">
             {value ?? '—'}
           </dd>
         </div>

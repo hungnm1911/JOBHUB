@@ -19,7 +19,9 @@
     "test:cv-optimization-proposal": "node --test --test-concurrency=1 test/candidate-cv-optimization-proposal.test.js test/candidate-cv-optimization-diff.test.js test/candidate-cv-optimization-workspace.test.js test/candidate-cv-optimization-legacy-migration.test.js",
     "test:ai-timeouts": "node --test test/candidate-job-recommendation-timeout.test.js test/candidate-cv-evaluation-timeout.test.js",
     "preview": "vite preview",
-    "verify:agent": "yarn test:auth && yarn test:job-cards && yarn test:candidate-header-ai-actions && yarn test:featured-homepage && yarn test:recruiter-home && yarn test:company-manager && yarn test:rich-text && yarn test:candidate-cvs && yarn test:unsaved-changes && yarn test:cv-optimization-proposal && yarn test:ai-timeouts && yarn lint && yarn build"
+    "verify:agent": "yarn test:auth && yarn test:job-cards && yarn test:candidate-header-ai-actions && yarn test:featured-homepage && yarn test:recruiter-home && yarn test:company-manager && yarn test:rich-text && yarn test:candidate-cvs && yarn test:unsaved-changes && yarn test:cv-optimization-proposal && yarn test:ai-timeouts && yarn test:admin-retirement && yarn test:admin-ui && yarn lint && yarn build",
+    "test:admin-retirement": "node --test test/admin-support-retirement.test.js",
+    "test:admin-ui": "node --test test/admin-control-desk.test.js"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.9.1",
@@ -43,8 +45,10 @@
     "react-diff-viewer-continued": "^4.4.0",
     "react-dom": "^19.2.8",
     "react-hook-form": "^7.89.0",
+    "react-is": "^19.2.0",
     "react-redux": "^9.3.0",
     "react-router-dom": "^7.18.4",
+    "recharts": "3.8.0",
     "socket.io-client": "^4.8.4",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
