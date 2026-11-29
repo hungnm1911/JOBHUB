@@ -195,3 +195,15 @@ recorded in the V1–V4 and Recruiter API contracts; project status records evid
 - Candidate Application status presentation metadata lives in
   `features/candidate-dashboard/application-status-style.js`; badge/list consumers
   share it. The component exports only a React component for Fast Refresh.
+
+- Admin presentation labels, count formatting and chart series metadata are owned
+  by `features/admin-management/admin-presentation.js`. `AdminUi.jsx` owns common
+  Admin tables/toolbars/pagination/status and `AdminMetricCard.jsx` owns KPI cards.
+- `components/ui/chart.jsx` is the shadcn/ui Recharts primitive (license in
+  `frontend/THIRD_PARTY_NOTICES.md`), using the existing `lib/utils` cn owner.
+  `AdminStatisticsCharts.jsx` composes six current-state breakdowns; the statistics
+  feature lazy-loads it so chart code is separate from the main bundle. No second
+  statistics API or store is introduced.
+- `test/admin-control-desk.test.js` covers real chart rendering, accessible counts,
+  zero/unresolved states and loading/error honesty. `yarn test:admin-ui` is included
+  in `yarn verify:agent` alongside the support-retirement regression checks.

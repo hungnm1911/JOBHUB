@@ -684,3 +684,26 @@ Node 24 cung cấp `navigator` toàn cục; các test hiện có tự khai báo 
 
 Admin–Company support đã được loại bỏ ngày 2026-11-29, bao gồm route/menu/API/
 realtime/notification liên quan. Chat Candidate–Recruiter trong Application giữ nguyên.
+
+
+Giao diện Admin dùng sidebar navy/blue JOBHUB, KPI cards và shadcn/ui Charts +
+Recharts 3.8.0. Biểu đồ được lazy-load tại màn thống kê: sáu phân bố trạng thái/vai
+trò hiện tại từ API, kèm bảng số liệu hỗ trợ accessibility. Không suy diễn tăng
+trưởng hay bộ lọc thời gian từ API snapshot. `react-is` đáp ứng peer dependency
+của Recharts; attribution của Chart primitive ở `THIRD_PARTY_NOTICES.md`.
+`yarn test:admin-ui` kiểm tra chart, empty/loading/error và đã thuộc gate chung.
+Người dùng đã yêu cầu bàn giao bản thiết kế lại qua commit/push trên nhánh `minhnd`.
+
+
+Khi chạy bằng Docker, `node_modules` nằm trong named volume riêng. Sau khi nhận
+thay đổi `package.json`/`yarn.lock` trên host (ví dụ thêm Recharts), chạy từ root:
+
+```bash
+yarn deps:sync:frontend
+yarn restart:frontend
+```
+
+Cài dependency trên host hoặc chỉ rebuild image không cập nhật volume đã tồn tại.
+Thiếu Recharts khiến Vite trả HTTP 500 cho `AdminStatisticsCharts.jsx`, trình duyệt
+báo `Failed to fetch dynamically imported module`. Sau khi đồng bộ/restart, tải
+lại trang để xóa trạng thái import thất bại mà React.lazy đã lưu trong phiên cũ.

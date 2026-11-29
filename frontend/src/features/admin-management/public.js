@@ -9,3 +9,5 @@ export {
   AdminDetails,
 } from './components/AdminUi'
 export { default as useAdminResource } from './hooks/useAdminResource'
+export { default as AdminMetricCard } from './components/AdminMetricCard'
+export { formatAdminNumber, getAdminStatusLabel } from './admin-presentation'

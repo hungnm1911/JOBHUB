@@ -1,3 +1,4 @@
+import { Eye, Megaphone, Users, LockKeyhole, History } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
@@ -35,7 +36,7 @@ function AnnouncementProgress({ id, onComplete }) {
   return (
     <AdminState resource={resource}>
       {item && (
-        <section className="space-y-4 rounded-xl border bg-card p-6">
+        <section className="admin-panel space-y-5 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">{item.title}</h2>
             <AdminStatus
@@ -115,50 +116,120 @@ function AdminAnnouncements() {
     <div className="space-y-6">
       <PageHeader
         title="Thông báo hệ thống"
-        description="Phát thông báo cho mọi tài khoản ACTIVE tại thời điểm gửi, trừ chính bạn."
+        description="Chia sẻ thông tin quan trọng với mọi tài khoản đang hoạt động trên JOBHUB."
       />
-      <form
-        className="space-y-4 rounded-xl border bg-card p-6"
-        onSubmit={preview}
-      >
-        <h2 className="font-semibold">Soạn thông báo</h2>
-        <label className="grid gap-2 text-sm">
-          Tiêu đề
-          <Input
-            maxLength={160}
-            {...form.register('title')}
-            aria-invalid={!!form.formState.errors.title}
-          />
-        </label>
-        {form.formState.errors.title && (
-          <p className="text-sm text-destructive" role="alert">
-            {form.formState.errors.title.message}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(260px,1fr)]">
+        {' '}
+        <form className="admin-panel space-y-5 p-6" onSubmit={preview}>
+          <div className="flex items-center gap-3 border-b pb-5">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Megaphone aria-hidden="true" className="size-5" />
+            </span>
+            <div>
+              <h2 className="admin-panel-title">Soạn thông báo mới</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Thông báo trong ứng dụng JOBHUB
+              </p>
+            </div>
+          </div>
+          <label className="grid gap-2 text-sm">
+            Tiêu đề
+            <Input
+              maxLength={160}
+              {...form.register('title')}
+              aria-invalid={!!form.formState.errors.title}
+            />
+          </label>
+          {form.formState.errors.title && (
+            <p className="text-sm text-destructive" role="alert">
+              {form.formState.errors.title.message}
+            </p>
+          )}
+          <label className="grid gap-2 text-sm">
+            Nội dung
+            <textarea
+              className="min-h-40 rounded-lg border bg-card p-3 leading-6 outline-none focus:ring-2 focus:ring-ring/25"
+              maxLength={4000}
+              {...form.register('content')}
+              aria-invalid={!!form.formState.errors.content}
+            />
+          </label>
+          {form.formState.errors.content && (
+            <p className="text-sm text-destructive" role="alert">
+              {form.formState.errors.content.message}
+            </p>
+          )}
+          <p className="text-sm text-muted-foreground">
+            Nội dung sau phát hành không thể chỉnh sửa hoặc thu hồi. Người dùng
+            offline sẽ nhận khi truy cập lại.
           </p>
-        )}
-        <label className="grid gap-2 text-sm">
-          Nội dung
-          <textarea
-            className="min-h-32 rounded-md border bg-background p-3"
-            maxLength={4000}
-            {...form.register('content')}
-            aria-invalid={!!form.formState.errors.content}
-          />
-        </label>
-        {form.formState.errors.content && (
-          <p className="text-sm text-destructive" role="alert">
-            {form.formState.errors.content.message}
-          </p>
-        )}
-        <p className="text-sm text-muted-foreground">
-          Nội dung sau phát hành không thể chỉnh sửa hoặc thu hồi. Người dùng
-          offline sẽ nhận khi truy cập lại.
-        </p>
-        <Button type="submit">Xem trước và phát hành</Button>
-      </form>
+          <Button type="submit">
+            <Eye aria-hidden="true" className="size-4" />
+            Xem trước và phát hành
+          </Button>
+        </form>
+        <aside className="admin-panel self-start p-6">
+          <h2 className="admin-panel-title">Phạm vi phát hành</h2>
+          <div className="mt-5 space-y-5">
+            <div className="flex gap-3">
+              <Users
+                aria-hidden="true"
+                className="mt-0.5 size-[18px] shrink-0 text-primary"
+              />
+              <div>
+                <h3 className="text-sm font-medium">
+                  Tài khoản đang hoạt động
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Gửi đến mọi User ACTIVE tại thời điểm phát hành, trừ chính
+                  bạn.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Megaphone
+                aria-hidden="true"
+                className="mt-0.5 size-[18px] shrink-0 text-primary"
+              />
+              <div>
+                <h3 className="text-sm font-medium">Luôn có trong hộp thư</h3>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Người dùng offline vẫn nhận được nội dung khi quay lại JOBHUB.
+                </p>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <LockKeyhole
+                aria-hidden="true"
+                className="mt-0.5 size-[18px] shrink-0 text-muted-foreground"
+              />
+              <div>
+                <h3 className="text-sm font-medium">
+                  Nội dung sau gửi là cố định
+                </h3>
+                <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                  Kiểm tra kỹ ở bước xem trước. Không thể chỉnh sửa hoặc thu hồi
+                  sau khi phát hành.
+                </p>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
       {selected && (
-        <AnnouncementProgress id={selected} key={selected} onComplete={resource.reload} />
+        <AnnouncementProgress
+          id={selected}
+          key={selected}
+          onComplete={resource.reload}
+        />
       )}
-      <h2 className="font-semibold">Lịch sử phát hành</h2>
+      <div className="flex items-center gap-2">
+        <History
+          aria-hidden="true"
+          className="size-[18px] text-muted-foreground"
+        />
+        <h2 className="admin-panel-title">Lịch sử phát hành</h2>
+      </div>
       <AdminToolbar {...{ search, setFilters }} reload={resource.reload} />
       <AdminState resource={resource}>
         <AdminTable

@@ -143,8 +143,8 @@ function AdminCompanyDetail({ companyId }) {
         ← Doanh nghiệp
       </Link>
       <PageHeader
-        title="Hồ sơ doanh nghiệp"
-        description="Thông tin hiện tại; hồ sơ xét duyệt được lưu riêng theo snapshot."
+        title={company?.name ?? 'Hồ sơ doanh nghiệp'}
+        description="Thông tin hiện tại và nhân sự tuyển dụng của doanh nghiệp."
       />
       {notice && (
         <p className="rounded-lg border bg-secondary p-4 text-sm" role="status">
@@ -166,10 +166,10 @@ function AdminCompanyDetail({ companyId }) {
                 </Link>
               )}
             </div>
-            <div className="rounded-xl border bg-card">
+            <div className="admin-panel admin-profile">
               <CompanyProfileCard profile={company} presentation="review" />
             </div>
-            <section className="space-y-4 rounded-xl border bg-card p-6">
+            <section className="space-y-4 admin-panel p-6">
               <h2 className="font-semibold">Company Manager</h2>
               <AdminDetails
                 items={[
@@ -198,7 +198,7 @@ function AdminCompanyDetail({ companyId }) {
             </section>
             <CompanyRecruiterList companyId={companyId} />
             {active && manager.status === USER_STATUS.ACTIVE && (
-              <section className="space-y-3 rounded-xl border bg-card p-6">
+              <section className="space-y-3 admin-panel p-6">
                 <h2 className="font-semibold">Vòng đời doanh nghiệp</h2>
                 <p className="text-sm text-muted-foreground">
                   Khóa doanh nghiệp đồng thời chấm dứt Manager và thu hồi quyền

@@ -31,7 +31,7 @@ function AdminCompanies() {
     <div className="space-y-6">
       <PageHeader
         title="Doanh nghiệp"
-        description="Hồ sơ hiện tại của Company, gồm cả bản nháp chưa gửi xét duyệt."
+        description="Quản lý hồ sơ doanh nghiệp và tình trạng hoạt động trên JOBHUB."
       />
       <AdminToolbar {...{ search, setFilters }} reload={resource.reload}>
         <AdminSelect

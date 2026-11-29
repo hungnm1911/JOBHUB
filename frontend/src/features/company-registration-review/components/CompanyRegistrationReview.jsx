@@ -27,7 +27,11 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { API_ERROR_MESSAGE, USER_STATUS } from '@/utils/constant'
 
-import { REGISTRATION_STAGE, formatDateTime, toRegistrationStage } from '../utils'
+import {
+  REGISTRATION_STAGE,
+  formatDateTime,
+  toRegistrationStage,
+} from '../utils'
 import RegistrationStageBadge from './RegistrationStageBadge'
 
 const DECISION = Object.freeze({
@@ -49,7 +53,7 @@ const STAGE_OUTCOME = Object.freeze({
     iconClassName: 'text-primary',
     title: 'Đã phê duyệt, chờ Company Manager kích hoạt',
     description:
-      'Email kích hoạt đã được gửi tới Company Manager. Doanh nghiệp chỉ hoạt động sau khi Company Manager mở liên kết kích hoạt; nếu liên kết hết hạn, Company Manager tự yêu cầu gửi lại.',
+      'Doanh nghiệp chỉ hoạt động sau khi Company Manager xác nhận qua liên kết email. Nếu gửi email gặp lỗi hoặc liên kết hết hạn, Manager có thể yêu cầu gửi lại xác nhận.',
   },
   [REGISTRATION_STAGE.ACTIVE]: {
     icon: CircleCheck,
@@ -63,7 +67,8 @@ const STAGE_OUTCOME = Object.freeze({
     tone: 'border-destructive/30 bg-destructive/5',
     iconClassName: 'text-destructive',
     title: 'Hồ sơ đã bị từ chối',
-    description: 'Đây là trạng thái cuối cùng. Hồ sơ này không thể được phê duyệt hoặc gửi lại.',
+    description:
+      'Đây là trạng thái cuối cùng. Hồ sơ này không thể được phê duyệt hoặc gửi lại.',
   },
   [REGISTRATION_STAGE.LOCKED]: {
     icon: Lock,
@@ -89,7 +94,9 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
 
   const decide = async (decision) => {
     const request =
-      decision === DECISION.APPROVE ? approveCompanyRegistrationApi : rejectCompanyRegistrationApi
+      decision === DECISION.APPROVE
+        ? approveCompanyRegistrationApi
+        : rejectCompanyRegistrationApi
     setDeciding(true)
 
     try {
@@ -128,8 +135,11 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
         </p>
         <p className="text-sm text-muted-foreground">
           JOBHUB sẽ gửi email kích hoạt tới{' '}
-          <span className="font-semibold text-foreground">{registration.manager?.email}</span>.
-          Doanh nghiệp chỉ hoạt động sau khi Company Manager mở liên kết trong email.
+          <span className="font-semibold text-foreground">
+            {registration.manager?.email}
+          </span>
+          . Doanh nghiệp chỉ hoạt động sau khi Company Manager mở liên kết trong
+          email.
         </p>
         <div className="flex gap-2">
           <Button
@@ -141,8 +151,18 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
           >
             Hủy
           </Button>
-          <Button className="flex-1" disabled={deciding} onClick={() => decide(DECISION.APPROVE)} type="button">
-            {deciding && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+          <Button
+            className="flex-1"
+            disabled={deciding}
+            onClick={() => decide(DECISION.APPROVE)}
+            type="button"
+          >
+            {deciding && (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 animate-spin"
+              />
+            )}
             Phê duyệt
           </Button>
         </div>
@@ -158,7 +178,8 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
           Xác nhận từ chối?
         </p>
         <p className="text-sm text-muted-foreground">
-          Từ chối là quyết định cuối cùng: hồ sơ này sẽ không thể được phê duyệt hoặc gửi lại.
+          Từ chối là quyết định cuối cùng: hồ sơ này sẽ không thể được phê duyệt
+          hoặc gửi lại.
         </p>
         <div className="flex gap-2">
           <Button
@@ -176,7 +197,12 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
             onClick={() => decide(DECISION.REJECT)}
             type="button"
           >
-            {deciding && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+            {deciding && (
+              <LoaderCircle
+                aria-hidden="true"
+                className="size-4 animate-spin"
+              />
+            )}
             Từ chối
           </Button>
         </div>
@@ -185,14 +211,19 @@ function DecisionPanel({ registration, onDecided, onStateChanged }) {
   }
 
   return (
-    <div className="space-y-4 rounded-2xl border bg-card p-5">
+    <div className="space-y-4 admin-panel p-5">
       <div>
         <p className="font-semibold">Quyết định xét duyệt</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Kiểm tra hồ sơ đã gửi và thông tin Company Manager trước khi ra quyết định.
+          Kiểm tra hồ sơ đã gửi và thông tin Company Manager trước khi ra quyết
+          định.
         </p>
       </div>
-      <Button className="h-11 w-full" onClick={() => setConfirming(DECISION.APPROVE)} type="button">
+      <Button
+        className="h-11 w-full"
+        onClick={() => setConfirming(DECISION.APPROVE)}
+        type="button"
+      >
         <CircleCheck aria-hidden="true" className="size-4" />
         Phê duyệt hồ sơ
       </Button>
@@ -216,7 +247,10 @@ function StageOutcome({ stage }) {
   return (
     <div className={cn('space-y-2 rounded-2xl border p-5', outcome.tone)}>
       <p className="flex items-center gap-2 font-semibold">
-        <Icon aria-hidden="true" className={cn('size-5', outcome.iconClassName)} />
+        <Icon
+          aria-hidden="true"
+          className={cn('size-5', outcome.iconClassName)}
+        />
         {outcome.title}
       </p>
       <p className="text-sm text-muted-foreground">{outcome.description}</p>
@@ -226,7 +260,11 @@ function StageOutcome({ stage }) {
 
 function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [view, setView] = useState({ key: null, registration: null, error: null })
+  const [view, setView] = useState({
+    key: null,
+    registration: null,
+    error: null,
+  })
   const viewKey = `${companyId}:${loadAttempt}`
   const loading = view.key !== viewKey
 
@@ -236,7 +274,11 @@ function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
     getCompanyRegistrationApi(companyId).then(
       ({ companyRegistration }) => {
         if (active) {
-          setView({ key: viewKey, registration: companyRegistration, error: null })
+          setView({
+            key: viewKey,
+            registration: companyRegistration,
+            error: null,
+          })
         }
       },
       (error) => {
@@ -291,9 +333,17 @@ function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
               </Button>
             )
           }
-          description={notFound ? API_ERROR_MESSAGE.COMPANY_REGISTRATION_NOT_FOUND : view.error.message}
+          description={
+            notFound
+              ? API_ERROR_MESSAGE.COMPANY_REGISTRATION_NOT_FOUND
+              : view.error.message
+          }
           icon={notFound ? SearchX : CircleX}
-          title={notFound ? 'Không tìm thấy hồ sơ' : 'Không thể tải hồ sơ doanh nghiệp'}
+          title={
+            notFound
+              ? 'Không tìm thấy hồ sơ'
+              : 'Không thể tải hồ sơ doanh nghiệp'
+          }
           tone="bg-destructive/10 text-destructive"
         />
       </div>
@@ -308,53 +358,61 @@ function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
     <div className="space-y-6">
       {backLink}
 
-      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <div>
             <RegistrationStageBadge stage={stage} />
-            <h1 className="mt-3 text-2xl font-bold tracking-tight break-words sm:text-3xl">
-              {snapshot.name}
+            <h1 className="mt-3 text-2xl font-semibold tracking-tight">
+              Xét duyệt hồ sơ
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
-              Nội dung dưới đây là hồ sơ Company Manager đã chốt tại thời điểm gửi xét duyệt.
+              Nội dung dưới đây là hồ sơ Company Manager đã chốt tại thời điểm
+              gửi xét duyệt.
             </p>
           </div>
 
-          <CompanyProfileCard profile={snapshot} />
+          <div className="admin-panel admin-profile">
+            <CompanyProfileCard profile={snapshot} presentation="review" />
+          </div>
 
-          <section className="rounded-2xl border bg-card p-5 shadow-sm">
+          <section className="admin-panel p-5">
             <p className="flex items-center gap-2 font-semibold">
               <UserRound aria-hidden="true" className="size-5 text-primary" />
               Company Manager
             </p>
             {registration.manager ? (
               <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-                <div className="rounded-xl bg-secondary/60 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted-foreground">
                     Họ và tên
                   </dt>
                   <dd className="mt-1.5 text-sm font-medium break-words">
                     {registration.manager.fullName}
                   </dd>
                 </div>
-                <div className="rounded-xl bg-secondary/60 p-4">
-                  <dt className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="min-w-0">
+                  <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                     <Mail aria-hidden="true" className="size-3.5" />
                     Email
                   </dt>
-                  <dd className="mt-1.5 text-sm font-medium break-all">{registration.manager.email}</dd>
+                  <dd className="mt-1.5 text-sm font-medium break-all">
+                    {registration.manager.email}
+                  </dd>
                 </div>
-                <div className="rounded-xl bg-secondary/60 p-4">
-                  <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                <div className="min-w-0">
+                  <dt className="text-xs font-medium text-muted-foreground">
                     Trạng thái tài khoản
                   </dt>
                   <dd className="mt-1.5 text-sm font-medium">
-                    {USER_STATUS_LABEL[registration.manager.status] ?? registration.manager.status}
+                    {USER_STATUS_LABEL[registration.manager.status] ??
+                      registration.manager.status}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p className="mt-3 text-sm text-muted-foreground">Không có thông tin Company Manager.</p>
+              <p className="mt-3 text-sm text-muted-foreground">
+                Không có thông tin Company Manager.
+              </p>
             )}
           </section>
         </div>
@@ -363,7 +421,10 @@ function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
           {stage === REGISTRATION_STAGE.PENDING ? (
             <DecisionPanel
               onDecided={(companyRegistration) =>
-                setView((current) => ({ ...current, registration: companyRegistration }))
+                setView((current) => ({
+                  ...current,
+                  registration: companyRegistration,
+                }))
               }
               onStateChanged={reload}
               registration={registration}
@@ -372,10 +433,19 @@ function CompanyRegistrationReview({ companyId, listPath, accountPanel }) {
             <StageOutcome stage={stage} />
           )}
 
-          <dl className="space-y-3 rounded-2xl border bg-card p-5">
-            <MetaRow label="Gửi xét duyệt" value={formatDateTime(registration.submittedAt)} />
-            <MetaRow label="Xét duyệt lúc" value={formatDateTime(registration.reviewedAt)} />
-            <MetaRow label="Kích hoạt lúc" value={formatDateTime(registration.activatedAt)} />
+          <dl className="space-y-3 admin-panel p-5">
+            <MetaRow
+              label="Gửi xét duyệt"
+              value={formatDateTime(registration.submittedAt)}
+            />
+            <MetaRow
+              label="Xét duyệt lúc"
+              value={formatDateTime(registration.reviewedAt)}
+            />
+            <MetaRow
+              label="Kích hoạt lúc"
+              value={formatDateTime(registration.activatedAt)}
+            />
           </dl>
 
           {accountPanel}

@@ -1,3 +1,4 @@
+import { Bell, Building2, Megaphone, ArrowUpRight } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -49,6 +50,22 @@ function AdminNotifications({ isManager = false }) {
             : 'Hộp thư thông báo trên JOBHUB'
         }
       />
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <p className="text-muted-foreground">
+          Thông tin mới từ nền tảng và hồ sơ doanh nghiệp
+        </p>
+        <button
+          className="rounded-lg border bg-card px-3 py-2 text-xs font-medium text-primary hover:bg-secondary"
+          onClick={() =>
+            setFilters({
+              readState: search.readState === 'UNREAD' ? '' : 'UNREAD',
+            })
+          }
+          type="button"
+        >
+          {search.readState === 'UNREAD' ? 'Xem tất cả' : 'Chỉ xem chưa đọc'}
+        </button>
+      </div>
       <AdminToolbar {...{ search, setFilters }} reload={resource.reload}>
         <AdminSelect
           label="Trạng thái đọc"
@@ -77,40 +94,72 @@ function AdminNotifications({ isManager = false }) {
         </p>
       )}
       <AdminState resource={resource}>
-        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
+        <ul className="admin-panel divide-y">
           {resource.data?.notifications.map((item) => (
             <li
-              className={`space-y-3 p-5 ${!item.readAt ? 'bg-primary/5' : ''}`}
+              className={`flex items-start gap-4 p-5 sm:p-6 ${!item.readAt ? 'bg-primary/[0.025]' : ''}`}
               key={item._id}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                  {new Date(item.createdAt).toLocaleString('vi-VN')} ·{' '}
-                  {item.readAt ? 'Đã đọc' : 'Chưa đọc'}
-                </span>
-                {!item.readAt && (
-                  <Button
-                    disabled={busy !== null}
-                    onClick={() => open(item)}
-                    size="sm"
-                    variant="outline"
-                  >
-                    {busy === item._id ? 'Đang mở…' : 'Đánh dấu đã đọc'}
-                  </Button>
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card text-primary">
+                {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED ? (
+                  <Building2 aria-hidden="true" className="size-[18px]" />
+                ) : item.type === NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT ? (
+                  <Megaphone aria-hidden="true" className="size-[18px]" />
+                ) : (
+                  <Bell aria-hidden="true" className="size-[18px]" />
                 )}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold">
+                    {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED
+                      ? 'Hồ sơ doanh nghiệp mới'
+                      : item.type === NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT
+                        ? 'Thông báo hệ thống'
+                        : 'Thông báo'}
+                    {!item.readAt && (
+                      <span className="ml-2 inline-block rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                        Mới
+                      </span>
+                    )}
+                  </h2>
+                  <time
+                    className="text-xs text-muted-foreground"
+                    dateTime={item.createdAt}
+                  >
+                    {new Date(item.createdAt).toLocaleString('vi-VN')}
+                  </time>
+                </div>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-6 [overflow-wrap:anywhere]">
+                  {item.content}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED &&
+                  !isManager ? (
+                    <Link
+                      className="inline-flex items-center gap-1 text-xs font-medium text-primary"
+                      to={`/admin/company-registrations/${item.companyId}`}
+                    >
+                      Mở hồ sơ xét duyệt
+                      <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                    </Link>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      {item.readAt ? 'Đã đọc' : 'Chưa đọc'}
+                    </span>
+                  )}
+                  {!item.readAt && (
+                    <Button
+                      disabled={busy !== null}
+                      onClick={() => open(item)}
+                      size="sm"
+                      variant="ghost"
+                    >
+                      {busy === item._id ? 'Đang mở…' : 'Đánh dấu đã đọc'}
+                    </Button>
+                  )}
+                </div>
               </div>
-              <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">
-                {item.content}
-              </p>
-              {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED &&
-                !isManager && (
-                  <Link
-                    className="inline-block text-sm text-primary"
-                    to={`/admin/company-registrations/${item.companyId}`}
-                  >
-                    Mở hồ sơ xét duyệt →
-                  </Link>
-                )}
             </li>
           ))}
         </ul>
