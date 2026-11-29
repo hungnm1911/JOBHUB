@@ -1,6 +1,6 @@
 import { ArrowRight, Bell, BriefcaseBusiness, MapPin } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 
 import { listExperienceLevelsApi } from '@/apis/experience-level.api'
 import { listProvincesApi } from '@/apis/location.api'
@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { selectAuthenticatedUser, selectMembership } from '@/features/authentication/slice'
 import { ApplicationStatusBadge } from '@/features/candidate-dashboard/public'
-import { DiscoveryJobsSection, JobSearchBar, JOB_DISCOVERY_SORT, parseJobSearch, toJobSearchParams, EMPLOYMENT_TYPE_LABEL, formatSalary, formatWorkModes } from '@/features/job-discovery/public'
+import { EMPLOYMENT_TYPE_LABEL, formatSalary, formatWorkModes } from '@/features/job-discovery/public'
 import { subscribeRealtimeEvent } from '@/socket/realtime-subscriptions'
 import { useAppSelector } from '@/store/hooks'
 import { JOB_STATUS, REALTIME_EVENT, SOCKET_LIFECYCLE_EVENT } from '@/utils/constant'
@@ -48,7 +48,7 @@ function HomeJobCard({ job, membershipId, location, experience }) {
     : job.supportingRecruiterCompanyMemberIds?.includes(membershipId)
       ? JOB_ROLE.SUPPORTING
       : JOB_ROLE.NONE
-  const path = `/jobs/${job.id}`
+  const path = `/recruiter/jobs/${job.id}`
 
   return (
     <li className="rounded-xl border bg-card p-5">
@@ -147,12 +147,6 @@ function RecentNotifications({ resource }) {
 function RecruiterHome() {
   const membership = useAppSelector(selectMembership)
   const user = useAppSelector(selectAuthenticatedUser)
-  const navigate = useNavigate()
-  const [marketLocations, setMarketLocations] = useState([])
-  const navigateToDiscovery = (keyword) => {
-    const params = toJobSearchParams({ ...parseJobSearch(new URLSearchParams()), keyword, locations: marketLocations })
-    navigate({ pathname: '/jobs', search: params.toString() })
-  }
   const { search, setFilters, setPage, reset } = useListSearch(SEARCH_SPEC)
   const q = useDebouncedValue(search.q)
   // Both scopes on Home are published Jobs; effective expiry is displayed, never filtered after paging.
@@ -212,11 +206,10 @@ function RecruiterHome() {
           <div>
             <p className="mb-2 text-sm font-medium text-primary">Dành cho nhà tuyển dụng</p>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl" id="recruiter-home-heading">Chào {user?.fullName || 'bạn'}, một ngày tuyển dụng hiệu quả</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Ưu tiên cơ hội của công ty, kết nối với thị trường tuyển dụng.</p>
+            <p className="mt-2 text-sm text-muted-foreground">Theo dõi Job của công ty và công việc tuyển dụng của bạn.</p>
           </div>
           <Button asChild variant="outline"><Link to="/recruiter/jobs">Vào khu tuyển dụng <ArrowRight aria-hidden="true" className="size-4" /></Link></Button>
         </div>
-        <JobSearchBar ariaLabel="Khám phá việc làm trên JOBHUB" keyword="" locations={marketLocations} onLocationChange={setMarketLocations} onSearch={navigateToDiscovery} provinces={provinces.data?.provinces ?? []} />
       </section>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3 border-y py-4">
         <p aria-live="polite" className="text-sm text-muted-foreground">
@@ -252,9 +245,6 @@ function RecruiterHome() {
           <RecentApplications resource={applications} />
           <RecentNotifications resource={notifications} />
         </aside>
-      </div>
-      <div className="border-t pt-8">
-        <DiscoveryJobsSection description="Tham khảo các vị trí đang tuyển trên toàn nền tảng." id="market-jobs" page={1} provinceNameByCode={new Map((provinces.data?.provinces ?? []).map((province) => [province.code, province.name]))} sort={JOB_DISCOVERY_SORT.NEWEST} title="Khám phá thị trường việc làm" />
       </div>
     </div>
   )

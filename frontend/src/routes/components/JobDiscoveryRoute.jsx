@@ -13,7 +13,7 @@ import { API_ERROR_MESSAGE, USER_ROLE, USER_STATUS } from '@/utils/constant'
 
 import RouteAccessState from './RouteAccessState'
 
-function JobDiscoveryRoute({ allowCompanyManagerHome = false }) {
+function JobDiscoveryRoute({ allowCompanyStaffHome = false }) {
   const location = useLocation()
   const status = useAppSelector(selectAuthenticationStatus)
   const user = useAppSelector(selectAuthenticatedUser)
@@ -40,17 +40,15 @@ function JobDiscoveryRoute({ allowCompanyManagerHome = false }) {
     return <Outlet />
   }
 
-  if (user?.role === USER_ROLE.COMPANY_STAFF) {
+  if (user?.role === USER_ROLE.COMPANY_STAFF && allowCompanyStaffHome && location.pathname === '/') {
     if ([ACCOUNT_CONTEXT_STATUS.UNRESOLVED, ACCOUNT_CONTEXT_STATUS.LOADING].includes(accountContextStatus)) {
       return <RouteAccessState loading title="Đang xác định quyền trong doanh nghiệp" />
     }
     if (accountContextStatus === ACCOUNT_CONTEXT_STATUS.UNAVAILABLE) {
       return <RouteAccessState description="Không thể xác định vai trò trong doanh nghiệp. Vui lòng thử lại." retry title="Chưa tải được quyền truy cập" />
     }
-    if (viewer.isRecruiter) return <Outlet />
-    // The CM website home consumes internal Company APIs, not Discovery V8.
-    // This exception never admits CM to the three Discovery resource routes.
-    if (allowCompanyManagerHome && location.pathname === '/' && viewer.isCompanyManager) return <Outlet />
+    // Staff website homes consume internal APIs; this exception grants no V8 access.
+    if (viewer.isRecruiter || viewer.isCompanyManager) return <Outlet />
   }
 
   return <RouteAccessState description={API_ERROR_MESSAGE.JOB_DISCOVERY_NOT_AVAILABLE} title="Không thể truy cập Job Discovery" />

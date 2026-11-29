@@ -58,7 +58,6 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
           {isRecruiter && (
             <div className="hidden items-center gap-5 xl:flex">
               <NavLink className={navLinkClass} end to="/">Trang chủ</NavLink>
-              <NavLink className={navLinkClass} to="/jobs">Khám phá việc làm</NavLink>
               <Button asChild size="sm"><Link to="/recruiter/jobs">Khu tuyển dụng</Link></Button>
             </div>
           )}
@@ -96,7 +95,6 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
       {isRecruiter && (
         <nav aria-label="Điều hướng Recruiter" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm font-semibold xl:hidden">
           <NavLink className={({ isActive }) => cn('rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring', isActive && 'text-primary')} end to="/">Trang chủ</NavLink>
-          <NavLink className={({ isActive }) => cn('rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring', isActive && 'text-primary')} to="/jobs">Khám phá việc làm</NavLink>
           <Link className="rounded-sm text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/jobs">Khu tuyển dụng</Link>
         </nav>
       )}

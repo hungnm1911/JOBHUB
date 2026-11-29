@@ -2,12 +2,12 @@
 
 ## Current project state
 
-2026-11-27: the approved Recruiter public-read extension is **IMPLEMENTED /
-BACKEND GATE VERIFIED**. All three existing V8 GET APIs admit Recruiters through
-the canonical current Company business context, including public cross-Company
-reads without a team requirement. Company Manager/Admin remain denied; internal
-projection, public visibility, historical access and Candidate-only permissions
-are unchanged. FE website composition and its gate limitations are recorded in
+2026-11-29: Recruiter Discovery is **REMOVED / COMMON BACKEND GATE VERIFIED**. The three existing V8 GET APIs admit only Guest/Candidate;
+authenticated Company Staff (Recruiter/Manager) and Admin receive `403` from the
+shared actor gate using User role. Recruiter membership/Company lookup and the
+six obsolete successful-access tests were removed. Public visibility, historical
+access, projections and Candidate features are unchanged. Internal Recruiter
+homepage/Job links and the separate Frontend gate are recorded in
 [Recruiter home](../frontend/recruiter-home.md).
 
 **V8 — Job Discovery** retains its previously `COMPLETED AND VERIFIED` backend
@@ -28,8 +28,8 @@ The read-only public surface is implemented under `/api/job-discovery` with
 optional authentication: `GET /jobs` (list, search, filter, sort, pagination),
 `GET /jobs/:jobId` (discoverable and historical read-only detail), and
 `GET /companies/:companyId` (public Company information). It covers F01–F08 and
-BR-01–BR-41: F02A allows Guest/Candidate and eligible Recruiter (current V3
-User/membership/Company/password gate), while Manager/Admin remain denied; a Job is
+BR-01–BR-41: F02A allows Guest/Candidate and denies authenticated Company Staff
+and Platform Admin with `403`; a Job is
 discoverable only while `PUBLISHED`, before its deadline, and owned by a
 publicly eligible Company. V8 adds no Job lifecycle mutation, Candidate–Job
 persistence, Saved Jobs, Apply, or Application mutation, and creates no new
@@ -113,17 +113,16 @@ pagination metadata are unchanged and no index or schema changed.
 
 ## Verification status
 
-- 2026-11-27 Recruiter public reads: focused
-  `npx vitest run test/job/v8-job-discovery.test.js` passed **38/38 tests**.
-  Coverage includes every V8 endpoint for Guest/Candidate/Recruiter versus
-  Manager/Admin, public cross-Company reads without team membership, omitted
-  internal/Candidate fields, private and ineligible Company denial, historical
-  reads, and current membership/Company/password revocation after login.
-- Final `cd backend && npm run verify:agent` passed **219 files / 2,273 tests**,
-  ARCH-001–ARCH-019 and ESLint (0 errors / 2 existing V6 warnings). Cross-version
-  gate context is recorded in [Platform and operations](platform-and-operations.md).
-  No real provider/Atlas/browser E2E or load check is claimed; no schema/index,
-  migration, endpoint or production dependency was added.
+- 2026-11-29 Recruiter Discovery removal: focused
+  `npx vitest run test/job/v8-job-discovery.test.js` passed **32/32 tests**,
+  including Guest/Candidate success, Recruiter/Manager/Admin `403` on every V8
+  endpoint, invalid-token `401`, public/historical visibility and projections.
+- Final `cd backend && npm run verify:agent`: passed **227 files / 2,282 tests**,
+  ARCH-001–ARCH-019 and ESLint (0 errors / 2 existing V6 warnings). Default
+  sequential configuration, no excluded tests or changed timeouts. Cross-version
+  results belong to [Platform and operations](platform-and-operations.md).
+  No live provider/Atlas/browser E2E or load check is claimed. No schema/index,
+  migration, endpoint or production dependency changed.
 
 - 2026-11-07 Featured acceptance closure: the Product Owner accepted Backend
   Featured Ranking within the focused verification scope, including the MEDIUM

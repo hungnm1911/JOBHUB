@@ -53,32 +53,31 @@ V6 bao gồm:
 
 Người dùng phê duyệt triển khai bố cục “Ưu tiên Job công ty” tại `/` dành riêng cho Recruiter,
 dùng header/footer website, tách khỏi sidebar workspace `/recruiter/*`.
-Thay đổi được duyệt ngày 2026-11-27 bổ sung public read V8 theo spec V8:
+Điều chỉnh được người dùng phê duyệt ngày 2026-11-29: loại bỏ Discovery dành
+cho Recruiter, giữ trang chủ tổng hợp các read capability nội bộ hiện có.
 
 - Vùng chính dùng F01/scoped Job read: Job cùng Company có persisted `PUBLISHED`,
   mặc định `COMPANY_PUBLISHED`; cho chọn `MY_TEAM` nhưng vẫn lọc `PUBLISHED`.
   Tìm theo tiêu đề, sắp xếp và phân trang tại BE. Job effectively expired vẫn
-  được hiển thị với nhãn hết hạn; không lọc sau phân trang hoặc gọi đó là tổng
-  Job còn nhận hồ sơ. Thẻ Job mở public detail `/jobs/:jobId`, không có Apply/Save.
+  hiển thị với nhãn hết hạn. Thẻ Job mở internal detail `/recruiter/jobs/:jobId`.
 - Cột phụ dùng My Applications/Current Workload V10 F07/F10 và Notification
-  inbox V13 F01: hồ sơ mới cập nhật gồm cả terminal để xem lại, workload do BE
-  trả trên toàn phạm vi được phép, thông báo gần đây chỉ đọc. Xem preview không
-  đánh dấu Notification đã đọc; thao tác mở tiếp tục thuộc màn Notifications.
-- Có lối vào các màn Recruiter hiện hữu; menu Trang chủ, logo và điểm đến mặc
-  định sau đăng nhập/kích hoạt dẫn về `/`. Giữ deep link được phép.
+  inbox V13 F01. Preview không đánh dấu Notification đã đọc; workload giữ tổng
+  toàn phạm vi do BE trả, kể cả hồ sơ trong Job đã đóng/hết hạn.
+- Menu Trang chủ, logo và điểm đến mặc định sau đăng nhập/kích hoạt dẫn `/`.
   Chờ CompanyMember context trước điều hướng; lỗi context cho thử lại.
-  Khu tuyển dụng dẫn `/recruiter/jobs`; `/recruiter` là alias tới workspace này.
-- Search từ khóa/địa điểm dẫn `/jobs`; preview thị trường NEWEST phía dưới
-  dùng public Discovery V8. Recruiter chỉ xem public Job/Company detail, không
-  Apply, Save Job hoặc CV/AI Candidate.
-- Loading/error/empty độc lập cho từng vùng, không biến số chưa tải thành 0;
-  resync HTTP khi reconnect và khi nhận Notification cho dữ liệu liên quan.
-- Giữ Company Staff business gate, tenant và quyền từng endpoint. V8 cho phép
-  public cross-Company read theo spec V8; không thêm KPI dashboard, Calendar riêng hoặc quyền Invitation
-  của Supporting. Các lỗi được nêu trong review trước vẫn thuộc đợt sửa riêng.
+  Giữ deep link `/recruiter` và `/recruiter/*`; return link Discovery cũ sau đăng
+  nhập Recruiter trở về `/`. `/recruiter` là alias tới `/recruiter/jobs`.
+- Bỏ menu Discovery, tìm kiếm thị trường, preview Job thị trường và các liên kết
+  public Job/Company trên giao diện Recruiter, gồm header/footer. Tìm kiếm Job
+  nội bộ công ty vẫn được giữ.
+- `/jobs`, `/jobs/:jobId`, `/companies/:companyId` và ba API Discovery V8 không
+  dành cho authenticated Recruiter. Guest/Candidate giữ quyền Discovery V8.
+- Loading/error/empty độc lập từng vùng; resync HTTP khi reconnect và nhận
+  Notification cho dữ liệu liên quan. Giữ Company Staff business gate, tenant
+  và quyền từng endpoint. Không thêm KPI, Calendar riêng hoặc quyền Invitation
+  của Supporting; các lỗi review trước vẫn thuộc đợt sửa riêng.
 
-Không thêm entity, persistence field, endpoint, dependency hoặc migration;
-chỉ mở quyền Recruiter trên ba public read endpoint V8 hiện hữu.
+Không thêm entity, persistence field, endpoint, dependency hoặc migration.
 
 ### Trang chủ Company Manager — bố cục được duyệt ngày 2026-11-27
 

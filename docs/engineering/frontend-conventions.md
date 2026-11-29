@@ -180,10 +180,11 @@ Route guards have these responsibilities:
   `allowedMembershipRoles` or `allowedMembershipStatuses`, waits for the
   authenticated CompanyMember context before checking its role/status. A failed
   context load presents a retry state rather than granting access.
-- `JobDiscoveryRoute` admits Guest/Candidate by resolved User role. Company Staff
-  wait for resolved active Recruiter membership (including completed password
-  setup); failed context loads show retry. Company Manager/Admin remain denied.
-  `/auth/me` loading stays in the existing Authentication bootstrap/loader.
+- `JobDiscoveryRoute` admits Guest/Candidate to Discovery by resolved User role.
+  Company Staff/Admin are denied on all V8 resource routes. The explicit
+  `allowCompanyStaffHome` option admits only `/` for resolved active Recruiter or
+  Company Manager; membership loading/failure uses wait/retry there. `/auth/me`
+  loading stays in the existing Authentication bootstrap/loader.
 - Guards may render nested content through `Outlet` and may preserve navigation context when an approved flow requires it.
 - Guards must consume auth/role state from the approved authentication owner. They must not create auth state, call business APIs, decode authority independently, or hard-code speculative destinations.
 - Frontend guards improve navigation and user experience only. Backend authentication and authorization remain mandatory and authoritative.
@@ -223,7 +224,7 @@ Pages and page groups are created only for approved, concrete screens.
 For the approved Recruiter home, `recruiter-workspace/components/RecruiterHome/`
 owns screen queries, independent resource states and realtime resynchronization;
 its page is composition only. Cross-feature presentation uses the explicit
-`job-discovery/public.js` formatting, read-only search/preview and URL interface and
+`job-discovery/public.js` formatting interface and
 `candidate-dashboard/public.js` Application status interface. These re-export
 the existing owners; they do not create alternative formatting or status rules.
 

@@ -45,7 +45,6 @@ async function mount(path = '/', { failJobs = false, failApplications = false } 
       return { data: { applications, currentWorkloadCount: 12 } }
     }
     if (url === '/notifications') return { data: { notifications: [{ _id: 'notice-1', content: 'Thông báo riêng của người dùng', createdAt: '2026-11-27T01:00:00Z' }] } }
-    if (url === '/job-discovery/jobs') return { data: { jobs: [{ ...jobs[0], id: 'market-job', title: 'Market Developer', company: { id: 'company-2', name: 'Công ty thị trường' }, fieldCategories: [], positionCategories: [] }], pagination: { page: 1, totalPages: 1, total: 1 } } }
     if (url === '/locations/provinces') return { data: { provinces: [{ code: '01', name: 'Hà Nội' }] } }
     if (url === '/experience-levels') return { data: { experienceLevels: [] } }
     if (url === '/locations/provinces/01/district-level-units') return { data: { districtLevelUnits: [] } }
@@ -61,13 +60,13 @@ async function mount(path = '/', { failJobs = false, failApplications = false } 
   }
 }
 
-test('Recruiter website home prioritizes internal published Jobs and links to public detail with an independent market preview', async () => {
+test('Recruiter home uses internal Company Jobs and details without Discovery reads or links', async () => {
   const view = await mount()
   try {
     assert.deepEqual(view.requests.find(({ url }) => url === '/jobs').params, { limit: 6, page: 1, scope: 'COMPANY_PUBLISHED', sort: '-createdAt', status: 'PUBLISHED' })
-    assert.equal(view.requests.find(({ url }) => url === '/job-discovery/jobs').params.sort, 'NEWEST')
-    assert.match(view.container.textContent, /Market Developer/)
-    assert.ok(view.container.querySelector('a[href="/companies/company-2"]'))
+    assert.equal(view.requests.some(({ url }) => url.startsWith('/job-discovery')), false)
+    assert.doesNotMatch(view.container.textContent, /Khám phá thị trường|Market Developer/)
+    assert.equal(view.container.querySelector('a[href^="/companies/"], a[href^="/jobs/"]'), null)
     assert.match(view.container.textContent, /19 Job/)
     assert.match(view.container.textContent, /12 hồ sơ bạn đang xử lý/)
     assert.match(view.container.textContent, /Hết hạn/)
@@ -76,8 +75,8 @@ test('Recruiter website home prioritizes internal published Jobs and links to pu
     assert.equal(view.container.querySelector('a[href="/recruiter/my-applications/application-1"]')?.textContent.includes('Ứng viên mẫu'), true)
     assert.equal(view.container.querySelector('[aria-label*="Lưu Job"]'), null)
     assert.doesNotMatch(view.container.textContent, /Ứng tuyển ngay/)
-    await click(view.container.querySelector(`a[href="/jobs/${jobId}"]`))
-    assert.equal(view.container.querySelector('[data-path]').textContent, `/jobs/${jobId}`)
+    await click(view.container.querySelector(`a[href="/recruiter/jobs/${jobId}"]`))
+    assert.equal(view.container.querySelector('[data-path]').textContent, `/recruiter/jobs/${jobId}`)
   } finally { await view.unmount() }
 })
 

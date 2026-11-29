@@ -17,8 +17,8 @@ Homepage keyword, Category, Position, and Location actions now navigate to
 filtered `/jobs`; the Homepage Featured list remains `FEATURED` and no longer
 renders a filtered-results transition. The focused test and frontend code gate
 passed on 2026-11-07; browser/E2E verification remains unconfirmed.
-The Recruiter website `/` and read-only Discovery extension are implemented;
-current FE verification and known lint limitations are recorded in
+The Recruiter Discovery extension was removed on 2026-11-29; the internal
+Recruiter website remains at `/`. Current verification is recorded in
 [Recruiter home status](recruiter-home.md).
 The [Backend V8 status](../backend/v8-job-discovery.md) records its baseline and
 focused backend evidence.
@@ -41,9 +41,9 @@ focused backend evidence.
   is sent (optional authentication) and the backend applies its actor rules.
 - `JobDiscoveryRoute` gates `/`, `/jobs`, `/jobs/:jobId`, and
   `/companies/:companyId` using resolved authentication state and User role:
-  Guest and Candidate can enter. The approved 2026-11-27 extension admits
-  Recruiter after active CompanyMember context resolves; loading/failure waits
-  or offers retry. Company Manager/Admin remain denied. Pending
+  Guest/Candidate can enter V8 resources; all Company Staff and Admin are denied.
+  Root-only Company Staff homepage exceptions wait/retry membership and consume
+  internal APIs; they grant no Discovery access. Pending
   activation enters Company onboarding. The backend API remains the authority
   for every discovery request. F03A is accepted.
 - **Company Detail (`/companies/:companyId`):** F03B Company Jobs section is
@@ -89,10 +89,10 @@ focused backend evidence.
 
 ## Verification status
 
-- 2026-11-27 Recruiter public-read extension: 138 tests passed in the final
-  frontend gate; it failed on three pre-existing Candidate lint errors. Separate
-  production build and focused changed-file lint passed. Actual component/browser
-  fixture checks and live-E2E limitations are in [Recruiter home](recruiter-home.md).
+- 2026-11-29 Recruiter Discovery removal: the official Frontend gate passed
+  **168 tests**, lint and production build, including Guest/Candidate Discovery,
+  staff root-home exceptions and rejection of Recruiter resource reads. Browser
+  fixtures and live-E2E limits are recorded in [Recruiter home](recruiter-home.md).
 
 - 2026-11-07 Homepage filter navigation: `cd frontend && yarn test:featured-homepage`
   passed 9 focused tests covering unfiltered Featured rendering, ignored old
