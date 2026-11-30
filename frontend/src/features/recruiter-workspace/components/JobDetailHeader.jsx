@@ -10,7 +10,7 @@ import { JOB_STATUS } from '@/utils/constant'
 import useDistrictNames from '../hooks/useDistrictNames'
 import { JOB_ROLE, formatDay, getEffectiveJobStatus, toRecruiterErrorMessage } from '../utils'
 import ConfirmDialog from './ConfirmDialog'
-import JobStatusBadge, { JobRoleChip } from './JobStatusBadge'
+import { JobRoleChip, JobStatusLabel } from './JobStatusBadge'
 import RecruiterPageHeader from './RecruiterPageHeader'
 
 function CloseJobButton({ jobId, onChanged }) {
@@ -80,10 +80,11 @@ function useJobSummary(job) {
     .join(' · ')
 }
 
-function JobDetailHeader({ job, isPrimary, onChanged, children }) {
+function JobDetailHeader({ job, isPrimary, isSupporting = false, onChanged, children }) {
   const summary = useJobSummary(job)
   const status = getEffectiveJobStatus(job)
   const title = job.title || 'Chưa đặt tiêu đề'
+  const role = isPrimary ? JOB_ROLE.PRIMARY : isSupporting ? JOB_ROLE.SUPPORTING : JOB_ROLE.NONE
 
   return (
     <RecruiterPageHeader
@@ -93,18 +94,19 @@ function JobDetailHeader({ job, isPrimary, onChanged, children }) {
       }
       badges={
         <>
-          <JobStatusBadge status={status} />
-          <JobRoleChip role={isPrimary ? JOB_ROLE.PRIMARY : JOB_ROLE.NONE} />
+          <JobStatusLabel status={status} />
+          <JobRoleChip role={role} />
         </>
       }
       breadcrumbs={[
         isPrimary
-          ? { label: 'Job tôi phụ trách chính', to: '/recruiter/jobs' }
-          : { label: 'Job được giao', to: '/recruiter/participating' },
+          ? { label: 'Job phụ trách chính', to: '/recruiter/jobs' }
+          : { label: 'Job tôi tham gia', to: '/recruiter/participating' },
         { label: title },
       ]}
       description={summary}
       title={title}
+      variant="banner"
     >
       {children}
     </RecruiterPageHeader>

@@ -14,12 +14,27 @@ const CANDIDATE_PRIMARY_NAV_LINKS = Object.freeze([
   { to: '/candidate/invitations', label: 'Lời mời ứng tuyển' },
 ])
 
-function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCompanyManager = false, homeTo = '/', showDiscoveryAction = true }) {
+const RECRUITER_NAV_LINKS = Object.freeze([
+  { to: '/', label: 'Trang chủ', end: true },
+  { to: '/recruiter/jobs', label: 'Job phụ trách chính' },
+  { to: '/recruiter/participating', label: 'Job tôi tham gia' },
+  { to: '/recruiter/my-applications', label: 'Hồ sơ của tôi' },
+  { to: '/recruiter/candidates', label: 'Săn ứng viên' },
+])
+
+// `headerActions` renders after the account menu (recruiter messages and notifications).
+function AppHeader({ accountArea, headerActions = null, isCandidate = false, isRecruiter = false, isCompanyManager = false, homeTo = '/', showDiscoveryAction = true }) {
   const navLinkClass = ({ isActive }, visibleOnMobile = false) =>
     cn(
-      'shrink-0 items-center gap-1.5 whitespace-nowrap font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex',
+      'shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex',
       visibleOnMobile ? 'inline-flex' : 'hidden',
-      isActive && 'text-primary hover:text-primary',
+      isActive && 'bg-primary/8 text-primary hover:text-primary',
+    )
+
+  const recruiterNavLinkClass = ({ isActive }) =>
+    cn(
+      'hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 font-semibold text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex',
+      isActive && 'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
     )
 
   const iconLinkClass = ({ isActive }) =>
@@ -30,9 +45,9 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
 
   return (
     <header className="sticky top-0 z-40 border-b bg-card/95 backdrop-blur">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
+      <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
         <Link
-          className="inline-flex shrink-0 items-center gap-1.5 text-xl font-extrabold tracking-tight"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-xl font-extrabold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
           to={homeTo}
         >
           JOBHUB
@@ -41,7 +56,7 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
 
         <nav
           aria-label="Điều hướng chính"
-          className="flex min-w-0 items-center gap-2 text-sm sm:gap-5"
+          className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2.5"
         >
           {isCandidate &&
             CANDIDATE_PRIMARY_NAV_LINKS.map((item) => (
@@ -55,12 +70,12 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
               </NavLink>
             ))}
 
-          {isRecruiter && (
-            <div className="hidden items-center gap-5 xl:flex">
-              <NavLink className={navLinkClass} end to="/">Trang chủ</NavLink>
-              <Button asChild size="sm"><Link to="/recruiter/jobs">Khu tuyển dụng</Link></Button>
-            </div>
-          )}
+          {isRecruiter &&
+            RECRUITER_NAV_LINKS.map((item) => (
+              <NavLink className={recruiterNavLinkClass} end={item.end} key={item.to} to={item.to}>
+                {item.label}
+              </NavLink>
+            ))}
 
           {isCompanyManager && (
             <div className="hidden items-center gap-3 sm:flex sm:gap-5">
@@ -76,6 +91,8 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
           )}
 
           {accountArea}
+
+          {headerActions}
 
           {isCandidate && (
             <div className="flex shrink-0 items-center gap-1 border-l pl-2 sm:pl-3">
@@ -93,9 +110,25 @@ function AppHeader({ accountArea, isCandidate = false, isRecruiter = false, isCo
         </nav>
       </div>
       {isRecruiter && (
-        <nav aria-label="Điều hướng Recruiter" className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t px-4 py-3 text-sm font-semibold xl:hidden">
-          <NavLink className={({ isActive }) => cn('rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring', isActive && 'text-primary')} end to="/">Trang chủ</NavLink>
-          <Link className="rounded-sm text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/jobs">Khu tuyển dụng</Link>
+        <nav
+          aria-label="Điều hướng nhà tuyển dụng trên màn hình nhỏ"
+          className="mx-auto flex max-w-6xl gap-x-2 overflow-x-auto border-t px-4 py-2 text-sm font-semibold sm:px-6 lg:hidden"
+        >
+          {RECRUITER_NAV_LINKS.map((item) => (
+            <NavLink
+              className={({ isActive }) =>
+                cn(
+                  'inline-flex min-h-9 shrink-0 items-center rounded-md px-2.5 whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive && 'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
+                )
+              }
+              end={item.end}
+              key={item.to}
+              to={item.to}
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
       )}
       {isCompanyManager && (

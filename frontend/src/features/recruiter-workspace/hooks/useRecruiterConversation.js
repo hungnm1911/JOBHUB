@@ -40,6 +40,7 @@ function useRecruiterConversation(applicationId, keyword) {
   )
 
   useEffect(() => {
+    if (!applicationId) return undefined
     let active = true
     fetchPage(1).then(
       (data) => {
@@ -64,9 +65,10 @@ function useRecruiterConversation(applicationId, keyword) {
     return () => {
       active = false
     }
-  }, [fetchPage, key, version])
+  }, [applicationId, fetchPage, key, version])
 
   useEffect(() => {
+    if (!applicationId) return undefined
     const reload = () => setVersion((current) => current + 1)
     const offMessage = subscribeRealtimeEvent(REALTIME_EVENT.MESSAGE, (payload) => {
       if (payload?.applicationId !== applicationId || !payload.message) return
@@ -114,10 +116,10 @@ function useRecruiterConversation(applicationId, keyword) {
     }
   }
 
-  const current = view.key === key
+  const current = Boolean(applicationId) && view.key === key
 
   return {
-    loading: !current,
+    loading: Boolean(applicationId) && !current,
     messages: current ? view.messages : [],
     authority: current ? view.authority : null,
     mode: current ? view.mode : null,

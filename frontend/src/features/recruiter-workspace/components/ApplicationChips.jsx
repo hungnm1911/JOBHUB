@@ -1,22 +1,29 @@
 import { APPLICATION_SOURCE_LABEL } from '@/features/candidate-applications/utils'
 import { cn } from '@/lib/utils'
 
+import { APPLICATION_SOURCE_TONE } from '../status-styles'
 import { Avatar } from './Panel'
 
 function SourceChip({ source }) {
   return (
-    <span className="inline-flex shrink-0 items-center rounded-md border bg-secondary px-2 py-0.5 text-xs font-medium">
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-xs font-semibold',
+        APPLICATION_SOURCE_TONE[source] ?? 'border-slate-200 bg-slate-100 text-slate-700',
+      )}
+    >
       {APPLICATION_SOURCE_LABEL[source] ?? source}
     </span>
   )
 }
 
-function AssigneeChip({ recruiter, className }) {
+// `compact` keeps one line for aligned rows; the job title moves to the tooltip.
+function AssigneeChip({ recruiter, className, compact = false }) {
   if (!recruiter) {
     return (
       <span
         className={cn(
-          'inline-flex shrink-0 items-center rounded-md bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning-foreground',
+          'inline-flex shrink-0 items-center rounded-md border border-amber-300/80 bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-900',
           className,
         )}
       >
@@ -32,9 +39,12 @@ function AssigneeChip({ recruiter, className }) {
       )}
     >
       <Avatar className="size-5 text-[0.5625rem]" person={recruiter} />
-      <span className="min-w-0 break-words">
+      <span
+        className={cn('min-w-0', compact ? 'truncate' : 'break-words')}
+        title={compact ? [recruiter.fullName, recruiter.jobTitle].filter(Boolean).join(' · ') : undefined}
+      >
         <span className="font-medium">{recruiter.fullName ?? 'Nhà tuyển dụng'}</span>
-        {recruiter.jobTitle ? ` · ${recruiter.jobTitle}` : ''}
+        {!compact && recruiter.jobTitle ? ` · ${recruiter.jobTitle}` : ''}
       </span>
     </span>
   )

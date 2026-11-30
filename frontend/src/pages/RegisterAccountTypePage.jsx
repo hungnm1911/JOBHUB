@@ -47,46 +47,54 @@ const onboardingFlows = [
 
 function RegisterAccountTypePage() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="grid overflow-hidden rounded-2xl border bg-card shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
-        <aside className="flex flex-col gap-10 bg-hero p-8 text-hero-foreground sm:p-10">
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-hero-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-              <CircleCheck aria-hidden="true" className="size-4" />
-              Nền tảng tuyển dụng
-            </span>
-            <h2 className="mt-6 text-balance text-3xl font-bold tracking-tight">
-              Kết nối nhân tài, bứt phá sự nghiệp cùng JOBHUB
-            </h2>
-            <p className="mt-4 text-pretty text-hero-muted">
-              Hệ thống tìm kiếm việc làm và quản trị tuyển dụng dành cho ứng
-              viên và doanh nghiệp.
-            </p>
-          </div>
+    <main className="grid min-h-svh w-full lg:grid-cols-2">
+      <aside className="flex flex-col justify-between bg-hero p-8 text-hero-foreground sm:p-12 lg:p-16">
+        <Link
+          className="inline-flex w-fit items-center gap-1.5 text-lg font-extrabold tracking-tight text-hero-foreground outline-none focus-visible:ring-2 focus-visible:ring-hero-foreground"
+          to="/"
+        >
+          JOBHUB
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+        </Link>
 
-          <ul className="mt-auto space-y-4">
-            {onboardingFlows.map((flow) => (
-              <li
-                className="rounded-xl bg-hero-foreground/10 p-4"
-                key={flow.title}
-              >
-                <p className="text-sm font-semibold">{flow.title}</p>
-                <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-hero-muted">
-                  {flow.steps.map((step, index) => (
-                    <li className="inline-flex items-center gap-2" key={step}>
-                      {index > 0 && (
-                        <ChevronRight aria-hidden="true" className="size-3.5" />
-                      )}
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              </li>
-            ))}
-          </ul>
-        </aside>
+        <div className="my-auto max-w-lg py-12">
+          <span className="inline-flex items-center gap-2 rounded-full bg-hero-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+            <CircleCheck aria-hidden="true" className="size-4" />
+            Nền tảng tuyển dụng
+          </span>
+          <h2 className="mt-6 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+            Kết nối nhân tài, bứt phá sự nghiệp cùng JOBHUB
+          </h2>
+          <p className="mt-4 text-pretty text-base leading-7 text-hero-muted">
+            Hệ thống tìm kiếm việc làm và quản trị tuyển dụng dành cho ứng
+            viên và doanh nghiệp.
+          </p>
+        </div>
 
-        <div className="flex flex-col gap-6 p-8 sm:p-10">
+        <ul className="space-y-3">
+          {onboardingFlows.map((flow) => (
+            <li
+              className="rounded-xl bg-hero-foreground/10 p-4"
+              key={flow.title}
+            >
+              <p className="text-sm font-semibold">{flow.title}</p>
+              <ol className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-hero-muted">
+                {flow.steps.map((step, index) => (
+                  <li className="inline-flex items-center gap-2" key={step}>
+                    {index > 0 && (
+                      <ChevronRight aria-hidden="true" className="size-3.5" />
+                    )}
+                    {step}
+                  </li>
+                ))}
+              </ol>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      <div className="flex flex-col justify-center bg-background p-8 sm:p-12 lg:p-16">
+        <div className="mx-auto flex w-full max-w-lg flex-col gap-6">
           <div>
             <p className="flex items-center gap-2 text-xs text-muted-foreground">
               <span className="rounded bg-secondary px-2 py-0.5 font-medium text-secondary-foreground">
@@ -111,7 +119,7 @@ function RegisterAccountTypePage() {
               return (
                 <li key={accountType.to}>
                   <Link
-                    className="group block rounded-xl border p-5 transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="group block rounded-xl border bg-card p-5 transition-colors hover:border-primary/40 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     to={accountType.to}
                   >
                     <div className="flex gap-4">
@@ -179,7 +187,7 @@ function RegisterAccountTypePage() {
           </p>
         </div>
       </div>
-    </section>
+    </main>
   )
 }
 

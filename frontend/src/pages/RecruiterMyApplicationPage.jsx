@@ -1,9 +1,11 @@
+import { MessageSquare } from 'lucide-react'
 import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 
 import { getMyApplicationApi } from '@/apis/recruiter-application.api'
 import { ErrorState, ListSkeleton } from '@/components/common/ListStates'
-import ApplicationStatusBadge from '@/features/candidate-dashboard/components/ApplicationStatusBadge'
+import { BlurFade } from '@/components/ui/blur-fade'
+import { Button } from '@/components/ui/button'
 import {
   SourceLabel,
   SubmittedCvPanel,
@@ -19,6 +21,7 @@ import useResource from '@/features/recruiter-workspace/hooks/useResource'
 import { formatMoment } from '@/features/recruiter-workspace/utils'
 import { subscribeRealtimeEvent } from '@/socket/realtime-subscriptions'
 import { REALTIME_EVENT, SOCKET_LIFECYCLE_EVENT } from '@/utils/constant'
+import ApplicationStatusLabel from '@/features/recruiter-workspace/components/ApplicationStatusLabel'
 
 function ApplicationDetail({ applicationId }) {
   const { data, loading, error, reload } = useResource(getMyApplicationApi, applicationId)
@@ -38,7 +41,7 @@ function ApplicationDetail({ applicationId }) {
   if (loading || error) {
     return (
       <>
-        <BackLink to="/recruiter/participating">Quay lại Job được giao</BackLink>
+        <BackLink to="/recruiter/my-applications">Quay lại hồ sơ của tôi</BackLink>
         {loading ? (
           <ListSkeleton label="Đang tải hồ sơ" />
         ) : (
@@ -56,27 +59,38 @@ function ApplicationDetail({ applicationId }) {
 
   return (
     <div className="space-y-5">
-      <RecruiterPageHeader
-        badges={<ApplicationStatusBadge status={application.status} />}
-        breadcrumbs={[
-          { label: 'Job được giao', to: '/recruiter/participating' },
-          {
-            label: application.job?.title ?? 'Hồ sơ trong Job',
-            to: `/recruiter/my-applications?jobId=${application.jobId}`,
-          },
-          { label: application.candidate?.fullName ?? 'Ứng viên' },
-        ]}
-        description={
-          <>
-            {application.job?.title} · <SourceLabel source={application.source} /> · nộp{' '}
-            {formatMoment(application.appliedAt)}
-          </>
-        }
-        leading={<Avatar className="size-12" person={application.candidate} />}
-        title={application.candidate?.fullName ?? 'Ứng viên'}
-      />
+      <BlurFade duration={0.3}>
+        <RecruiterPageHeader
+          actions={
+            <Button asChild size="sm" variant="outline">
+              <Link to={`/recruiter/messages?application=${encodeURIComponent(application.id)}`}>
+                <MessageSquare aria-hidden="true" className="size-4" />
+                Tin nhắn
+              </Link>
+            </Button>
+          }
+          badges={<ApplicationStatusLabel status={application.status} />}
+          breadcrumbs={[
+            { label: 'Hồ sơ của tôi', to: '/recruiter/my-applications' },
+            {
+              label: application.job?.title ?? 'Hồ sơ trong Job',
+              to: `/recruiter/my-applications?jobId=${application.jobId}`,
+            },
+            { label: application.candidate?.fullName ?? 'Ứng viên' },
+          ]}
+          description={
+            <>
+              {application.job?.title} · <SourceLabel source={application.source} /> · nộp{' '}
+              {formatMoment(application.appliedAt)}
+            </>
+          }
+          leading={<Avatar className="size-12" person={application.candidate} />}
+          title={application.candidate?.fullName ?? 'Ứng viên'}
+          variant="banner"
+        />
+      </BlurFade>
       <WithdrawnNotice application={application} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_25rem] xl:items-start">
         <div className="min-w-0 space-y-4">
           <PipelinePanel application={application} onChanged={reload} />
           <SubmittedCvPanel application={application} />
@@ -84,8 +98,11 @@ function ApplicationDetail({ applicationId }) {
         </div>
         <ChatPanel
           applicationId={application.id}
+          applicationStatus={application.status}
           candidate={application.candidate}
-          className="xl:sticky xl:top-20"
+          className="h-[min(42rem,76svh)] overflow-hidden rounded-xl border shadow-2xs xl:sticky xl:top-20"
+          embedded
+          job={application.job}
           key={`${application.id}-${application.status}`}
         />
       </div>

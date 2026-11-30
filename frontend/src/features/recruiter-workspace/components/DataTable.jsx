@@ -16,11 +16,11 @@ function DataTable({ label, columns, rows, rowKey, rowTo, className }) {
   return (
     <ScrollFade aria-label={label} fadeClassName="from-card" role="region" tabIndex={0}>
       <table className={cn('w-full min-w-3xl border-collapse text-left text-sm', className)}>
-        <thead className="border-b bg-secondary/70">
+        <thead className="border-b-2 border-border bg-secondary/75">
           <tr>
             {columns.map((column) => (
               <th
-                className={cn('px-4 py-3 text-xs font-semibold whitespace-nowrap text-foreground/80', column.className)}
+                className={cn('px-4 py-3 text-xs font-bold tracking-tight whitespace-nowrap text-muted-foreground uppercase', column.className)}
                 key={column.header}
                 scope="col"
               >
@@ -29,15 +29,18 @@ function DataTable({ label, columns, rows, rowKey, rowTo, className }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y">
+        <tbody className="divide-y divide-border">
           {rows.map((row) => (
             <tr
-              className={cn(rowTo && 'cursor-pointer transition-colors hover:bg-secondary/60')}
+              className={cn(
+                'even:bg-secondary/20',
+                rowTo && 'cursor-pointer transition-colors hover:bg-primary/[0.05]',
+              )}
               key={rowKey(row)}
               onClick={rowTo ? (event) => openRow(event, row) : undefined}
             >
               {columns.map((column) => (
-                <td className={cn('px-4 py-3 align-middle', column.className)} key={column.header}>
+                <td className={cn('px-4 py-3.5 align-middle', column.className)} key={column.header}>
                   {column.cell(row)}
                 </td>
               ))}

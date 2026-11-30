@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom'
 
 import RootLayout from '@/components/layouts/RootLayout'
+import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
 
 import candidateRoutes from './candidate.routes'
 import companyManagerRoutes from './company-manager.routes'
@@ -13,7 +14,12 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <RootLayout />,
-    children: [...publicRoutes, guestRoutes, companyManagerRoutes, ...candidateRoutes],
+    children: [...publicRoutes, companyManagerRoutes, ...candidateRoutes],
+  },
+  guestRoutes,
+  {
+    path: '/forgot-password',
+    element: <ForgotPasswordPage />,
   },
   ...platformAdminRoutes,
   ...recruiterRoutes,

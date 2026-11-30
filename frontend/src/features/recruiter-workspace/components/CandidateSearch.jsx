@@ -1,11 +1,25 @@
-import { ChevronDown, Lock, Search, SearchX, SlidersHorizontal, UserSearch, X } from 'lucide-react'
+import {
+  ChevronDown,
+  Lock,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  Sparkles,
+  UserSearch,
+  X,
+} from 'lucide-react'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { listSearchCandidateCvsApi } from '@/apis/recruiter-sourcing.api'
 import { ErrorState, Pager, StateMessage } from '@/components/common/ListStates'
+import { BlurFade } from '@/components/ui/blur-fade'
+import { BorderBeam } from '@/components/ui/border-beam'
 import { Button } from '@/components/ui/button'
+import { MagicCard } from '@/components/ui/magic-card'
+import { NumberTicker } from '@/components/ui/number-ticker'
 import { SelectDropdown } from '@/components/ui/select-dropdown'
+import { ShimmerButton } from '@/components/ui/shimmer-button'
 import useCvCatalogOptions from '@/features/candidate-cvs/hooks/useCvCatalogOptions'
 import {
   EMPLOYMENT_TYPE_LABEL,
@@ -27,39 +41,76 @@ import useResource from '../hooks/useResource'
 import CandidateCvCard from './CandidateCvCard'
 import CandidateFilters from './CandidateFilters'
 import InviteDialog from './InviteDialog'
+import RecruiterPageHeader from './RecruiterPageHeader'
 
 const SORT_OPTIONS = [
   { value: SORT.NEWEST, label: 'Mới cập nhật' },
   { value: SORT.OLDEST, label: 'Cập nhật cũ nhất' },
 ]
 
+const SUGGESTED_SKILLS = ['React', 'Node.js', 'TypeScript', 'Java', 'Python', 'UI/UX', 'Tester']
+
 const loadCvs = (query) => listSearchCandidateCvsApi(new URLSearchParams(query))
 
 function KeywordBar({ keyword, onSearch }) {
   return (
-    <form
-      aria-label="Tìm CV theo kỹ năng"
-      className="flex gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSearch(new FormData(event.currentTarget).get('keyword').trim())
-      }}
-      role="search"
-    >
-      <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-md border bg-card px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/40">
-        <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        <span className="sr-only">Kỹ năng cần tìm</span>
-        <input
-          className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          defaultValue={keyword}
-          maxLength={200}
-          name="keyword"
-          placeholder="Nhập kỹ năng cần tìm..."
-          type="search"
-        />
-      </label>
-      <Button type="submit">Tìm kiếm</Button>
-    </form>
+    <MagicCard className="p-4 shadow-2xs sm:p-5">
+      <BorderBeam duration={8} size={72} />
+      <form
+        aria-label="Tìm CV theo kỹ năng"
+        className="space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSearch(new FormData(event.currentTarget).get('keyword').trim())
+        }}
+        role="search"
+      >
+        <div className="flex flex-col gap-2.5 sm:flex-row">
+          <label className="flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-input bg-secondary/45 px-3.5 transition-colors hover:bg-secondary/75 focus-within:border-ring focus-within:bg-background focus-within:ring-2 focus-within:ring-ring/40">
+            <Search aria-hidden="true" className="size-4 shrink-0 text-primary" />
+            <span className="sr-only">Kỹ năng cần tìm</span>
+            <input
+              className="w-full min-w-0 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              defaultValue={keyword}
+              maxLength={200}
+              name="keyword"
+              placeholder="Nhập kỹ năng cần tìm (ví dụ: React, Node.js, Tester)..."
+              type="search"
+            />
+          </label>
+          <ShimmerButton className="h-11 px-5" type="submit">
+            <Search aria-hidden="true" className="size-4" />
+            Tìm kiếm
+          </ShimmerButton>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="inline-flex items-center gap-1 font-medium text-muted-foreground">
+            <Sparkles aria-hidden="true" className="size-3.5 text-violet-600" />
+            Gợi ý nhanh:
+          </span>
+          {SUGGESTED_SKILLS.map((skill) => {
+            const isActive = keyword.toLowerCase() === skill.toLowerCase()
+            return (
+              <button
+                aria-pressed={isActive}
+                className={cn(
+                  'rounded-full border px-2.5 py-0.5 font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive
+                    ? 'border-violet-300 bg-violet-100 text-violet-900'
+                    : 'border-border bg-secondary/60 text-muted-foreground hover:border-primary/35 hover:bg-primary/8 hover:text-primary',
+                )}
+                key={skill}
+                onClick={() => onSearch(isActive ? '' : skill)}
+                type="button"
+              >
+                {skill}
+              </button>
+            )
+          })}
+        </div>
+      </form>
+    </MagicCard>
   )
 }
 
@@ -101,7 +152,7 @@ function ActiveFilters({ filters, onRemove, onReset }) {
           <li key={filter.key}>
             <button
               aria-label={`Bỏ điều kiện ${filter.label}`}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-primary/30 bg-primary/5 pr-2 pl-2.5 text-sm outline-none hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/8 pr-2.5 pl-3 text-xs font-medium text-primary outline-none hover:bg-primary/14 focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => onRemove(filter.patch)}
               type="button"
             >
@@ -120,11 +171,11 @@ function ActiveFilters({ filters, onRemove, onReset }) {
 
 function ResultSkeleton() {
   return (
-    <ul aria-busy="true" aria-label="Đang tìm CV" className="space-y-2" role="status">
+    <ul aria-busy="true" aria-label="Đang tìm CV" className="space-y-3" role="status">
       {Array.from({ length: 4 }, (_, index) => (
-        <li className="flex gap-4 rounded-lg border bg-card p-4" key={index}>
-          <div className="size-12 animate-pulse rounded-md bg-secondary motion-reduce:animate-none" />
-          <div className="flex-1 space-y-2">
+        <li className="flex gap-4 rounded-xl border bg-card p-5" key={index}>
+          <div className="size-11 animate-pulse rounded-xl bg-secondary motion-reduce:animate-none" />
+          <div className="flex-1 space-y-2.5">
             <div className="h-4 w-2/5 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
             <div className="h-3 w-1/4 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
             <div className="h-8 w-4/5 animate-pulse rounded bg-secondary motion-reduce:animate-none" />
@@ -156,7 +207,10 @@ function CandidateSearch() {
     districts,
     provinces: new Map(catalogs.provinces.map((province) => [province.code, province.name])),
     categories: new Map(
-      [...catalogs.fields, ...Object.values(positionsByField).flat()].map((item) => [item.id, item.name]),
+      [...catalogs.fields, ...Object.values(positionsByField).flat()].map((item) => [
+        item.id,
+        item.name,
+      ]),
     ),
     experience: new Map(experienceOptions.map((option) => [option.value, option.label])),
   }
@@ -170,13 +224,27 @@ function CandidateSearch() {
   )
   const reset = () => setSearchParams({})
 
-  const title = <h1 className="text-2xl font-bold tracking-tight">Tìm kiếm ứng viên</h1>
+  const hasAnyFilter = activeFilters.length > 0 || search.page > 1
+  const header = (
+    <BlurFade duration={0.3}>
+      <RecruiterPageHeader
+        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Săn ứng viên' }]}
+        description="Tìm kiếm CV công khai theo kỹ năng, lĩnh vực, kinh nghiệm và gửi lời mời ứng tuyển trực tiếp"
+        leading={
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-violet-200/80 bg-violet-50 text-violet-700 shadow-2xs">
+            <UserSearch aria-hidden="true" className="size-6" />
+          </span>
+        }
+        title="Săn ứng viên"
+      />
+    </BlurFade>
+  )
 
   if (error?.status === 403) {
     return (
-      <div className="space-y-4">
-        {title}
-        <div className="rounded-lg border bg-card">
+      <div className="space-y-5">
+        {header}
+        <div className="rounded-xl border bg-card">
           <StateMessage
             description="Bạn cần đang là người phụ trách chính hoặc người hỗ trợ của ít nhất một Job để tìm ứng viên."
             icon={Lock}
@@ -191,18 +259,24 @@ function CandidateSearch() {
   if (loading) body = <ResultSkeleton />
   else if (error || cvs.length === 0) {
     body = (
-      <div className="rounded-lg border bg-card">
+      <div className="rounded-xl border bg-card">
         {error ? (
           <ErrorState error={error} onRetry={reload} />
         ) : (
           <StateMessage
             action={
-              <Button onClick={reset} size="sm" type="button" variant="outline">
-                Xóa bộ lọc
-              </Button>
+              hasAnyFilter ? (
+                <Button onClick={reset} size="sm" type="button" variant="outline">
+                  Xóa bộ lọc
+                </Button>
+              ) : null
             }
-            description="Thử từ khóa kỹ năng khác hoặc bớt điều kiện lọc."
-            icon={searchParams.size ? SearchX : UserSearch}
+            description={
+              hasAnyFilter
+                ? 'Thử từ khóa kỹ năng khác hoặc bớt điều kiện lọc.'
+                : 'Các CV được ứng viên cho phép tìm kiếm công khai sẽ xuất hiện tại đây.'
+            }
+            icon={hasAnyFilter ? SearchX : UserSearch}
             title="Không có CV phù hợp"
           />
         )}
@@ -211,20 +285,29 @@ function CandidateSearch() {
   } else {
     const from = searchParams.size ? `?${searchParams}` : ''
     body = (
-      <ul aria-label="Kết quả tìm CV" className="space-y-2">
+      <ul aria-label="Kết quả tìm CV" className="space-y-3">
         {cvs.map((cv) => (
-          <CandidateCvCard cv={toCvSummary(cv, names)} from={from} key={cv.cvId} onInvite={setInviting} />
+          <CandidateCvCard
+            cv={toCvSummary(cv, names)}
+            from={from}
+            key={cv.cvId}
+            onInvite={setInviting}
+          />
         ))}
       </ul>
     )
   }
 
   return (
-    <div className="space-y-4">
-      {title}
+    <div className="space-y-5">
+      {header}
       {/* Keyed by the URL keyword so removing its chip also clears the field. */}
-      <KeywordBar key={search.keyword} keyword={search.keyword} onSearch={(keyword) => apply({ keyword })} />
-      <div className="grid gap-4 lg:grid-cols-[16.25rem_minmax(0,1fr)] lg:items-start">
+      <KeywordBar
+        key={search.keyword}
+        keyword={search.keyword}
+        onSearch={(keyword) => apply({ keyword })}
+      />
+      <div className="grid gap-5 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:items-start">
         <Button
           aria-controls="cv-filters"
           aria-expanded={filtersOpen}
@@ -237,23 +320,40 @@ function CandidateSearch() {
             <SlidersHorizontal aria-hidden="true" className="size-4" />
             Bộ lọc{filterCount > 0 ? ` (${filterCount})` : ''}
           </span>
-          <ChevronDown aria-hidden="true" className={cn('size-4', filtersOpen && 'rotate-180')} />
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              'size-4 transition-transform motion-reduce:transition-none',
+              filtersOpen && 'rotate-180',
+            )}
+          />
         </Button>
         <CandidateFilters
           canReset={activeFilters.length > 0}
           catalogs={catalogs}
-          className={cn('lg:block', !filtersOpen && 'hidden')}
+          className={cn('rounded-xl lg:block', !filtersOpen && 'hidden')}
           experienceOptions={experienceOptions}
           id="cv-filters"
           onApply={apply}
           onReset={reset}
           search={search}
         />
-        <div className="min-w-0 space-y-2">
+        <div className="min-w-0 space-y-3">
           <ActiveFilters filters={activeFilters} onRemove={apply} onReset={reset} />
-          <div className="flex min-h-10 flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-muted-foreground" role="status">
-              {data?.pagination ? `${data.pagination.total} CV phù hợp` : ''}
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-2 shadow-2xs">
+            <p className="text-sm font-medium text-muted-foreground tabular-nums" role="status">
+              {data?.pagination ? (
+                <>
+                  Tìm thấy{' '}
+                  <NumberTicker
+                    className="font-bold text-foreground"
+                    value={data.pagination.total}
+                  />{' '}
+                  CV phù hợp
+                </>
+              ) : (
+                'Đang tải danh sách CV…'
+              )}
             </p>
             <SelectDropdown
               ariaLabel="Sắp xếp"
@@ -265,8 +365,12 @@ function CandidateSearch() {
           </div>
           {body}
           {data?.pagination?.totalPages > 1 && (
-            <div className="rounded-lg border bg-card [&>div]:border-t-0">
-              <Pager onPageChange={(page) => apply({ page })} pagination={data.pagination} unit="CV" />
+            <div className="rounded-xl border bg-card [&>div]:border-t-0">
+              <Pager
+                onPageChange={(page) => apply({ page })}
+                pagination={data.pagination}
+                unit="CV"
+              />
             </div>
           )}
         </div>

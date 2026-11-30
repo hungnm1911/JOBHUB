@@ -19,10 +19,10 @@ function NotificationItem({ notification, busy = false, onOpen }) {
     <li>
       <button
         className={cn(
-          'group flex w-full items-start gap-3 rounded-2xl border px-3.5 py-3 text-left transition-colors',
+          'group flex w-full items-start gap-3 rounded-2xl border border-l-4 px-4 py-3.5 text-left shadow-xs transition-all hover:shadow-sm',
           unread
-            ? 'border-primary/20 bg-primary/5 hover:bg-primary/8'
-            : 'bg-card hover:bg-secondary/60',
+            ? 'border-primary/30 border-l-primary bg-primary/[0.05] hover:bg-primary/[0.08]'
+            : 'border-border border-l-slate-300 bg-card hover:border-primary/35 hover:bg-secondary/45',
           busy && 'opacity-70',
         )}
         disabled={busy}

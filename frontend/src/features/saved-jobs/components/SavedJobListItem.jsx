@@ -14,8 +14,10 @@ function SavedJobListItem({ entry, selected, onSelect }) {
     <button
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'flex w-full items-start gap-3 rounded-xl px-3 py-3 text-left transition-colors',
-        selected ? 'bg-primary/8 ring-1 ring-primary/25' : 'hover:bg-secondary/70',
+        'flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors',
+        selected
+          ? 'border-primary/40 bg-primary/10 ring-1 ring-primary/25'
+          : 'border-border/75 bg-background/60 hover:border-primary/35 hover:bg-card',
       )}
       onClick={() => onSelect(job.id)}
       type="button"

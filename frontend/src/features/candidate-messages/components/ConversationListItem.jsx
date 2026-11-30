@@ -33,10 +33,10 @@ function ConversationListItem({ thread, selected, onSelect }) {
     <button
       aria-current={selected ? 'true' : undefined}
       className={cn(
-        'group flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+        'group flex w-full items-start gap-2.5 rounded-xl border px-2.5 py-2.5 text-left transition-colors',
         selected
-          ? 'bg-primary/8 ring-1 ring-primary/25'
-          : 'hover:bg-secondary/70',
+          ? 'border-primary/40 bg-primary/10 ring-1 ring-primary/25'
+          : 'border-border/75 bg-background/60 hover:border-primary/35 hover:bg-card',
       )}
       onClick={() => onSelect(thread.applicationId)}
       type="button"

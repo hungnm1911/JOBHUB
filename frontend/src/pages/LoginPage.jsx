@@ -24,25 +24,36 @@ function LoginPage() {
   const [registeredEmail] = useState(() => location.state?.registeredEmail ?? '')
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-6 py-10">
-      <div className="grid overflow-hidden rounded-2xl border bg-card shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
-        <aside className="flex flex-col gap-10 bg-hero p-8 text-hero-foreground sm:p-10">
-          <div>
-            <span className="flex w-fit items-center gap-2 rounded-full bg-hero-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
-              <CircleCheck aria-hidden="true" className="size-4" />
-              Đăng nhập hệ thống
-            </span>
-            <h2 className="mt-6 text-balance text-3xl font-bold tracking-tight">
-              Một tài khoản, kết nối toàn bộ hệ sinh thái JOBHUB
-            </h2>
-            <p className="mt-4 text-pretty text-hero-muted">
-              Nền tảng tuyển dụng và phát triển sự nghiệp dành cho ứng viên và
-              doanh nghiệp.
-            </p>
-          </div>
-        </aside>
+    <main className="grid min-h-svh w-full lg:grid-cols-2">
+      <aside className="flex flex-col justify-between bg-hero p-8 text-hero-foreground sm:p-12 lg:p-16">
+        <Link
+          className="inline-flex w-fit items-center gap-1.5 text-lg font-extrabold tracking-tight text-hero-foreground outline-none focus-visible:ring-2 focus-visible:ring-hero-foreground"
+          to="/"
+        >
+          JOBHUB
+          <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
+        </Link>
 
-        <div className="flex flex-col gap-6 p-8 sm:p-10">
+        <div className="my-auto max-w-lg py-12">
+          <span className="flex w-fit items-center gap-2 rounded-full bg-hero-foreground/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+            <CircleCheck aria-hidden="true" className="size-4" />
+            Đăng nhập hệ thống
+          </span>
+          <h2 className="mt-6 text-balance text-3xl font-bold tracking-tight sm:text-4xl">
+            Một tài khoản, kết nối toàn bộ hệ sinh thái JOBHUB
+          </h2>
+          <p className="mt-4 text-pretty text-base leading-7 text-hero-muted">
+            Nền tảng tuyển dụng và phát triển sự nghiệp dành cho ứng viên và doanh nghiệp.
+          </p>
+        </div>
+
+        <p className="text-xs text-hero-muted">
+          © {new Date().getFullYear()} JOBHUB
+        </p>
+      </aside>
+
+      <div className="flex flex-col justify-center bg-background p-8 sm:p-12 lg:p-16">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
               Chào mừng trở lại
@@ -90,7 +101,7 @@ function LoginPage() {
           </div>
         </div>
       </div>
-    </section>
+    </main>
   )
 }
 

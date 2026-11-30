@@ -73,25 +73,28 @@ function CompanyRecruiters() {
           </select>
         </label>
       </div>
-      <section
-        aria-label="Recruiter của công ty"
-        className="rounded-xl border bg-card px-5"
-      >
+      <section aria-label="Recruiter của công ty">
         {loading ? (
-          <ListSkeleton label="Đang tải Recruiter" />
+          <div className="rounded-xl border bg-card px-5">
+            <ListSkeleton label="Đang tải Recruiter" />
+          </div>
         ) : error ? (
-          <ErrorState error={error} onRetry={reload} />
+          <div className="rounded-xl border bg-card px-5">
+            <ErrorState error={error} onRetry={reload} />
+          </div>
         ) : data.recruiters.length === 0 ? (
-          <StateMessage
-            description="Tạo Recruiter đầu tiên hoặc thay đổi bộ lọc tìm kiếm."
-            title="Chưa có Recruiter phù hợp"
-          />
+          <div className="rounded-xl border bg-card px-5">
+            <StateMessage
+              description="Tạo Recruiter đầu tiên hoặc thay đổi bộ lọc tìm kiếm."
+              title="Chưa có Recruiter phù hợp"
+            />
+          </div>
         ) : (
-          <>
-            <ul className="divide-y">
+          <div className="space-y-3">
+            <ul className="space-y-3">
               {data.recruiters.map((recruiter) => (
                 <li
-                  className="flex flex-wrap items-start justify-between gap-3 py-5"
+                  className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-l-4 border-l-primary/70 bg-card p-5 shadow-xs transition-all hover:border-primary/45 hover:shadow-md"
                   key={recruiter.id}
                 >
                   <div className="min-w-0 space-y-1">
@@ -120,12 +123,14 @@ function CompanyRecruiters() {
                 </li>
               ))}
             </ul>
-            <Pager
-              onPageChange={setPage}
-              pagination={data.pagination}
-              unit="Recruiter"
-            />
-          </>
+            <div className="overflow-hidden rounded-xl border bg-card [&>div]:border-t-0">
+              <Pager
+                onPageChange={setPage}
+                pagination={data.pagination}
+                unit="Recruiter"
+              />
+            </div>
+          </div>
         )}
       </section>
     </div>

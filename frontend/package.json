@@ -41,6 +41,7 @@
     "clsx": "^2.1.1",
     "dompurify": "^3.4.17",
     "lucide-react": "^1.54.0",
+    "motion": "^14.14.0",
     "react": "^19.2.8",
     "react-diff-viewer-continued": "^4.4.0",
     "react-dom": "^19.2.8",

@@ -1,4 +1,4 @@
-import { Lock, Trash2 } from 'lucide-react'
+import { FilePenLine, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -12,11 +12,12 @@ import {
 } from '@/apis/recruiter-job.api'
 import { ErrorState, ListSkeleton, StateMessage } from '@/components/common/ListStates'
 import useUnsavedChangesPrompt from '@/components/common/UnsavedChangesProvider/hooks/useUnsavedChangesPrompt'
+import { BlurFade } from '@/components/ui/blur-fade'
 import { Button } from '@/components/ui/button'
 import { selectMembership } from '@/features/authentication/slice'
 import ConfirmDialog from '@/features/recruiter-workspace/components/ConfirmDialog'
-import RecruiterPageHeader from '@/features/recruiter-workspace/components/RecruiterPageHeader'
 import RecruiterJobForm from '@/features/recruiter-workspace/components/RecruiterJobForm'
+import RecruiterPageHeader from '@/features/recruiter-workspace/components/RecruiterPageHeader'
 import useResource from '@/features/recruiter-workspace/hooks/useResource'
 import { EMPTY_JOB_FORM, formToPayload, jobToForm } from '@/features/recruiter-workspace/job-form'
 import { toRecruiterErrorMessage } from '@/features/recruiter-workspace/utils'
@@ -93,23 +94,13 @@ function JobEditor({ jobId, initialForm }) {
       <RecruiterJobForm
         form={form}
         onChange={setForm}
+        onDeleteDraft={jobId ? () => setConfirmDelete(true) : null}
         onSaveDraft={handleSaveDraft}
         onSubmit={handleSubmit}
         saving={saving}
         status={JOB_STATUS.DRAFT}
         submitting={submitting}
       />
-      {jobId && (
-        <Button
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-          onClick={() => setConfirmDelete(true)}
-          type="button"
-          variant="outline"
-        >
-          <Trash2 aria-hidden="true" className="size-4" />
-          Xóa bản nháp
-        </Button>
-      )}
       <ConfirmDialog
         busy={deleting}
         confirmLabel="Xóa tin"
@@ -135,20 +126,22 @@ function EditExistingJob({ jobId }) {
   const isPrimary = job.primaryRecruiterCompanyMemberId === membership?.id
   if (job.status !== JOB_STATUS.DRAFT || !isPrimary) {
     return (
-      <StateMessage
-        action={
-          <Button asChild variant="outline">
-            <Link to={`/recruiter/jobs/${job.id}`}>Xem chi tiết Job</Link>
-          </Button>
-        }
-        description={
-          isPrimary
-            ? 'Chỉ sửa được tin khi còn là bản nháp.'
-            : 'Chỉ người phụ trách chính mới sửa được bản nháp này.'
-        }
-        icon={Lock}
-        title="Tin này không thể chỉnh sửa"
-      />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <StateMessage
+          action={
+            <Button asChild variant="outline">
+              <Link to={`/recruiter/jobs/${job.id}`}>Xem chi tiết Job</Link>
+            </Button>
+          }
+          description={
+            isPrimary
+              ? 'Chỉ sửa được tin khi còn là bản nháp.'
+              : 'Chỉ người phụ trách chính mới sửa được bản nháp này.'
+          }
+          icon={Lock}
+          title="Tin này không thể chỉnh sửa"
+        />
+      </div>
     )
   }
 
@@ -162,15 +155,22 @@ function RecruiterJobEditorPage() {
 
   return (
     <div className="space-y-6">
-      <RecruiterPageHeader
-        breadcrumbs={[
-          { label: 'Job tôi phụ trách chính', to: '/recruiter/jobs' },
-          ...(isEdit ? [{ label: 'Chi tiết Job', to: `/recruiter/jobs/${jobId}` }] : []),
-          { label: isEdit ? 'Sửa bản nháp' : 'Tạo job mới' },
-        ]}
-        description="Bạn có thể lưu nháp bất cứ lúc nào và hoàn thiện sau."
-        title={isEdit ? 'Sửa bản nháp' : 'Tạo job mới'}
-      />
+      <BlurFade duration={0.3}>
+        <RecruiterPageHeader
+          breadcrumbs={[
+            { label: 'Job phụ trách chính', to: '/recruiter/jobs' },
+            ...(isEdit ? [{ label: 'Chi tiết Job', to: `/recruiter/jobs/${jobId}` }] : []),
+            { label: isEdit ? 'Sửa bản nháp' : 'Tạo job mới' },
+          ]}
+          description="Bạn có thể lưu nháp bất cứ lúc nào — thanh tiến độ bên phải tự kiểm tra các điều kiện bắt buộc trước khi gửi Quản lý công ty duyệt."
+          leading={
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-200/80 bg-indigo-50 text-indigo-700 shadow-2xs">
+              <FilePenLine aria-hidden="true" className="size-6" />
+            </span>
+          }
+          title={isEdit ? 'Sửa bản nháp' : 'Tạo job mới'}
+        />
+      </BlurFade>
 
       {isEdit ? (
         <EditExistingJob jobId={jobId} />

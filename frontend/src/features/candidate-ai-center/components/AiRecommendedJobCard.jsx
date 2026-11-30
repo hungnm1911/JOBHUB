@@ -26,7 +26,7 @@ function AiRecommendedJobCard({ job, matchScore, reason }) {
       : null
 
   return (
-    <article className="rounded-2xl border bg-card p-5 shadow-xs transition-shadow hover:shadow-sm">
+    <article className="rounded-2xl border border-border border-l-4 border-l-primary bg-card p-5 shadow-xs transition-all hover:border-primary/45 hover:shadow-md">
       <div className="flex items-start gap-3">
         <CompanyLogo className="size-11" company={job.company} />
         <div className="min-w-0 flex-1">

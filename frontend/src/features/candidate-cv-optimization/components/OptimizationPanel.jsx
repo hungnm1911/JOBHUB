@@ -177,18 +177,25 @@ function OptimizationPanel({
             ) : null}
 
             {evaluationResult.cvImprovements?.length > 0 ? (
-              <section className="rounded-2xl border border-primary/15 bg-primary/5 p-4">
-                <h3 className="text-sm font-semibold">Gợi ý sẽ đưa vào tối ưu</h3>
-                <ul className="mt-3 space-y-2">
+              <section className="rounded-2xl border border-primary/25 bg-primary/[0.06] p-4">
+                <h3 className="text-sm font-bold tracking-tight">Gợi ý sẽ đưa vào tối ưu</h3>
+                <ul className="mt-3 space-y-3">
                   {evaluationResult.cvImprovements.slice(0, 4).map((item, index) => (
                     <li
-                      className="rounded-xl border bg-card px-3 py-2.5"
+                      className="rounded-xl border border-border border-l-4 border-l-primary bg-card p-3.5 shadow-xs"
                       key={`${item.section}-${index}`}
                     >
-                      <p className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-                        {cvSectionLabel(item.section)}
+                      <div className="flex items-center gap-2 border-b border-border/70 pb-2">
+                        <span className="inline-flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground tabular-nums">
+                          {index + 1}
+                        </span>
+                        <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 text-[11px] font-bold tracking-wide text-primary uppercase">
+                          {cvSectionLabel(item.section)}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-sm leading-relaxed">
+                        {item.comment || item.suggestion}
                       </p>
-                      <p className="mt-1 text-sm">{item.comment || item.suggestion}</p>
                     </li>
                   ))}
                 </ul>
@@ -196,20 +203,31 @@ function OptimizationPanel({
             ) : null}
 
             {evaluationResult.fieldReviews?.length > 0 ? (
-              <section className="rounded-2xl border bg-card p-4">
-                <h3 className="text-sm font-semibold">Điểm theo tiêu chí</h3>
-                <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                  {evaluationResult.fieldReviews.map((item) => (
-                    <li
-                      className="flex items-center justify-between gap-3 rounded-xl border bg-background px-3 py-2.5"
-                      key={item.criterion}
-                    >
-                      <span className="text-sm">{fieldReviewLabel(item.criterion)}</span>
-                      <span className="text-sm font-semibold tabular-nums">
-                        {formatMatchScore(item.score)}
-                      </span>
-                    </li>
-                  ))}
+              <section className="rounded-2xl border bg-muted/45 p-4">
+                <h3 className="text-sm font-bold tracking-tight">Điểm theo tiêu chí</h3>
+                <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
+                  {evaluationResult.fieldReviews.map((item) => {
+                    const tone = scoreTone(item.score)
+                    return (
+                      <li
+                        className={cn(
+                          'flex items-center justify-between gap-3 rounded-xl border border-l-4 bg-card px-3.5 py-2.5 shadow-xs',
+                          tone === 'high' && 'border-l-emerald-500',
+                          tone === 'mid' && 'border-l-amber-500',
+                          tone === 'low' && 'border-l-rose-500',
+                          tone === 'muted' && 'border-l-slate-400',
+                        )}
+                        key={item.criterion}
+                      >
+                        <span className="text-sm font-medium">
+                          {fieldReviewLabel(item.criterion)}
+                        </span>
+                        <span className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-bold tabular-nums">
+                          {formatMatchScore(item.score)}
+                        </span>
+                      </li>
+                    )
+                  })}
                 </ul>
               </section>
             ) : null}

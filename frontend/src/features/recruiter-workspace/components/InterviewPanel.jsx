@@ -83,6 +83,10 @@ function InterviewPanel({ application, onChanged }) {
           <div className="mt-2 flex flex-wrap gap-2">
             {slots.map((slot) => {
               const key = slotKey(slot)
+              const shortReason =
+                (declined.has(key) && 'Đã từ chối') ||
+                (slot.date < today && 'Đã qua') ||
+                null
               const reason =
                 (declined.has(key) && 'Ứng viên đã từ chối buổi này') ||
                 (slot.date < today && 'Buổi này đã qua') ||
@@ -91,9 +95,9 @@ function InterviewPanel({ application, onChanged }) {
                 <button
                   aria-pressed={selected ? slotKey(selected) === key : false}
                   className={cn(
-                    'min-h-10 rounded-md border px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:line-through disabled:opacity-60',
+                    'inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:bg-muted/60 disabled:text-muted-foreground',
                     selected && slotKey(selected) === key
-                      ? 'border-primary bg-primary/10 text-primary'
+                      ? 'border-primary bg-primary/10 font-medium text-primary'
                       : 'bg-background hover:bg-secondary',
                   )}
                   disabled={Boolean(reason)}
@@ -102,7 +106,12 @@ function InterviewPanel({ application, onChanged }) {
                   title={reason ?? undefined}
                   type="button"
                 >
-                  {slotLabel(slot)}
+                  <span className={cn(reason && 'line-through')}>{slotLabel(slot)}</span>
+                  {shortReason && (
+                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[11px] font-medium no-underline">
+                      {shortReason}
+                    </span>
+                  )}
                 </button>
               )
             })}
