@@ -1,3 +1,5 @@
+import { createCompanyManagerNotificationEvent, materializeNotificationEventBestEffort } from "./notification.service.js";
+import NOTIFICATION_TYPE from "../constants/notification-type.js";
 import mongoose from "mongoose";
 
 import AUTH_TOKEN_TYPE from "../constants/auth-token-type.js";
@@ -744,7 +746,7 @@ const completeRecruiterActivation = async ({ token, password }) => {
   const tokenHash = hashAuthToken(token);
   const nextPasswordHash = await hashPassword(password);
   const session = await mongoose.startSession();
-  let user;
+  let user, notificationEvent;
 
   try {
     await session.withTransaction(async () => {
@@ -861,11 +863,21 @@ const completeRecruiterActivation = async ({ token, password }) => {
           },
         );
       }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-recruiter-activated:${user._id}`,
+        type: NOTIFICATION_TYPE.RECRUITER_ACTIVATED,
+        companyId: membership.companyId,
+        recruiterUserId: user._id,
+        actorUserId: user._id,
+        content: `${user.fullName} đã hoàn tất kích hoạt tài khoản tuyển dụng và sẵn sàng nhận trách nhiệm.`,
+        session,
+      });
     });
   } finally {
     await session.endSession();
   }
 
+  await materializeNotificationEventBestEffort(notificationEvent);
   return {
     message: "Recruiter activation completed.",
     user: toPublicUser(user),

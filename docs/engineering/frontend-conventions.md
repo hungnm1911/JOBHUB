@@ -601,7 +601,8 @@ owners through `recruiter-workspace/public.js` and the existing profile form
 through `company-onboarding/public.js`. These are explicit facades, not new
 owners or a shared hooks layer. Company management feature components own
 Manager orchestration and account/hand-over forms; pages bind route params;
-the layout owns only navigation. Business APIs continue to determine tenant,
+the layout owns only the content frame; the existing AppHeader owns the
+website navigation. Business APIs continue to determine tenant,
 eligibility and commit outcomes. Manager mode never opens Recruiter processing,
 CV, Chat, Interview or sourcing actions. The approved website homepage at `/`
 uses the same feature, resource API modules and useResource facade. RootLayout

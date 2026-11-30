@@ -13,6 +13,7 @@ import { selectMembership } from '@/features/authentication/slice'
 import { ApplicationStatusBadge } from '@/features/candidate-dashboard/public'
 import {
   AssignmentPanel,
+  APPLICATION_SOURCE_TONE,
   formatDay,
   TERMINAL_STATUSES,
   toListQuery,
@@ -44,11 +45,11 @@ function CompanyJobApplications({ job }) {
   const [notice, setNotice] = useState('')
   return (
     <div className="space-y-4">
-      <p className="rounded-lg border bg-card p-4 text-sm">
+      <p className="rounded-lg border-l-2 border-sky-500 bg-sky-50 p-4 text-sm leading-6 text-sky-900">
         Phân công người phụ trách cho từng hồ sơ. Recruiter được giao sẽ tiếp
         tục xử lý từ trạng thái tuyển dụng hiện tại.
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-4 rounded-xl border bg-card p-5 sm:grid-cols-2">
         <label className="space-y-1 text-sm">
           <span>Tìm tên ứng viên</span>
           <Input
@@ -84,27 +85,35 @@ function CompanyJobApplications({ job }) {
         ) : resource.data.applications.length === 0 ? (
           <StateMessage title="Chưa có hồ sơ phù hợp" />
         ) : (
-          <div className="space-y-3 py-4">
-            <ul className="space-y-3">
+          <div className="py-0">
+            <ul className="divide-y">
               {resource.data.applications.map((application) => (
-                <li
-                  className="space-y-4 rounded-xl border border-l-4 border-l-primary/70 bg-background/70 p-4 shadow-2xs"
-                  key={application.id}
-                >
+                <li className="space-y-4 py-5" key={application.id}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 space-y-2">
                       <h2 className="font-semibold break-words">
                         {application.candidate?.fullName ?? 'Ứng viên'}
                       </h2>
                       <ApplicationStatusBadge status={application.status} />
-                      <p className="text-sm text-muted-foreground">
+                      <p
+                        className={`w-fit rounded-md border px-2 py-1 text-xs font-medium ${
+                          APPLICATION_SOURCE_TONE[application.source] ||
+                          'border-slate-200 bg-slate-50 text-slate-700'
+                        }`}
+                      >
                         {application.source ===
                         APPLICATION_SOURCE.RECRUITER_INVITATION
                           ? 'Từ lời mời tuyển dụng'
                           : 'Ứng tuyển trực tiếp'}{' '}
                         · {formatDay(application.appliedAt)}
                       </p>
-                      <p className="text-sm">
+                      <p
+                        className={`w-fit rounded-md px-2 py-1 text-sm ${
+                          application.assignedRecruiterCompanyMemberId
+                            ? 'bg-sky-50 text-sky-900'
+                            : 'bg-amber-50 font-medium text-amber-900'
+                        }`}
+                      >
                         Phụ trách:{' '}
                         {application.assignedRecruiterCompanyMemberId
                           ? application.assignedRecruiter?.fullName ??

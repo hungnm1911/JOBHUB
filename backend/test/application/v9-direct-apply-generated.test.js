@@ -315,8 +315,10 @@ describe("V9 Slice 02 — Direct Apply with Generated ACTIVE CV (F01–F03)", ()
       expect(contentByRecipientId.get(recruiter.user._id.toString())).toBe(
         "A new application for Backend Engineer is awaiting assignment.",
       );
-      expect(event.recipients).toHaveLength(2);
-      expect(await Notification.countDocuments({ eventId: event._id })).toBe(2);
+      expect(event.recipients).toHaveLength(3);
+      expect(contentByRecipientId.get(manager.user.id)).toMatch(/hồ sơ ứng tuyển mới/);
+      expect(String(event.jobId)).toBe(job.id);
+      expect(await Notification.countDocuments({ eventId: event._id })).toBe(3);
 
       const jobAfter = await Job.findById(job._id).lean();
       const cvAfter = await CandidateCV.findById(candidateCv._id).lean();
@@ -411,7 +413,7 @@ describe("V9 Slice 02 — Direct Apply with Generated ACTIVE CV (F01–F03)", ()
       await recoverPendingNotificationEvents();
       await recoverPendingNotificationEvents();
 
-      expect(await Notification.countDocuments({ eventId: event._id })).toBe(2);
+      expect(await Notification.countDocuments({ eventId: event._id })).toBe(3);
       expect((await NotificationEvent.findById(event._id)).materializedAt).toBeInstanceOf(
         Date,
       );
@@ -463,12 +465,13 @@ describe("V9 Slice 02 — Direct Apply with Generated ACTIVE CV (F01–F03)", ()
       const event = await NotificationEvent.findOne({
         applicationId: application.id,
       });
-      expect(event.recipients).toHaveLength(1);
+      expect(event.recipients).toHaveLength(2);
+      expect(event.recipients.filter(r=>String(r.recipientUserId)===user.id)).toHaveLength(1);
       expect(event.recipients[0]).toMatchObject({
         recipientUserId: user._id,
         content: "Your application for Backend Engineer was submitted successfully.",
       });
-      expect(await Notification.countDocuments({ eventId: event._id })).toBe(1);
+      expect(await Notification.countDocuments({ eventId: event._id })).toBe(2);
     });
 
     it("rejects Direct Apply when candidate supplies foreign CandidateCV (ownership guard)", async () => {

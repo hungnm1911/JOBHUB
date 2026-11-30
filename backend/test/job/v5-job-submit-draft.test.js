@@ -1,3 +1,5 @@
+import NotificationEvent from "../../src/models/notification-event.model.js";
+import Notification from "../../src/models/notification.model.js";
 import mongoose from "mongoose";
 import {
   afterAll,
@@ -156,6 +158,9 @@ describe("V5 Slice 04 — Submit Job for approval (F04)", () => {
       .send({});
 
     expect(response.status).toBe(200);
+    const notice = await Notification.findOne({recipientUserId:manager.user._id,type:"JOB_SUBMITTED_FOR_APPROVAL"});
+    expect(notice).not.toBeNull();expect(String(notice.jobId)).toBe(job.id);
+
     expect(response.body.message).toMatch(/submitted for approval/i);
     expect(response.body.job).toMatchObject({
       id: job.id,
@@ -642,4 +647,18 @@ describe("V5 Slice 04 — Submit Job for approval (F04)", () => {
     expect(persisted.jobDescription).toBe(content.jobDescription);
     expect(persisted.updatedAt.getTime()).toBe(validatedUpdatedAt.getTime());
   });
+  it("rolls back submission when the Manager obligation fails and successful replay never duplicates", async () => {
+    const agent = createTestAgent();
+    const manager = await createActiveCompanyManagerContext();
+    const recruiter = await createActiveRecruiterContext({company:manager.company});
+    const catalog = await seedCatalog();
+    const {job} = await createCompleteDraftViaApi(agent, recruiter, buildCompleteContent(catalog));
+    const write = vi.spyOn(NotificationEvent, "create").mockRejectedValueOnce(new Error("outbox unavailable"));
+    await expect(submitDraftJob({recruiterUser:recruiter.user,jobId:job.id})).rejects.toThrow("outbox unavailable");
+    expect((await Job.findById(job.id)).status).toBe("DRAFT");write.mockRestore();
+    await submitDraftJob({recruiterUser:recruiter.user,jobId:job.id});
+    await expect(submitDraftJob({recruiterUser:recruiter.user,jobId:job.id})).rejects.toMatchObject({statusCode:409});
+    expect(await Notification.countDocuments({recipientUserId:manager.user._id,type:"JOB_SUBMITTED_FOR_APPROVAL"})).toBe(1);
+  });
+
 });

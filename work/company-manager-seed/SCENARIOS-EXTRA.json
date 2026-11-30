@@ -1,0 +1,91 @@
+{
+  "namespace": "anphuc-cm-enrichment-20261130",
+  "recruiters": [
+    {
+      "fullName": "Nguyễn Hồng Phương",
+      "email": "phuong.hong.nguyen@anphuc.example",
+      "employeeCode": "AP2041",
+      "jobTitle": "Chuyên viên tuyển dụng khối sản phẩm",
+      "userId": "1cf77b1b164703a23e8d2f16",
+      "companyMemberId": "b83d4821cfaf75a3b585b670"
+    },
+    {
+      "fullName": "Trần Gia Bảo",
+      "email": "bao.gia.tran@anphuc.example",
+      "employeeCode": "AP2042",
+      "jobTitle": "Chuyên viên tuyển dụng công nghệ",
+      "userId": "83ed6d8b7be2fad3c8151d5f",
+      "companyMemberId": "dd95be5ce7815638089f5916"
+    },
+    {
+      "fullName": "Lê Minh Nguyệt",
+      "email": "nguyet.minh.le@anphuc.example",
+      "employeeCode": "AP2043",
+      "jobTitle": "Đối tác nhân sự khối vận hành",
+      "userId": "8d98a271c40b19169a303371",
+      "companyMemberId": "6db5e713ae3ac4eec2783571"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "bfea429c5394e73671ebea33",
+      "title": "Frontend Engineer (React) – Cổng quản lý ngân sách doanh nghiệp",
+      "initialStatus": "PENDING_APPROVAL"
+    },
+    {
+      "id": "5bd8d400479229190ee39b1e",
+      "title": "Backend Developer (Node.js) – Cổng quản lý ngân sách doanh nghiệp",
+      "initialStatus": "PENDING_APPROVAL"
+    },
+    {
+      "id": "6ebb976fe474495fe41f5f57",
+      "title": "Data Engineer (Python, SQL) – Cổng quản lý ngân sách doanh nghiệp",
+      "initialStatus": "PENDING_APPROVAL"
+    },
+    {
+      "id": "587785424c2e6d56940e445f",
+      "title": "Frontend Engineer (React) – Chương trình khách hàng thân thiết",
+      "initialStatus": "PUBLISHED"
+    },
+    {
+      "id": "1f829c2075e1d9862ff93a72",
+      "title": "Backend Developer (Node.js) – Chương trình khách hàng thân thiết",
+      "initialStatus": "PUBLISHED"
+    },
+    {
+      "id": "b0848ff8bfff9ffc4594464f",
+      "title": "Data Engineer (Python, SQL) – Chương trình khách hàng thân thiết",
+      "initialStatus": "PUBLISHED"
+    },
+    {
+      "id": "eb33afa269ca853b14f6b5cc",
+      "title": "Frontend Engineer (React) – Nền tảng kết nối nhà cung cấp",
+      "initialStatus": "CLOSED"
+    },
+    {
+      "id": "b09aced19fe55127625be1dc",
+      "title": "Backend Developer (Node.js) – Nền tảng kết nối nhà cung cấp",
+      "initialStatus": "CLOSED"
+    },
+    {
+      "id": "048feee7906c55975d1b897b",
+      "title": "Data Engineer (Python, SQL) – Nền tảng kết nối nhà cung cấp",
+      "initialStatus": "CLOSED"
+    },
+    {
+      "id": "4af141a7938d1cab5b888a79",
+      "title": "Frontend Engineer (React) – Hệ thống điều phối kho vận",
+      "initialStatus": "EXPIRED"
+    },
+    {
+      "id": "90ce9db73b2a4e10b5168c51",
+      "title": "Backend Developer (Node.js) – Hệ thống điều phối kho vận",
+      "initialStatus": "EXPIRED"
+    },
+    {
+      "id": "e5cca605983376e96829e1a2",
+      "title": "Data Engineer (Python, SQL) – Hệ thống điều phối kho vận",
+      "initialStatus": "EXPIRED"
+    }
+  ]
+}

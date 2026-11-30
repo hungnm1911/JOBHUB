@@ -7,6 +7,7 @@ import {
   selectAuthenticatedUser,
   selectAuthenticationStatus,
 } from '@/features/authentication/slice'
+import { toPostLoginDestination } from '@/features/authentication/utils'
 import useSessionViewer from '@/features/authentication/hooks/useSessionViewer'
 import { useAppSelector } from '@/store/hooks'
 import { API_ERROR_MESSAGE, USER_ROLE, USER_STATUS } from '@/utils/constant'
@@ -34,6 +35,11 @@ function JobDiscoveryRoute({ allowCompanyStaffHome = false }) {
 
   if (user?.status === USER_STATUS.PENDING_ACTIVATION) {
     return <Navigate replace to="/onboarding/company" />
+  }
+
+  // Restored Admin sessions enter through root without the GuestRoute login redirect.
+  if (location.pathname === '/' && user?.role === USER_ROLE.PLATFORM_ADMIN && user.status === USER_STATUS.ACTIVE) {
+    return <Navigate replace to={toPostLoginDestination(user)} />
   }
 
   if (user?.role === USER_ROLE.CANDIDATE) {

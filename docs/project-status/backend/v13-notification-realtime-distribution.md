@@ -2,6 +2,22 @@
 
 ## Current project state
 
+2026-11-30: The approved Company Manager operational extension (F12) is
+implemented and verified. Existing Job submit, Recruiter activation,
+Application creation/manual and automatic Unassign, Job team changes and
+membership lock/termination handover owners persist same-Company CM recipient
+snapshots in their source transactions. Four management receipt types permit
+the initiating CM as recipient; existing Application actor filtering remains.
+Eligible recipients require active membership/User, verified email and completed
+password setup. Rejected/no-op transitions create no receipt; outbox failure
+rolls back its source write, and post-commit inbox failure remains recoverable.
+DRAFT forced-team receipts contain only Job identity and link Recruiter detail.
+Nullable immutable `jobId`/`recruiterUserId` extend the existing models and inbox
+payload; no endpoint, index, dependency or scheduler was added. Historical
+An Phúc QA backfill and live Atlas evidence are recorded in
+[Platform and Operations](platform-and-operations.md); FE consumption is in
+[Company Manager workspace](../frontend/company-manager-workspace.md).
+
 V18 extends the canonical inbox/recovery with Admin source notifications and
 announcements; implementation/verification is recorded in [V18](v18-admin-communication-statistics.md).
 
@@ -212,6 +228,16 @@ Focused coverage in
 `test/notification/v13-slice12-offline-reconnect-resync.test.js` (6 tests).
 
 ## Verification status
+
+- CM operational follow-up, 2026-11-30: `cd backend && npm run verify:agent`
+  passed **228 files / 2,288 tests**, ARCH-001–ARCH-019, ESLint 0 errors /
+  2 existing warnings, exit 0. New source tests cover tenant isolation,
+  initiating-CM receipts, no-op/replay exclusion, source rollback, pending
+  materialization recovery/deduplication and activation/handover boundaries.
+  Existing submit, direct/invited Application and automatic-Unassign tests now
+  assert CM references/recipients while retaining earlier recipients and Chat
+  consequences. Initial full run exposed three outdated recipient assertions;
+  the corrected three suites passed 35 tests before the successful final gate.
 
 - 2026-11-26: Recruiter API completion focused HTTP regression passed (including tenant/actor eligibility, choices, detail, filters and compatibility). The common gate now passes after the logging fix and list-read follow-up. Cross-version counts and baseline evidence are recorded in [Platform and operations](platform-and-operations.md#verification-status).
 

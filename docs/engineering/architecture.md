@@ -726,7 +726,7 @@ Current deviations from these constraints are catalogued in [`frontend-source-of
 ## Company Manager frontend integration
 
 The 2026-11-27 approved workspace is composed by the existing Company Manager
-route group under RootLayout, with CompanyManagerLayout navigation and thin
+route group under RootLayout, with a CompanyManagerLayout content frame and thin
 Company pages delegating to `features/company-management`. Explicit public
 facades reuse existing recruiter-workspace Job/team/assignment owners and the
 company-onboarding profile form. Existing auth, router, client, socket, storage

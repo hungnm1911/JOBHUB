@@ -50,8 +50,30 @@ const notificationSchema = new Schema(
         message: "content must be a non-empty string",
       },
     },
-    announcementId: { type: Schema.Types.ObjectId, ref: "Announcement", default: null, immutable: true },
-    companyId: { type: Schema.Types.ObjectId, ref: "Company", default: null, immutable: true },
+    announcementId: {
+      type: Schema.Types.ObjectId,
+      ref: "Announcement",
+      default: null,
+      immutable: true,
+    },
+    jobId: {
+      type: Schema.Types.ObjectId,
+      ref: "Job",
+      default: null,
+      immutable: true,
+    },
+    recruiterUserId: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      immutable: true,
+    },
+    companyId: {
+      type: Schema.Types.ObjectId,
+      ref: "Company",
+      default: null,
+      immutable: true,
+    },
     applicationId: {
       type: Schema.Types.ObjectId,
       ref: "Application",
@@ -102,7 +124,9 @@ notificationSchema.index({ eventId: 1, recipientUserId: 1 }, { unique: true });
 
 const Notification = model("Notification", notificationSchema);
 
-const ensureNotificationCollection = async (connection = mongoose.connection) => {
+const ensureNotificationCollection = async (
+  connection = mongoose.connection,
+) => {
   if (connection.readyState !== 1) {
     throw new Error(
       "MongoDB connection must be ready before ensuring Notification collection",

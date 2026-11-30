@@ -1,3 +1,9 @@
+import CompanyMember from "../models/company-member.model.js";
+import User from "../models/user.model.js";
+import COMPANY_MEMBER_ROLE from "../constants/company-member-role.js";
+import COMPANY_MEMBER_STATUS from "../constants/company-member-status.js";
+import USER_ROLE from "../constants/user-role.js";
+import USER_STATUS from "../constants/user-status.js";
 import { RETIRED_NOTIFICATION_TYPES } from "../constants/notification-type.js";
 import { escapeRegex } from "../utils/escape-regex.js";
 import mongoose from "mongoose";
@@ -134,6 +140,8 @@ const createNotificationEvent = async ({
   actorUserId = null,
   announcementId = null,
   companyId = null,
+  jobId = null,
+  recruiterUserId = null,
   applicationId = null,
   jobInvitationId = null,
   messageId = null,
@@ -147,6 +155,8 @@ const createNotificationEvent = async ({
     actorUserId,
     announcementId,
     companyId,
+    jobId,
+    recruiterUserId,
     applicationId,
     jobInvitationId,
     messageId,
@@ -204,6 +214,8 @@ const materializeNotificationEvent = async ({
             content: recipient.content,
             announcementId: event.announcementId,
             companyId: event.companyId,
+            jobId: event.jobId,
+            recruiterUserId: event.recruiterUserId,
             applicationId: event.applicationId,
             jobInvitationId: event.jobInvitationId,
             messageId: event.messageId,
@@ -296,7 +308,82 @@ const recoverPendingNotificationEvents = async ({
   };
 };
 
+// Source services pass a trusted Company identity inside their own transaction.
+const getCompanyManagerNotificationRecipient = async ({
+  companyId,
+  actorUserId = null,
+  content,
+  session = null,
+  includeActor = false,
+}) => {
+  if (!companyId) return null;
+  const member = await CompanyMember.findOne({
+    companyId,
+    role: COMPANY_MEMBER_ROLE.COMPANY_MANAGER,
+    status: COMPANY_MEMBER_STATUS.ACTIVE,
+  }).session(session);
+  if (
+    !member ||
+    (!includeActor &&
+      actorUserId &&
+      String(member.userId) === String(actorUserId))
+  )
+    return null;
+  const user = await User.findOne({
+    _id: member.userId,
+    role: USER_ROLE.COMPANY_STAFF,
+    status: USER_STATUS.ACTIVE,
+    mustChangePassword: false,
+    emailVerifiedAt: { $ne: null },
+  }).session(session);
+  return user ? { recipientUserId: user._id, content } : null;
+};
+const createCompanyManagerNotificationEvent = async ({
+  eventKey,
+  type,
+  companyId,
+  jobId = null,
+  recruiterUserId = null,
+  actorUserId = null,
+  content,
+  session,
+}) => {
+  const recipient = await getCompanyManagerNotificationRecipient({
+    companyId,
+    actorUserId,
+    content,
+    session,
+    includeActor: true,
+  });
+  if (!recipient) return null;
+  const { event } = await createNotificationEvent({
+    eventKey,
+    type,
+    companyId,
+    jobId,
+    recruiterUserId,
+    actorUserId,
+    recipients: [recipient],
+    session,
+  });
+  return event;
+};
+const materializeNotificationEventBestEffort = async (event) => {
+  if (!event) return;
+  try {
+    await materializeNotificationEvent({ eventId: event._id });
+  } catch (error) {
+    logger.warn("Notification remains pending for recovery", {
+      eventId: event._id,
+      error,
+    });
+  }
+};
+
 export {
+  getCompanyManagerNotificationRecipient,
+  createCompanyManagerNotificationEvent,
+  materializeNotificationEventBestEffort,
   listNotificationPageForRecipient,
   DEFAULT_RECOVERY_BATCH_SIZE,
   countUnreadNotificationsForRecipient,

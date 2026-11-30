@@ -41,7 +41,7 @@ function authentication(status, role = null, overrides = {}) {
 }
 
 async function mountRoute(auth, path = '/', initialEntries = [path]) {
-  const store = configureStore({ reducer: { authentication: () => auth } })
+  const store = configureStore({ reducer: { authentication: (state = auth, action) => action.type === 'test/restore' ? action.payload : state } })
   const router = createMemoryRouter(
     [
       {
@@ -53,6 +53,7 @@ async function mountRoute(auth, path = '/', initialEntries = [path]) {
         })),
       },
       { path: '/onboarding/company', element: createElement('span', null, 'Company onboarding') },
+      { path: '/admin', element: createElement('span', null, 'Admin dashboard') },
       { path: '/origin', element: createElement('span', null, 'Previous page') },
     ],
     { initialEntries },
@@ -66,6 +67,7 @@ async function mountRoute(auth, path = '/', initialEntries = [path]) {
   return {
     container,
     router,
+    store,
     async unmount() {
       await act(async () => root.unmount())
       container.remove()
@@ -115,6 +117,11 @@ for (const [actor, role, membership] of [
           try {
             if (role === 'COMPANY_STAFF' && companyMembership && path === '/') {
               assert.match(mounted.container.textContent, /Discovery page:/)
+              continue
+            }
+            if (role === 'PLATFORM_ADMIN' && path === '/') {
+              assert.equal(mounted.router.state.location.pathname, '/admin')
+              assert.match(mounted.container.textContent, /Admin dashboard/)
               continue
             }
             assert.match(mounted.container.textContent, /Không thể truy cập Job Discovery/)
@@ -209,3 +216,26 @@ for (const context of ['unresolved', 'loading', 'unavailable']) {
     }
   })
 }
+
+test('restored Admin session at root waits for authentication then replaces root with Admin home', async () => {
+  const mounted = await mountRoute(authentication('restoring'), '/', [
+    '/origin',
+    '/',
+  ])
+  try {
+    assert.match(mounted.container.textContent, /Đang xác định phiên truy cập/)
+    assert.equal(mounted.router.state.location.pathname, '/')
+    await act(async () =>
+      mounted.store.dispatch({
+        type: 'test/restore',
+        payload: authentication('authenticated', 'PLATFORM_ADMIN'),
+      }),
+    )
+    assert.equal(mounted.router.state.location.pathname, '/admin')
+    assert.match(mounted.container.textContent, /Admin dashboard/)
+    await act(async () => mounted.router.navigate(-1))
+    assert.equal(mounted.router.state.location.pathname, '/origin')
+  } finally {
+    await mounted.unmount()
+  }
+})

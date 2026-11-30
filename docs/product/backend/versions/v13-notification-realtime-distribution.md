@@ -1930,3 +1930,43 @@ Nếu implementation hoặc data design mâu thuẫn với tài liệu này, **P
 F01: recipient inbox gains optional content search, type/read-state filters, sort and pagination; no-query legacy reads and full recipient unread count remain unchanged. No new read-state mutation or notification type.
 
 HTTP fields, query controls and compatibility: [Recruiter API contract](../../../engineering/recruiter-api-contract.md). This approval implements the five read API items requested by the Product Owner; it does not approve unrelated recruitment capabilities.
+
+## F12 — Company Manager operational notifications (approved 2026-11-30)
+
+User approval: implement Job submission, Recruiter activation, new/unassigned
+Applications and recruitment-team/handover notifications, plus ten realistic
+fixtures for the existing An Phúc Manager. This extends the former CM recipient
+boundary; no processing, Chat/CV/Interview authority is added.
+
+- Recipient is the current ACTIVE COMPANY_MANAGER membership of the source
+  Company, with ACTIVE User, verified email and completed password setup.
+  Snapshot recipient/content with the source write, never take a recipient or
+  destination from a client. A missing/ineligible Manager yields no obligation.
+- JOB_SUBMITTED_FOR_APPROVAL: DRAFT→PENDING_APPROVAL, once per Job; link Job.
+- RECRUITER_ACTIVATED: successful initial activation, once per Recruiter;
+  password resets/resends/failures are excluded; link Recruiter User detail.
+- DIRECT_APPLICATION_CREATED and INVITED_APPLICATION_CREATED also notify CM;
+  initial unassigned state is described accurately. Existing recipients remain.
+- APPLICATION_UNASSIGNED also notifies CM after a committed manual/automatic
+  A→NONE transition of a nonterminal Application, including ended Jobs. No
+  extra scheduled reminder for an unchanged unassigned state. Existing actor
+  filtering and recipients remain for these existing Application event types.
+- JOB_TEAM_CHANGED: successful add/remove Supporting, replace/reassign Primary
+  or forced transfer/removal; no-op/rejected/rolled-back mutations do not notify.
+- RECRUITER_HANDOVER_COMPLETED: committed Company membership lock/termination
+  after responsibility handover; partial progress is not a completed handover.
+- The four new management types are operational receipts: CM may receive them
+  when also the initiating actor. This is an explicit exception to V13's existing
+  actor exclusion; older event types preserve actor exclusion.
+- Use canonical NotificationEvent and Notification, unique logical keys,
+  source transactions, bounded recovery and post-commit realtime. No broadcast,
+  SMTP or new endpoint. Link opening marks only that own Notification read and
+  checks the target's current Backend authority. Deleted/unavailable resources
+  retain history and use existing target error states. DRAFT handover content
+  never discloses a draft title/body; the receipt links Recruiter detail.
+
+The requested ten-record development QA backfill is a CM-only historical
+projection using existing An Phúc source records and canonical outbox
+materialization. It does not replay source transitions, rewrite earlier
+recipient snapshots, broadcast platform announcements or notify other actors.
+Stable backfill keys make reruns additive and preserve read state.

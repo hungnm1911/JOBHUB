@@ -1,3 +1,5 @@
+import { createCompanyManagerNotificationEvent, materializeNotificationEventBestEffort } from "./notification.service.js";
+import NOTIFICATION_TYPE from "../constants/notification-type.js";
 import mongoose from "mongoose";
 
 import AUTH_TOKEN_TYPE from "../constants/auth-token-type.js";
@@ -508,6 +510,7 @@ const assertZeroActiveRecruiterResponsibility = async ({
 // independently; final lifecycle commit still requires zero active
 // responsibility on both dimensions from current persisted state.
 const executeUnifiedResponsibilityHandoffBeforeLifecycleCompletion = async ({
+  actorUserId = null,
   companyId,
   outgoingCompanyMemberId,
   transferMap,
@@ -546,6 +549,7 @@ const executeUnifiedResponsibilityHandoffBeforeLifecycleCompletion = async ({
     const replacementId = transferMap.get(jobIdStr);
 
     await executeForcedPrimaryTransfer({
+      actorUserId,
       jobId: job._id,
       companyId,
       oldPrimaryCompanyMemberId: outgoingCompanyMemberId,
@@ -563,6 +567,7 @@ const executeUnifiedResponsibilityHandoffBeforeLifecycleCompletion = async ({
   // 3) Supporting removals after Application detach (V6 team semantics).
   for (const job of supportingJobs) {
     await executeForcedSupportingRemoval({
+      actorUserId,
       jobId: job._id,
       companyId,
       supportingCompanyMemberId: outgoingCompanyMemberId,
@@ -606,11 +611,14 @@ const lockRecruiter = async ({
   const transferMap = buildLifecycleTransferMap(transfers);
 
   await executeUnifiedResponsibilityHandoffBeforeLifecycleCompletion({
+    actorUserId: managerUser._id,
     companyId: context.companyId,
     outgoingCompanyMemberId: membership._id,
     transferMap,
   });
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let lockedMembership;
 
@@ -664,10 +672,20 @@ const lockRecruiter = async ({
       }
 
       await AuthSession.deleteMany({ userId: user._id }).session(session);
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-handover:${mutationId}`,
+        type: NOTIFICATION_TYPE.RECRUITER_HANDOVER_COMPLETED,
+        companyId: context.companyId,
+        recruiterUserId: user._id,
+        actorUserId: managerUser._id,
+        content: `Đã hoàn tất bàn giao trách nhiệm và khóa Recruiter ${user.fullName}. Các hồ sơ chưa kết thúc đã về Chưa phân công để tiếp tục bố trí người xử lý.`,
+        session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   try {
     const { materializePendingJobInvitationsBestEffort } = await import(
@@ -811,11 +829,14 @@ const terminateRecruiter = async ({
 
   // Same unified Job-team + Application automatic-Unassign foundation as LOCK.
   await executeUnifiedResponsibilityHandoffBeforeLifecycleCompletion({
+    actorUserId: managerUser._id,
     companyId: context.companyId,
     outgoingCompanyMemberId: membership._id,
     transferMap,
   });
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let terminatedMembership;
   const membershipStatusAtStart = membership.status;
@@ -897,10 +918,20 @@ const terminateRecruiter = async ({
       }
 
       await AuthSession.deleteMany({ userId: user._id }).session(session);
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-handover:${mutationId}`,
+        type: NOTIFICATION_TYPE.RECRUITER_HANDOVER_COMPLETED,
+        companyId: context.companyId,
+        recruiterUserId: user._id,
+        actorUserId: managerUser._id,
+        content: `Đã hoàn tất bàn giao trách nhiệm và chấm dứt tư cách Recruiter ${user.fullName}. Các hồ sơ chưa kết thúc đã về Chưa phân công để tiếp tục bố trí người xử lý.`,
+        session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   try {
     const { materializePendingJobInvitationsBestEffort } = await import(
