@@ -10,11 +10,17 @@ const FIELD_REVIEW_LABEL = Object.freeze({
 
 const CV_SECTION_LABEL = Object.freeze({
   professionalSummary: 'Tóm tắt nghề nghiệp',
+  summary: 'Tóm tắt nghề nghiệp',
   workExperiences: 'Kinh nghiệm làm việc',
+  workExperience: 'Kinh nghiệm làm việc',
   projects: 'Dự án',
+  project: 'Dự án',
   education: 'Học vấn',
+  educations: 'Học vấn',
   certifications: 'Chứng chỉ',
+  certification: 'Chứng chỉ',
   skills: 'Kỹ năng',
+  skill: 'Kỹ năng',
 })
 
 function formatMatchScore(score) {

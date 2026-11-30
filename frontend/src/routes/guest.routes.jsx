@@ -9,19 +9,19 @@ const guestRoutes = {
   element: <GuestRoute />,
   children: [
     {
-      path: 'login',
+      path: '/login',
       element: <LoginPage />,
     },
     {
-      path: 'register',
+      path: '/register',
       element: <RegisterAccountTypePage />,
     },
     {
-      path: 'register/candidate',
+      path: '/register/candidate',
       element: <RegisterCandidatePage />,
     },
     {
-      path: 'register/company',
+      path: '/register/company',
       element: <RegisterCompanyManagerPage />,
     },
   ],

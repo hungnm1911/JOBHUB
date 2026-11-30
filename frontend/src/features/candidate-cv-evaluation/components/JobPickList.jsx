@@ -87,7 +87,7 @@ function JobPickList({
         ) : null}
 
         {!loading && !error && jobs.length > 0 ? (
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {jobs.map((job) => {
               const selected = selectedJobId === job.id
               const meta = [
@@ -102,10 +102,10 @@ function JobPickList({
                   <button
                     aria-current={selected ? 'true' : undefined}
                     className={cn(
-                      'flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors',
+                      'flex w-full items-start gap-2.5 rounded-xl border px-2.5 py-2.5 text-left transition-colors',
                       selected
-                        ? 'bg-primary/8 ring-1 ring-primary/25'
-                        : 'hover:bg-secondary/70',
+                        ? 'border-primary/40 bg-primary/10 ring-1 ring-primary/25'
+                        : 'border-border/80 bg-background/65 hover:border-primary/35 hover:bg-card',
                     )}
                     onClick={() => onSelect(job)}
                     type="button"

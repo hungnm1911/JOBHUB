@@ -3,8 +3,8 @@ import { useParams } from 'react-router-dom'
 
 import { getJobApplicationApi } from '@/apis/recruiter-application.api'
 import { ErrorState, ListSkeleton } from '@/components/common/ListStates'
+import { BlurFade } from '@/components/ui/blur-fade'
 import { selectMembership } from '@/features/authentication/slice'
-import ApplicationStatusBadge from '@/features/candidate-dashboard/components/ApplicationStatusBadge'
 import {
   AvailabilityList,
   ScheduleHistory,
@@ -19,6 +19,7 @@ import RecruiterPageHeader from '@/features/recruiter-workspace/components/Recru
 import useResource from '@/features/recruiter-workspace/hooks/useResource'
 import { formatMoment } from '@/features/recruiter-workspace/utils'
 import { useAppSelector } from '@/store/hooks'
+import ApplicationStatusLabel from '@/features/recruiter-workspace/components/ApplicationStatusLabel'
 
 const loadApplication = ({ jobId, applicationId }) => getJobApplicationApi(jobId, applicationId)
 
@@ -48,26 +49,29 @@ function RecruiterJobApplicationPage() {
 
   return (
     <div className="space-y-5">
-      <RecruiterPageHeader
-        badges={
-          <>
-            <ApplicationStatusBadge status={application.status} />
-            <SourceChip source={application.source} />
-          </>
-        }
-        breadcrumbs={[
-          { label: 'Job tôi phụ trách chính', to: '/recruiter/jobs' },
-          { label: job.title, to: `/recruiter/jobs/${job.id}?tab=applications` },
-          { label: application.candidate?.fullName ?? 'Ứng viên' },
-        ]}
-        description={`Nộp ngày ${formatMoment(application.appliedAt)} · ${job.title}`}
-        leading={<Avatar className="size-12" person={application.candidate} />}
-        title={application.candidate?.fullName ?? 'Ứng viên'}
-      />
+      <BlurFade duration={0.3}>
+        <RecruiterPageHeader
+          badges={
+            <>
+              <ApplicationStatusLabel status={application.status} />
+              <SourceChip source={application.source} />
+            </>
+          }
+          breadcrumbs={[
+            { label: 'Job phụ trách chính', to: '/recruiter/jobs' },
+            { label: job.title, to: `/recruiter/jobs/${job.id}?tab=applications` },
+            { label: application.candidate?.fullName ?? 'Ứng viên' },
+          ]}
+          description={`Nộp ngày ${formatMoment(application.appliedAt)} · ${job.title}`}
+          leading={<Avatar className="size-12" person={application.candidate} />}
+          title={application.candidate?.fullName ?? 'Ứng viên'}
+          variant="banner"
+        />
+      </BlurFade>
       {application.assignedRecruiterCompanyMemberId !== membership?.id && (
-        <p className="flex items-start gap-2 rounded-lg border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-sky-900">
-          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          Chỉ người được phân công mới cập nhật trạng thái và nhắn tin với ứng viên.
+        <p className="flex items-start gap-2.5 rounded-xl border border-primary/25 bg-primary/5 px-4 py-3 text-sm text-foreground">
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>Chỉ người được phân công mới cập nhật trạng thái và nhắn tin với ứng viên.</span>
         </p>
       )}
       <WithdrawnNotice application={application} />

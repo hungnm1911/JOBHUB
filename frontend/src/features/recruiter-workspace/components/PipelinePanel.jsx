@@ -1,15 +1,60 @@
-import { ArrowDown, ArrowRight } from 'lucide-react'
+import { ArrowDown, ArrowRight, Check } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { updatePipelineStatusApi } from '@/apis/recruiter-application.api'
 import { Button } from '@/components/ui/button'
 import { APPLICATION_STATUS_LABEL } from '@/features/candidate-dashboard/utils'
+import { cn } from '@/lib/utils'
 import { APPLICATION_STATUS } from '@/utils/constant'
 
+import { APPLICATION_STAGE_THEME } from '../status-styles'
 import { NEXT_STATUS, TERMINAL_STATUSES, toRecruiterErrorMessage } from '../utils'
 import ConfirmDialog from './ConfirmDialog'
 import Panel from './Panel'
+
+const HAPPY_PATH_STEPS = Object.freeze([
+  APPLICATION_STATUS.APPLIED,
+  APPLICATION_STATUS.SCREENING,
+  APPLICATION_STATUS.CONTACTED,
+  APPLICATION_STATUS.INTERVIEW_SCHEDULED,
+  APPLICATION_STATUS.INTERVIEW_COMPLETED,
+  APPLICATION_STATUS.HIRED,
+])
+
+function PipelineStepper({ status }) {
+  const activeIndex = HAPPY_PATH_STEPS.indexOf(status)
+  if (activeIndex < 0) return null
+
+  return (
+    <ol aria-label="Các bước tuyển dụng" className="mb-4 flex flex-wrap items-center gap-1.5">
+      {HAPPY_PATH_STEPS.map((step, index) => {
+        const completed = index < activeIndex || status === APPLICATION_STATUS.HIRED
+        const current = index === activeIndex && status !== APPLICATION_STATUS.HIRED
+        const theme = APPLICATION_STAGE_THEME[step]
+        return (
+          <li
+            aria-current={current ? 'step' : undefined}
+            className={cn(
+              'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
+              completed && 'border-emerald-300 bg-emerald-50 text-emerald-800',
+              current && cn('font-bold ring-2 ring-primary/15', theme?.badge ?? 'border-primary/40 bg-primary/10 text-primary'),
+              !completed && !current && 'border-border bg-secondary/40 text-muted-foreground',
+            )}
+            key={step}
+          >
+            {completed ? (
+              <Check aria-hidden="true" className="size-3.5 shrink-0 text-emerald-600" />
+            ) : (
+              <span aria-hidden="true" className="tabular-nums">{index + 1}.</span>
+            )}
+            <span>{APPLICATION_STATUS_LABEL[step]}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
 
 function showInterviewPanel() {
   const panel = document.getElementById('interview-panel')
@@ -45,6 +90,7 @@ function PipelinePanel({ application, onChanged }) {
 
   return (
     <Panel title="Tiến trình tuyển dụng">
+      <PipelineStepper status={application.status} />
       {terminal ? (
         <p className="text-sm text-muted-foreground">Hồ sơ đã kết thúc, chỉ có thể xem lại.</p>
       ) : (

@@ -2,7 +2,9 @@ import { ArrowRight, BadgeCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import heroBackground from '@/assets/hero-background.jpg'
-import { Button } from '@/components/ui/button'
+import { BlurFade } from '@/components/ui/blur-fade'
+import { NumberTicker } from '@/components/ui/number-ticker'
+import { ShimmerButton } from '@/components/ui/shimmer-button'
 
 import useDiscoveryJobs from '../hooks/useDiscoveryJobs'
 import { formatProvince, formatSalary, formatWorkModes, getJobTags } from '../utils'
@@ -73,7 +75,7 @@ function HomeHero({ fieldCount, provinceNameByCode }) {
         className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,var(--primary)_0%,transparent_55%)] opacity-40"
       />
       <div className="relative mx-auto grid w-full max-w-6xl items-center gap-12 px-6 py-16 lg:grid-cols-[1.1fr_0.9fr] lg:py-24">
-        <div>
+        <BlurFade delay={0.05}>
           <span className="inline-flex items-center gap-2 rounded-full bg-hero-foreground/10 px-3 py-1 text-xs font-medium">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-primary" />
             Nền tảng tuyển dụng JOBHUB
@@ -86,12 +88,18 @@ function HomeHero({ fieldCount, provinceNameByCode }) {
             tảng tuyển dụng tập trung.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
-            <Button asChild size="lg" className="px-6">
-              <Link to="/jobs">
+            <Link className="inline-flex outline-none focus-visible:ring-2 focus-visible:ring-hero-foreground rounded-full" to="/jobs">
+              <ShimmerButton
+                background="var(--primary)"
+                borderRadius="9999px"
+                className="h-11 gap-2 px-6 text-sm font-medium"
+                tabIndex={-1}
+                type="button"
+              >
                 Tìm việc làm
                 <ArrowRight aria-hidden="true" className="size-4" />
-              </Link>
-            </Button>
+              </ShimmerButton>
+            </Link>
             <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-hero-muted">
               {totalJobs != null && (
                 <>
@@ -105,55 +113,69 @@ function HomeHero({ fieldCount, provinceNameByCode }) {
               <span>Cập nhật liên tục</span>
             </p>
           </div>
-        </div>
+        </BlurFade>
 
-        <div className="rounded-2xl border border-hero-foreground/10 bg-hero-foreground/5 p-5 shadow-2xl backdrop-blur">
-          <div className="flex items-center justify-between">
-            <span aria-hidden="true" className="flex gap-1.5">
-              <span className="size-2.5 rounded-full bg-hero-foreground/30" />
-              <span className="size-2.5 rounded-full bg-hero-foreground/30" />
-              <span className="size-2.5 rounded-full bg-hero-foreground/30" />
-            </span>
-            <h2 className="text-xs font-medium text-hero-muted">Việc làm mới đăng</h2>
+        <BlurFade delay={0.15}>
+          <div className="rounded-2xl border border-hero-foreground/10 bg-hero-foreground/5 p-5 shadow-2xl backdrop-blur">
+            <div className="flex items-center justify-between">
+              <span aria-hidden="true" className="flex gap-1.5">
+                <span className="size-2.5 rounded-full bg-hero-foreground/30" />
+                <span className="size-2.5 rounded-full bg-hero-foreground/30" />
+                <span className="size-2.5 rounded-full bg-hero-foreground/30" />
+              </span>
+              <h2 className="text-xs font-medium text-hero-muted">Việc làm mới đăng</h2>
+            </div>
+
+            {loading && (
+              <ul aria-busy="true" aria-label="Đang tải việc làm mới" className="mt-4 space-y-3">
+                {Array.from({ length: HERO_JOB_COUNT }, (_, index) => (
+                  <li className="h-[88px] animate-pulse rounded-xl bg-hero-foreground/10" key={index} />
+                ))}
+              </ul>
+            )}
+
+            {!loading && !error && jobs.length > 0 && (
+              <ul aria-label="Việc làm mới đăng" className="mt-4 space-y-3">
+                {jobs.map((job) => (
+                  <HeroJobPreview job={job} key={job.id} provinceNameByCode={provinceNameByCode} />
+                ))}
+              </ul>
+            )}
+
+            {!loading && (error || jobs.length === 0) && (
+              <p className="mt-4 rounded-xl bg-hero-foreground/5 p-6 text-center text-sm text-hero-muted">
+                {error ? 'Chưa tải được việc làm mới.' : 'Chưa có việc làm nào đang tuyển.'}
+              </p>
+            )}
+
+            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hero-foreground/10 pt-4">
+              <div className="flex flex-col rounded-xl bg-hero-foreground/5 p-4 text-center">
+                <dt className="text-xs text-hero-muted">Việc làm đang tuyển</dt>
+                <dd className="order-first text-xl font-bold">
+                  {totalJobs == null ? (
+                    '—'
+                  ) : totalJobs > 0 ? (
+                    <NumberTicker className="text-hero-foreground" value={totalJobs} />
+                  ) : (
+                    0
+                  )}
+                </dd>
+              </div>
+              <div className="flex flex-col rounded-xl bg-hero-foreground/5 p-4 text-center">
+                <dt className="text-xs text-hero-muted">Ngành nghề</dt>
+                <dd className="order-first text-xl font-bold text-success">
+                  {fieldCount == null ? (
+                    '—'
+                  ) : fieldCount > 0 ? (
+                    <NumberTicker className="text-success" value={fieldCount} />
+                  ) : (
+                    0
+                  )}
+                </dd>
+              </div>
+            </dl>
           </div>
-
-          {loading && (
-            <ul aria-busy="true" aria-label="Đang tải việc làm mới" className="mt-4 space-y-3">
-              {Array.from({ length: HERO_JOB_COUNT }, (_, index) => (
-                <li className="h-[88px] animate-pulse rounded-xl bg-hero-foreground/10" key={index} />
-              ))}
-            </ul>
-          )}
-
-          {!loading && !error && jobs.length > 0 && (
-            <ul aria-label="Việc làm mới đăng" className="mt-4 space-y-3">
-              {jobs.map((job) => (
-                <HeroJobPreview job={job} key={job.id} provinceNameByCode={provinceNameByCode} />
-              ))}
-            </ul>
-          )}
-
-          {!loading && (error || jobs.length === 0) && (
-            <p className="mt-4 rounded-xl bg-hero-foreground/5 p-6 text-center text-sm text-hero-muted">
-              {error ? 'Chưa tải được việc làm mới.' : 'Chưa có việc làm nào đang tuyển.'}
-            </p>
-          )}
-
-          <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hero-foreground/10 pt-4">
-            <div className="flex flex-col rounded-xl bg-hero-foreground/5 p-4 text-center">
-              <dt className="text-xs text-hero-muted">Việc làm đang tuyển</dt>
-              <dd className="order-first text-xl font-bold">
-                {totalJobs == null ? '—' : countFormatter.format(totalJobs)}
-              </dd>
-            </div>
-            <div className="flex flex-col rounded-xl bg-hero-foreground/5 p-4 text-center">
-              <dt className="text-xs text-hero-muted">Ngành nghề</dt>
-              <dd className="order-first text-xl font-bold text-success">
-                {fieldCount == null ? '—' : countFormatter.format(fieldCount)}
-              </dd>
-            </div>
-          </dl>
-        </div>
+        </BlurFade>
       </div>
     </section>
   )

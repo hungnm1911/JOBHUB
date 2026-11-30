@@ -27,6 +27,7 @@ const TABS = Object.freeze([
 function JobDetail({ job, membershipId, onChanged }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const isPrimary = job.primaryRecruiterCompanyMemberId === membershipId
+  const isSupporting = !isPrimary && Boolean(membershipId && job.supportingRecruiterCompanyMemberIds?.includes(membershipId))
   const tabs = TABS.filter((tab) => isPrimary || !tab.primaryOnly)
   const active = tabs.find((tab) => tab.key === searchParams.get('tab'))?.key ?? 'overview'
   const tabListRef = useRef(null)
@@ -56,8 +57,8 @@ function JobDetail({ job, membershipId, onChanged }) {
 
   return (
     <div className="space-y-5">
-      <JobDetailHeader isPrimary={isPrimary} job={job} onChanged={onChanged}>
-      <ScrollFade fadeClassName="from-card">
+      <JobDetailHeader isPrimary={isPrimary} isSupporting={isSupporting} job={job} onChanged={onChanged}>
+      <ScrollFade>
         <div
           aria-label="Mục quản lý Job"
           className="flex min-w-max gap-1"
@@ -70,10 +71,10 @@ function JobDetail({ job, membershipId, onChanged }) {
               aria-controls="job-tabpanel"
               aria-selected={tab.key === active}
               className={cn(
-                'border-b-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:rounded-t-md focus-visible:ring-2 focus-visible:ring-ring',
                 tab.key === active
-                  ? 'border-primary text-primary'
-                  : 'border-transparent text-muted-foreground hover:text-foreground',
+                  ? 'rounded-t-md border-primary bg-primary/10 font-semibold text-primary'
+                  : 'border-transparent text-muted-foreground hover:rounded-t-md hover:bg-card/70 hover:text-foreground',
               )}
               id={`job-tab-${tab.key}`}
               key={tab.key}

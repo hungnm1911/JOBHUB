@@ -32,7 +32,7 @@ function ScrollFade({ className, fadeClassName, children, ...props }) {
   return (
     <div className="relative min-w-0">
       <div
-        className={cn('overflow-x-auto outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
+        className={cn('overflow-x-auto overflow-y-hidden outline-none focus-visible:ring-2 focus-visible:ring-ring', className)}
         ref={scrollerRef}
         {...props}
       >

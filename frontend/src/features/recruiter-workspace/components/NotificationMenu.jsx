@@ -196,19 +196,19 @@ function NotificationMenu({ unreadCount, onRead }) {
         aria-expanded={open}
         aria-label={label}
         className={cn(
-          'relative flex size-10 items-center justify-center rounded-lg border bg-card text-muted-foreground transition-colors outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-          open && 'border-primary/40 bg-primary/10 text-primary',
+          'relative inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+          open && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
         )}
         onClick={() => setOpen((current) => !current)}
         ref={buttonRef}
         title={label}
         type="button"
       >
-        <Bell aria-hidden="true" className="size-4" />
+        <Bell aria-hidden="true" className="size-[18px]" />
         {unreadCount > 0 && (
           <span
             aria-hidden="true"
-            className="absolute -top-1.5 -right-1.5 flex min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-semibold text-primary-foreground tabular-nums"
+            className="absolute top-1 right-1 flex min-w-4.5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] leading-4 font-semibold text-primary-foreground tabular-nums ring-2 ring-card"
           >
             {unreadCount > 99 ? '99+' : unreadCount}
           </span>

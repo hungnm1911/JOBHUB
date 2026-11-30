@@ -1,4 +1,4 @@
-import { Download, Eye, LoaderCircle } from 'lucide-react'
+import { CircleAlert, Download, Eye, LoaderCircle } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -145,9 +145,12 @@ function ScheduleHistory({ schedules, renderAction }) {
 function WithdrawnNotice({ application }) {
   if (!application.withdrawnAt) return null
   return (
-    <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
-      Ứng viên đã rút đơn lúc {formatMoment(application.withdrawnAt)}.
-      {application.withdrawReason ? ` Lý do: ${application.withdrawReason}` : ''}
+    <p className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+      <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span>
+        Ứng viên đã rút đơn lúc {formatMoment(application.withdrawnAt)}.
+        {application.withdrawReason ? ` Lý do: ${application.withdrawReason}` : ''}
+      </span>
     </p>
   )
 }

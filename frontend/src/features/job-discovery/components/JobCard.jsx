@@ -12,7 +12,7 @@ function JobCard({ job, provinceNameByCode, action }) {
   const publishedAgo = formatRelativeTime(job.publishedAt)
 
   return (
-    <article className="group flex h-full flex-col rounded-xl border bg-card p-5 transition-shadow hover:shadow-md">
+    <article className="group flex h-full flex-col rounded-xl border border-border border-t-[3px] border-t-primary/65 bg-card p-5 shadow-xs transition-all hover:-translate-y-0.5 hover:border-primary/45 hover:border-t-primary hover:shadow-md">
       <div className="flex items-start gap-3">
         <Link
           aria-label={`Xem việc làm ${job.title}`}

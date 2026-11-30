@@ -7,7 +7,6 @@ import { getJobTeamApi } from '@/apis/recruiter-job.api'
 import { ErrorState, ListSkeleton, Pager, StateMessage } from '@/components/common/ListStates'
 import { Button } from '@/components/ui/button'
 import { SelectDropdown } from '@/components/ui/select-dropdown'
-import ApplicationStatusBadge from '@/features/candidate-dashboard/components/ApplicationStatusBadge'
 import { APPLICATION_STATUS_LABEL } from '@/features/candidate-dashboard/utils'
 import { APPLICATION_SOURCE } from '@/utils/constant'
 
@@ -17,6 +16,7 @@ import { PIPELINE_STATUSES, SOURCE_OPTIONS, formatDay } from '../utils'
 import { AssigneeChip, SourceChip } from './ApplicationChips'
 import DataTable from './DataTable'
 import { Avatar, FilterBar, ListCard, SearchInput } from './Panel'
+import ApplicationStatusLabel from './ApplicationStatusLabel'
 
 const UNASSIGNED = 'NONE'
 const SORT_OPTIONS = [
@@ -52,9 +52,9 @@ const COLUMNS = [
       </Link>
     ),
   },
-  { header: 'Trạng thái', className: 'whitespace-nowrap', cell: (application) => <ApplicationStatusBadge status={application.status} /> },
+  { header: 'Trạng thái', className: 'whitespace-nowrap', cell: (application) => <ApplicationStatusLabel status={application.status} /> },
   { header: 'Nguồn', className: 'whitespace-nowrap', cell: (application) => <SourceChip source={application.source} /> },
-  { header: 'Người phụ trách', cell: (application) => <AssigneeChip recruiter={application.assignedRecruiter} /> },
+  { header: 'Người phụ trách', cell: (application) => <AssigneeChip className="max-w-56" compact recruiter={application.assignedRecruiter} /> },
   { header: 'Ngày nộp', className: 'whitespace-nowrap tabular-nums', cell: (application) => formatDay(application.appliedAt) },
   { header: 'Cập nhật', className: 'whitespace-nowrap tabular-nums', cell: (application) => formatDay(application.updatedAt) },
 ]

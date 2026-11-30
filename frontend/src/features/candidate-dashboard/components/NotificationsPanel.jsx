@@ -1,6 +1,7 @@
 import { Bell } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { AnimatedList } from '@/components/ui/animated-list'
 import { cn } from '@/lib/utils'
 
 import DashboardSectionHeader from './DashboardSectionHeader'
@@ -23,14 +24,16 @@ function NotificationsPanel({ notifications, unreadCount }) {
           <p className="text-sm text-muted-foreground">Chưa có thông báo</p>
         </div>
       ) : (
-        <ul className="space-y-3">
+        <AnimatedList className="items-stretch gap-3" delay={250}>
           {items.map((notification) => {
             const unread = !notification.readAt
             return (
-              <li
+              <div
                 className={cn(
-                  'rounded-lg border px-3 py-2.5',
-                  unread ? 'border-primary/20 bg-primary/5' : 'bg-card',
+                  'rounded-xl border border-l-[3.5px] px-3.5 py-3 shadow-2xs',
+                  unread
+                    ? 'border-primary/30 border-l-primary bg-primary/[0.06]'
+                    : 'border-border border-l-slate-300 bg-background/65',
                 )}
                 key={notification.id}
               >
@@ -39,10 +42,10 @@ function NotificationsPanel({ notifications, unreadCount }) {
                   {formatRelativeTime(notification.createdAt)}
                   {unread ? ' · Chưa đọc' : null}
                 </p>
-              </li>
+              </div>
             )
           })}
-        </ul>
+        </AnimatedList>
       )}
 
       {unreadCount > 0 && (

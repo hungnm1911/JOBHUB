@@ -84,10 +84,13 @@ function CompanyJobApplications({ job }) {
         ) : resource.data.applications.length === 0 ? (
           <StateMessage title="Chưa có hồ sơ phù hợp" />
         ) : (
-          <>
-            <ul className="divide-y">
+          <div className="space-y-3 py-4">
+            <ul className="space-y-3">
               {resource.data.applications.map((application) => (
-                <li className="space-y-4 py-5" key={application.id}>
+                <li
+                  className="space-y-4 rounded-xl border border-l-4 border-l-primary/70 bg-background/70 p-4 shadow-2xs"
+                  key={application.id}
+                >
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 space-y-2">
                       <h2 className="font-semibold break-words">
@@ -154,7 +157,7 @@ function CompanyJobApplications({ job }) {
               pagination={resource.data.pagination}
               unit="hồ sơ"
             />
-          </>
+          </div>
         )}
       </section>
     </div>

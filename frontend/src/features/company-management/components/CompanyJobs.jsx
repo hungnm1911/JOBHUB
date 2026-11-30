@@ -98,25 +98,28 @@ function CompanyJobs() {
           </select>
         </label>
       </div>
-      <section
-        aria-label="Danh sách Job"
-        className="rounded-xl border bg-card px-5"
-      >
+      <section aria-label="Danh sách Job">
         {loading ? (
-          <ListSkeleton label="Đang tải Job" />
+          <div className="rounded-xl border bg-card px-5">
+            <ListSkeleton label="Đang tải Job" />
+          </div>
         ) : error ? (
-          <ErrorState error={error} onRetry={reload} />
+          <div className="rounded-xl border bg-card px-5">
+            <ErrorState error={error} onRetry={reload} />
+          </div>
         ) : data.jobs.length === 0 ? (
-          <StateMessage
-            description="Job phù hợp với trạng thái và từ khóa sẽ xuất hiện tại đây."
-            title="Không có Job phù hợp"
-          />
+          <div className="rounded-xl border bg-card px-5">
+            <StateMessage
+              description="Job phù hợp với trạng thái và từ khóa sẽ xuất hiện tại đây."
+              title="Không có Job phù hợp"
+            />
+          </div>
         ) : (
-          <>
-            <ul className="divide-y">
+          <div className="space-y-3">
+            <ul className="space-y-3">
               {data.jobs.map((job) => (
                 <li
-                  className="flex flex-wrap items-start justify-between gap-4 py-5"
+                  className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-l-4 border-l-primary/70 bg-card p-5 shadow-xs transition-all hover:border-primary/45 hover:shadow-md"
                   key={job.id}
                 >
                   <div className="min-w-0 flex-1 space-y-2">
@@ -143,12 +146,14 @@ function CompanyJobs() {
                 </li>
               ))}
             </ul>
-            <Pager
-              onPageChange={setPage}
-              pagination={data.pagination}
-              unit="Job"
-            />
-          </>
+            <div className="overflow-hidden rounded-xl border bg-card [&>div]:border-t-0">
+              <Pager
+                onPageChange={setPage}
+                pagination={data.pagination}
+                unit="Job"
+              />
+            </div>
+          </div>
         )}
       </section>
       {search.status === JOB_STATUS.PUBLISHED && (

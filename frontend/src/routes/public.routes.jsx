@@ -1,6 +1,5 @@
 import CompanyDetailPage from '@/pages/CompanyDetailPage'
 import ConfirmCompanyApprovalPage from '@/pages/ConfirmCompanyApprovalPage'
-import ForgotPasswordPage from '@/pages/ForgotPasswordPage'
 import WebsiteHomePage from '@/pages/WebsiteHomePage'
 import JobDetailPage from '@/pages/JobDetailPage'
 import JobSearchPage from '@/pages/JobSearchPage'
@@ -32,10 +31,6 @@ const publicRoutes = [
         element: <CompanyDetailPage />,
       },
     ],
-  },
-  {
-    path: 'forgot-password',
-    element: <ForgotPasswordPage />,
   },
   {
     path: 'reset-password',

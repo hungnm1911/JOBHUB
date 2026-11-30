@@ -80,12 +80,16 @@ test('login waits for membership, then lands on the Recruiter website home at / 
     assert.equal(view.requests.some(({ url }) => url === '/jobs'), false)
     await dispatch(auth.accountContextResolved({ membership }))
     assert.equal(view.router.state.location.pathname, '/')
-    assert.match(view.container.querySelector('h1').textContent, /Chào Minh Recruiter/)
+    assert.match(view.container.querySelector('h1').textContent, /Tổng quan tuyển dụng/)
     assert.match(view.container.textContent, /Job đã công bố của công ty/)
     assert.doesNotMatch(view.container.textContent, /Khám phá thị trường/)
     assert.ok(view.container.querySelector('footer'))
     assert.ok(view.container.querySelector('header a[href="/recruiter/jobs"]'))
-    assert.equal(view.container.querySelector('[aria-label="Điều hướng chính"] a[href="/recruiter/participating"]'), null)
+    // Recruiter menus sit in the website header, as Candidate menus do.
+    for (const href of ['/recruiter/jobs', '/recruiter/participating', '/recruiter/candidates']) {
+      assert.ok(view.container.querySelector(`[aria-label="Điều hướng chính"] a[href="${href}"]`), href)
+    }
+    assert.ok(view.container.querySelector('header a[href="/recruiter/messages"]'))
     assertNoDiscovery(view)
   } finally { await view.unmount() }
 })
@@ -113,7 +117,7 @@ test('retired Discovery deep links after Recruiter login return to the Company-f
       assert.equal(view.router.state.location.pathname, '/')
       assert.equal(view.router.state.location.search, '')
       assert.equal(view.router.state.location.state?.intent, undefined)
-      assert.match(view.container.querySelector('h1').textContent, /Chào Minh Recruiter/)
+      assert.match(view.container.querySelector('h1').textContent, /Tổng quan tuyển dụng/)
       assertNoDiscovery(view)
     } finally { await view.unmount() }
   }

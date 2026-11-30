@@ -33,7 +33,7 @@ function RecentApplicationsList({ applications }) {
           </Link>
         </div>
       ) : (
-        <ul className="divide-y">
+        <ul className="space-y-2.5">
           {items.map((application) => {
             const title = application.job?.title ?? 'Việc làm'
             const company = application.company
@@ -42,7 +42,7 @@ function RecentApplicationsList({ applications }) {
             return (
               <li key={application.id}>
                 <Link
-                  className="flex items-center gap-3 py-3 outline-none transition-colors hover:bg-secondary/50 focus-visible:bg-secondary/50"
+                  className="flex items-center gap-3 rounded-xl border border-border bg-background/65 px-3.5 py-3 shadow-2xs outline-none transition-all hover:border-primary/40 hover:bg-card hover:shadow-xs focus-visible:ring-2 focus-visible:ring-ring"
                   to={`/candidate/applications/${encodeURIComponent(application.id)}`}
                 >
                   <CompanyLogo className="size-10" company={company} />

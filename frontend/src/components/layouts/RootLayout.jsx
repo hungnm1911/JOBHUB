@@ -6,6 +6,7 @@ import FlashMessage from '@/components/common/FlashMessage'
 import UnsavedChangesProvider from '@/components/common/UnsavedChangesProvider'
 import HeaderAccountMenu from '@/features/authentication/components/HeaderAccountMenu'
 import useSessionViewer from '@/features/authentication/hooks/useSessionViewer'
+import { ConnectedRecruiterHeaderActions } from '@/features/recruiter-workspace/components/RecruiterHeaderActions'
 import { cn } from '@/lib/utils'
 import { USER_ROLE } from '@/utils/constant'
 
@@ -23,13 +24,15 @@ function RootLayout() {
     <UnsavedChangesProvider>
       <div
         className={cn(
-          'flex flex-col',
+          'flex flex-col bg-background',
           isFullBleedWorkspace ? 'h-svh overflow-hidden' : 'min-h-svh',
         )}
+        data-area={isRecruiter ? 'recruiter' : isCompanyManager ? 'company-manager' : undefined}
       >
         <ScrollRestoration />
         <AppHeader
           accountArea={isAccountActivationFlow ? null : <HeaderAccountMenu />}
+          headerActions={isRecruiter ? <ConnectedRecruiterHeaderActions /> : null}
           homeTo={isCompanyWorkspace && !isCompanyManager ? '/company/jobs' : '/'}
           showDiscoveryAction={!isCompanyWorkspace && viewer.role !== USER_ROLE.COMPANY_STAFF}
           isCandidate={isCandidate}

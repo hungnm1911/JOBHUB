@@ -171,7 +171,7 @@ function ApplicationListCard({
   return (
     <article
       className={cn(
-        'rounded-2xl border border-l-4 bg-card p-4 transition-colors sm:p-5',
+        'rounded-2xl border border-l-4 bg-card p-4 shadow-xs transition-all hover:shadow-md sm:p-5',
         statusCardClass,
       )}
     >

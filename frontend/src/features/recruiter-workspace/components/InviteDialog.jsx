@@ -70,15 +70,15 @@ function InviteDialog({ cv, onClose }) {
   else if (jobs.length === 0) {
     list = (
       <p className="text-sm text-muted-foreground">
-        Bạn chưa tham gia Job nào đang tuyển. <Link className="text-primary underline" to="/recruiter/participating">Xem Job của tôi</Link>
+        Bạn chưa tham gia Job nào đang tuyển. <Link className="text-primary underline" to="/recruiter/participating">Xem Job tôi tham gia</Link>
       </p>
     )
   } else {
     list = (
-      <label className="block space-y-2 text-sm font-medium">
-        Job ứng tuyển
+      <label className="block space-y-1.5 text-sm font-medium">
+        <span>Job ứng tuyển</span>
         <select
-          className="h-10 w-full rounded-md border border-input bg-background px-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
           onChange={(event) => setJobId(event.target.value)}
           value={jobId}
         >
@@ -104,19 +104,21 @@ function InviteDialog({ cv, onClose }) {
       open
       title="Mời ứng tuyển"
     >
-      <div className="flex gap-3 rounded-md border bg-secondary/50 p-3">
-        <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
+      <div className="flex gap-3 rounded-lg border bg-secondary/50 p-3">
+        <FileText aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
         <div className="min-w-0 text-sm">
           <p className="font-semibold break-words">{cv.cvName ?? 'CV đang xem'}</p>
           {cv.candidateName && <p className="break-words text-muted-foreground">{cv.candidateName}</p>}
         </div>
       </div>
       {list}
-      <label className="block space-y-2 text-sm font-medium">
-        Lời chào (không bắt buộc)
+      <label className="block space-y-1.5 text-sm font-medium">
+        <span>Lời chào (không bắt buộc)</span>
         <textarea
-          className="min-h-24 w-full rounded-md border border-input bg-background p-2 text-sm font-normal outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-24 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm font-normal outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+          maxLength={1000}
           onChange={(event) => setGreeting(event.target.value)}
+          placeholder="Giới thiệu ngắn gọn lý do CV của ứng viên phù hợp với vị trí..."
           value={greeting}
         />
       </label>
