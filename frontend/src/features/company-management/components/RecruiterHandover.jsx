@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
   getCompanyRecruiterApi,
@@ -8,7 +8,6 @@ import {
   terminateCompanyRecruiterApi,
 } from '@/apis/company-recruiter.api'
 import { ErrorState, ListSkeleton, Pager } from '@/components/common/ListStates'
-import PageHeader from '@/components/common/PageHeader'
 import useUnsavedChangesPrompt from '@/components/common/UnsavedChangesProvider/hooks/useUnsavedChangesPrompt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
@@ -19,6 +18,8 @@ import {
   useResource,
 } from '@/features/recruiter-workspace/public'
 import { COMPANY_MEMBER_STATUS, FLASH_MESSAGE_TYPE } from '@/utils/constant'
+
+import CompanyPageHeader from './CompanyPageHeader'
 
 import { companyErrorMessage } from '../utils'
 
@@ -104,18 +105,26 @@ function RecruiterHandover({ recruiterId }) {
   }
   return (
     <div className="space-y-5">
-      <Link
-        className="text-sm text-primary hover:underline"
-        to={`/company/recruiters/${recruiterId}`}
-      >
-        ← Chi tiết Recruiter
-      </Link>
-      <PageHeader
+      <CompanyPageHeader
+        tone={terminating ? 'danger' : 'warning'}
+        backTo={`/company/recruiters/${recruiterId}`}
+        backLabel="Chi tiết Recruiter"
         description={target.fullName}
         title={
           terminating ? 'Bàn giao và chấm dứt' : 'Bàn giao và khóa Recruiter'
         }
       />
+      <div
+        data-cm-tone="warning"
+        className="cm-context flex flex-wrap gap-x-6 gap-y-2 rounded-xl border px-5 py-4 text-sm"
+      >
+        <span className="font-medium text-primary">
+          01 · Chọn người tiếp nhận
+        </span>
+        <span className="text-muted-foreground">
+          02 · Kiểm tra hệ quả và xác nhận
+        </span>
+      </div>
       <section className="space-y-4 rounded-xl border bg-card p-5">
         <h2 className="font-semibold">1. Chọn Primary thay thế</h2>
         <p className="text-sm text-muted-foreground">
@@ -205,7 +214,10 @@ function RecruiterHandover({ recruiterId }) {
           sẽ rời các đội đang hoạt động sau khi giải quyết trách nhiệm.
         </p>
       </section>
-      <section className="space-y-3 rounded-xl border bg-card p-5">
+      <section
+        data-cm-tone={terminating ? 'danger' : 'warning'}
+        className="cm-context space-y-3 rounded-xl border p-5"
+      >
         <h2 className="font-semibold">2. Hồ sơ và quyền truy cập</h2>
         <p className="text-sm">
           Mọi hồ sơ chưa kết thúc đang giao cho Recruiter sẽ về{' '}

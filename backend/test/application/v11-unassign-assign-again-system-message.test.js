@@ -231,7 +231,7 @@ describe("V11 Slice 03 — Manual Unassign + Assign again SYSTEM Message (F04/F0
 
   describe("service — unassignApplication (F04 / TX-03)", () => {
     it("keeps Conversation/history and adds awaiting-assignee SYSTEM Message (BR-21–BR-24/BR-51)", async () => {
-      const { primary, supporting, job, candidate } = await setupCompanyWithTeam({
+      const { manager, primary, supporting, job, candidate } = await setupCompanyWithTeam({
         emailPrefix: "v11.s03.unassign",
       });
       const application = await createUnassignedAppliedApplication({
@@ -325,9 +325,10 @@ describe("V11 Slice 03 — Manual Unassign + Assign again SYSTEM Message (F04/F0
         expect.arrayContaining([
           expect.objectContaining({ recipientUserId: candidate.user._id }),
           expect.objectContaining({ recipientUserId: supporting.user._id }),
+          expect.objectContaining({ recipientUserId: manager.user._id }),
         ]),
       );
-      expect(assignmentEvent.recipients).toHaveLength(2);
+      expect(assignmentEvent.recipients).toHaveLength(3);
       expect(
         assignmentEvent.recipients.find(
           ({ recipientUserId }) =>
@@ -335,7 +336,7 @@ describe("V11 Slice 03 — Manual Unassign + Assign again SYSTEM Message (F04/F0
         ).content,
       ).not.toMatch(/lock|terminat|team|manager|platform/i);
       expect(await Notification.countDocuments({ eventId: assignmentEvent._id })).toBe(
-        2,
+        3,
       );
     });
 

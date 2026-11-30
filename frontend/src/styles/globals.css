@@ -269,3 +269,66 @@
 @media (pointer:coarse) {
  [data-area="platform-admin"] :is(button,a,input:not([type="checkbox"],[type="radio"]),select) { min-height:2.75rem; }
 }
+
+/* Company Manager: website navigation, task-first content and restrained surfaces. */
+.cm-workspace { overflow-wrap: anywhere; }
+.cm-workspace :is(input, select, textarea) { min-width: 0; max-width: 100%; }
+.cm-workspace :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+.cm-page-header h1 { font-size: 1.5rem; line-height: 1.35; font-weight: 650; letter-spacing: -.035em; }
+.cm-page-header > div p { max-width: 48rem; }
+.cm-workspace .admin-panel { border-radius: .75rem; }
+@media (min-width: 640px) { .cm-page-header h1 { font-size: 1.75rem; } }
+@media (pointer: coarse) { .cm-workspace :is(button, a, input:not([type="checkbox"], [type="radio"]), select) { min-height: 2.75rem; } }
+
+/* CM uses the same semantic color families as Recruiter, scoped to CM surfaces. */
+[data-area="company-manager"] {
+  --cm-accent: var(--color-sky-600);
+  --cm-ink: var(--color-sky-900);
+  --cm-soft: var(--color-sky-50);
+  --cm-line: var(--color-sky-200);
+}
+[data-area="company-manager"] [data-cm-tone="team"] {
+  --cm-accent: var(--color-violet-600);
+  --cm-ink: var(--color-violet-900);
+  --cm-soft: var(--color-violet-50);
+  --cm-line: var(--color-violet-200);
+}
+[data-area="company-manager"] [data-cm-tone="success"] {
+  --cm-accent: var(--color-emerald-600);
+  --cm-ink: var(--color-emerald-900);
+  --cm-soft: var(--color-emerald-50);
+  --cm-line: var(--color-emerald-200);
+}
+[data-area="company-manager"] [data-cm-tone="warning"] {
+  --cm-accent: var(--color-amber-600);
+  --cm-ink: var(--color-amber-900);
+  --cm-soft: var(--color-amber-50);
+  --cm-line: var(--color-amber-200);
+}
+[data-area="company-manager"] [data-cm-tone="danger"] {
+  --cm-accent: var(--color-rose-600);
+  --cm-ink: var(--color-rose-900);
+  --cm-soft: var(--color-rose-50);
+  --cm-line: var(--color-rose-200);
+}
+[data-area="company-manager"] :is(.cm-page-header, .cm-context) {
+  background-color: var(--cm-soft);
+  border-color: var(--cm-line);
+}
+[data-area="company-manager"] .cm-accent-rail { background-color: var(--cm-accent); }
+[data-area="company-manager"] .cm-accent-text { color: var(--cm-ink); }
+[data-area="company-manager"] .cm-section-title {
+  background-color: var(--cm-soft);
+  border-color: var(--cm-line);
+  color: var(--cm-ink);
+}
+[data-area="company-manager"] .cm-stat {
+  border-color: var(--cm-line);
+  border-top: 3px solid var(--cm-accent);
+  background-color: var(--color-white);
+}
+[data-area="company-manager"] .cm-icon {
+  background-color: var(--cm-soft);
+  color: var(--cm-ink);
+  border-color: var(--cm-line);
+}

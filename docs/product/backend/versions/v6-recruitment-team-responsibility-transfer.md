@@ -85,8 +85,14 @@ Người dùng phê duyệt triển khai bản homepage “Việc cần xử lý
 và push workspace Company Manager. Đây là composition của các quyền hiện có
 trong V2 F09, V3 F08 và V5 F05/BR-37, không phải KPI dashboard mới.
 
-- `/` dành cho Company Manager hợp lệ dùng header/footer website, tách khỏi
-  sidebar `/company/*`. User ACTIVE, đã thiết lập mật khẩu và membership
+Điều chỉnh giao diện được người dùng yêu cầu ngày 2026-11-30: toàn bộ màn CM
+hiện hữu dùng điều hướng trên header, bỏ sidebar `/company/*`; footer dùng bố
+cục website Candidate với nội dung/liên kết riêng cho CM. Giao diện tham khảo
+Recruiter, nhưng ưu tiên tác vụ quản lý. Các số tổng hợp chỉ trình bày lại
+pagination totals từ bốn read hiện hữu; không bổ sung KPI, API hoặc quyền.
+
+- `/` dành cho Company Manager hợp lệ dùng cùng header/footer website với
+  `/company/*`. User ACTIVE, đã thiết lập mật khẩu và membership
   ACTIVE/COMPANY_MANAGER; Company operational vẫn do từng API BE kiểm tra.
   Chờ CompanyMember context; khi lỗi có retry. Homepage là đích mặc định sau
   đăng nhập; giữ deep link vào `/company/*` được phép và bỏ intent Candidate.

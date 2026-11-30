@@ -118,14 +118,44 @@ Until those decisions are made, code must not establish a second owner or infer 
 Approved screen implementation (2026-11-27) lives under
 `frontend/src/features/company-management/components/`; `Company*Page.jsx`
 files compose that feature with URL params. `CompanyManagerLayout.jsx` owns
-only the three-item workspace navigation and Outlet, nested under RootLayout's
-existing header/footer and unsaved-change provider. RootLayout passes opt-in
+the centered content frame and Outlet, nested under RootLayout's existing
+header/footer and unsaved-change provider. Since the approved 2026-11-30 visual
+refresh, AppHeader exposes Home, Jobs, Recruiters and Company profile on
+desktop and in a horizontally scrollable mobile navigation;
+there is no Manager sidebar. Manager navigation is left-aligned beside the
+logo; account actions remain on the right. RootLayout mounts the existing
+AdminNotificationBell through its public facade with iconOnly dropdown
+presentation. CM operational labels, filters and Job/Recruiter destinations are
+owned by `features/company-management/notification-utils.js`, consumed through
+its `public.js` facade by the existing inbox and bell. Nullable backend `jobId`
+and `recruiterUserId` drive links; no target is invented for legacy records.
+Opening an own source link reuses the canonical mark-read API before navigation.
+The dropdown lazily reads the latest eight own Notifications,
+keeps its count/list/error states independent, opens owned unread records through
+the existing open API and dispatches the shared read event. Outside pointer and
+Escape close it; Escape restores bell focus. “Xem tất cả thông báo” opens
+`/company/notifications` without changing read state. Admin's default link mode
+is preserved; no Recruiter destination or authority is reused. The existing unread API/useAdminResource
+owner handles focus, reconnect, Notification and read-event resynchronization;
+Manager identity changes remount the bell. At widths below xl, Manager links
+use the scrollable second row to preserve space for account actions.
+AppFooter reuses its Candidate/public website
+structure with Manager-specific copy and destinations. CompanyPageHeader is
+feature-local presentation composed over the existing common PageHeader;
+its optional tone drives CM-scoped semantic surface/accent styles in
+`styles/globals.css`. Existing Recruiter `status-styles.js` remains the sole
+Job stage/Application source/avatar palette owner, exposed through its public
+facade for CM consumption. CM readiness labels retain `company-management/utils.js`
+as their owner, with an adjacent presentation-class mapping; Notification
+metadata owns event-to-tone mapping for the CM bell/inbox.
+CompanyPageHeader owns no queries or business workflow. RootLayout passes opt-in
 presentation props to AppHeader/AppFooter so active Manager navigation returns
 to `/`, offers Company management links and omits public Discovery actions;
 public defaults are unchanged. `company-manager.routes.jsx`
 owns the existing onboarding boundary and ACTIVE Company Manager membership
 boundary for `/company/jobs`, Job detail, Recruiter list/create/detail/handover,
-and `/company/profile`.
+and `/company/profile`, plus the existing notification inbox at
+`/company/notifications`.
 
 The approved website homepage `/` composes `CompanyHomePage.jsx` through
 `WebsiteHomePage.jsx` and the existing authentication viewer's `isCompanyManager`.

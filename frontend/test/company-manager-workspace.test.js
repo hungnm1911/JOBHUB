@@ -83,6 +83,9 @@ const { default: JobTeamTab } = await vite.ssrLoadModule(
 const { default: AppHeader } = await vite.ssrLoadModule(
   '/src/components/common/AppHeader.jsx',
 )
+const { default: AppFooter } = await vite.ssrLoadModule(
+  '/src/components/common/AppFooter.jsx',
+)
 const original = { get: client.get, post: client.post, patch: client.patch }
 after(async () => {
   Object.assign(client, original)
@@ -462,4 +465,60 @@ test('Recruiter edit patches only employee metadata; active Company form strips 
   ])
     assert.ok(!(name in writes[0].payload), name)
   await view.close()
+})
+
+test('CM website navigation exposes every section on desktop/mobile and retains the active section on detail routes', async () => {
+  const view = await mount(
+    AppHeader,
+    { isCompanyManager: true },
+    `/company/recruiters/${id}`,
+  )
+  try {
+    for (const nav of view.container.querySelectorAll('nav')) {
+      for (const href of [
+        '/',
+        '/company/jobs',
+        '/company/recruiters',
+        '/company/profile',
+      ])
+        assert.ok(
+          nav.querySelector(`a[href="${href}"]`),
+          `${nav.getAttribute('aria-label')}: ${href}`,
+        )
+      assert.equal(
+        nav.querySelector('a[aria-current="page"]').getAttribute('href'),
+        '/company/recruiters',
+      )
+    }
+    assert.equal(view.container.querySelector('a[href="/jobs"]'), null)
+    assert.equal(view.container.querySelector('a[href^="/recruiter/"]'), null)
+  } finally {
+    await view.close()
+  }
+})
+
+test('CM full website footer contains only Manager destinations and preserves Candidate/public defaults', async () => {
+  let view = await mount(AppFooter, { isCompanyManager: true })
+  try {
+    for (const href of [
+      '/',
+      '/company/jobs',
+      '/company/recruiters',
+      '/company/profile',
+      '/company/notifications',
+      '/company/recruiters/new',
+    ])
+      assert.ok(view.container.querySelector(`a[href="${href}"]`), href)
+    assert.equal(view.container.querySelector('a[href="/jobs"]'), null)
+    assert.equal(view.container.querySelector('a[href="/login"]'), null)
+    assert.match(view.container.textContent, /Doanh nghiệp của bạn/)
+  } finally {
+    await view.close()
+  }
+  view = await mount(AppFooter)
+  try {
+    assert.ok(view.container.querySelector('a[href="/jobs"]'))
+  } finally {
+    await view.close()
+  }
 })

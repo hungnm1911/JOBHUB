@@ -89,10 +89,21 @@ function RecruiterForm({ recruiter, onSaved }) {
   }
   return (
     <form
+      data-cm-tone="team"
       className="space-y-5 rounded-xl border bg-card p-5 sm:p-6"
       noValidate
       onSubmit={handleSubmit(save)}
     >
+      <div className="cm-section-title -mx-5 -mt-5 rounded-t-xl border-b px-5 py-4 sm:-mx-6 sm:-mt-6 sm:px-6">
+        <h2 className="font-semibold">
+          {creating ? 'Thông tin tài khoản' : 'Thông tin nhân viên'}
+        </h2>
+        <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          {creating
+            ? 'Thông tin dùng để nhận diện và mời thành viên vào đội tuyển dụng.'
+            : 'Cập nhật mã nhân viên và chức danh. Họ tên và email đăng nhập được giữ nguyên.'}
+        </p>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         {fields
           .filter(
@@ -145,7 +156,7 @@ function RecruiterForm({ recruiter, onSaved }) {
           {success}
         </p>
       )}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 border-t pt-5">
         <Button
           aria-busy={isSubmitting}
           disabled={isSubmitting || uncertain}

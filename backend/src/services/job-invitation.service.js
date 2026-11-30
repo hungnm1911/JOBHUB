@@ -1,3 +1,4 @@
+import { getCompanyManagerNotificationRecipient } from "./notification.service.js";
 import { isDeepStrictEqual } from "node:util";
 import mongoose from "mongoose";
 
@@ -1389,13 +1390,16 @@ const acceptOwnJobInvitation = async ({
       });
       notificationEvents.push(acceptedEvent);
 
+      const managerRecipient = await getCompanyManagerNotificationRecipient({companyId: acquired.job.companyId, actorUserId: candidateUser._id, content: `Job “${jobTitle}” có hồ sơ mới từ lời mời tuyển dụng. Hồ sơ đã được giao cho người gửi lời mời.`, session});
       const { event: invitedApplicationEvent } = await createNotificationEvent({
         eventKey: `invited-application-created:${createdApplication._id.toString()}`,
+        jobId: acquired.job._id,
         type: NOTIFICATION_TYPE.INVITED_APPLICATION_CREATED,
         actorUserId: candidateUser._id,
         jobInvitationId: acceptedInvitation._id,
         applicationId: createdApplication._id,
         recipients: [
+          ...(managerRecipient ? [managerRecipient] : []),
           {
             recipientUserId: senderUserId,
             content: `An invited application for ${jobTitle} was created.`,

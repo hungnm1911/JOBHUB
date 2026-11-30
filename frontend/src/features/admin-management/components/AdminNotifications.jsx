@@ -1,6 +1,10 @@
 import { Bell, Building2, Megaphone, ArrowUpRight } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import {
+  getCompanyManagerNotificationMeta,
+  companyManagerNotificationFilters,
+} from '@/features/company-management/public'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   listOwnNotificationsApi,
   openOwnNotificationApi,
@@ -16,23 +20,28 @@ const spec = {
   readState: ['', 'UNREAD', 'READ'],
   type: ['', ...Object.values(NOTIFICATION_TYPE)],
 }
-function AdminNotifications({ isManager = false }) {
+function AdminNotifications({
+  isManager = false,
+  headerComponent: Header = PageHeader,
+}) {
   const { resource, search, setFilters, setPage } = useAdminList(
     spec,
     listOwnNotificationsApi,
   )
+  const navigate = useNavigate()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(null)
   const submitting = useRef(false)
-  const open = async (item) => {
+  const open = async (item, destination) => {
     if (submitting.current) return
     submitting.current = true
     setBusy(item._id)
     setError('')
     try {
       await openOwnNotificationApi(item._id)
-      window.dispatchEvent(new Event(NOTIFICATION_READ_EVENT))
+      window.dispatchEvent(new window.Event(NOTIFICATION_READ_EVENT))
       resource.reload()
+      if (destination) navigate(destination)
     } catch (failure) {
       setError(failure.message)
     } finally {
@@ -42,7 +51,7 @@ function AdminNotifications({ isManager = false }) {
   }
   return (
     <div className="space-y-6">
-      <PageHeader
+      <Header
         title="Thông báo của bạn"
         description={
           resource.data
@@ -84,7 +93,9 @@ function AdminNotifications({ isManager = false }) {
           options={[
             ['', 'Tất cả'],
             [NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT, 'Thông báo hệ thống'],
-            [NOTIFICATION_TYPE.COMPANY_SUBMITTED, 'Hồ sơ mới'],
+            ...(isManager
+              ? companyManagerNotificationFilters
+              : [[NOTIFICATION_TYPE.COMPANY_SUBMITTED, 'Hồ sơ mới']]),
           ]}
         />
       </AdminToolbar>
@@ -97,10 +108,21 @@ function AdminNotifications({ isManager = false }) {
         <ul className="admin-panel divide-y">
           {resource.data?.notifications.map((item) => (
             <li
-              className={`flex items-start gap-4 p-5 sm:p-6 ${!item.readAt ? 'bg-primary/[0.025]' : ''}`}
+              className={`flex items-start gap-4 p-5 sm:p-6 ${
+                !item.readAt ? 'bg-primary/[0.025]' : ''
+              }`}
               key={item._id}
+              data-cm-tone={
+                isManager
+                  ? getCompanyManagerNotificationMeta(item).tone
+                  : undefined
+              }
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card text-primary">
+              <span
+                className={`${
+                  isManager ? 'cm-icon' : 'bg-card text-primary'
+                } flex size-10 shrink-0 items-center justify-center rounded-xl border`}
+              >
                 {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED ? (
                   <Building2 aria-hidden="true" className="size-[18px]" />
                 ) : item.type === NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT ? (
@@ -111,14 +133,42 @@ function AdminNotifications({ isManager = false }) {
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold">
-                    {item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED
-                      ? 'Hồ sơ doanh nghiệp mới'
-                      : item.type === NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT
-                        ? 'Thông báo hệ thống'
-                        : 'Thông báo'}
+                  <h2
+                    className={
+                      isManager
+                        ? 'cm-accent-text flex flex-wrap items-center gap-2 text-sm font-semibold'
+                        : 'text-sm font-semibold'
+                    }
+                  >
+                    {isManager
+                      ? getCompanyManagerNotificationMeta(item).label
+                      : item.type === NOTIFICATION_TYPE.COMPANY_SUBMITTED
+                        ? 'Hồ sơ doanh nghiệp mới'
+                        : item.type === NOTIFICATION_TYPE.PLATFORM_ANNOUNCEMENT
+                          ? 'Thông báo hệ thống'
+                          : 'Thông báo'}
+                    {isManager &&
+                      getCompanyManagerNotificationMeta(item).to && (
+                        <Button
+                          disabled={busy !== null}
+                          onClick={() =>
+                            open(
+                              item,
+                              getCompanyManagerNotificationMeta(item).to,
+                            )
+                          }
+                          size="sm"
+                          variant="outline"
+                        >
+                          {getCompanyManagerNotificationMeta(item).action}
+                        </Button>
+                      )}
                     {!item.readAt && (
-                      <span className="ml-2 inline-block rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary">
+                      <span
+                        className={`${
+                          !isManager ? 'ml-2 ' : ''
+                        }inline-block rounded-md bg-primary/10 px-1.5 py-0.5 text-xs font-medium text-primary`}
+                      >
                         Mới
                       </span>
                     )}

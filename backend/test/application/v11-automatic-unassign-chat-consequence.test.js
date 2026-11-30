@@ -217,7 +217,7 @@ describe("V11 Slice 04 — Automatic Unassign Chat Consequence (F05)", () => {
 
   describe("service — automaticallyUnassignApplication (F05 / TX-04)", () => {
     it("keeps Conversation/history/status and adds awaiting-assignee SYSTEM Message (BR-23/BR-27/BR-28/BR-51)", async () => {
-      const { primary, supporting, job, candidate } = await setupCompanyWithTeam({
+      const { manager, primary, supporting, job, candidate } = await setupCompanyWithTeam({
         emailPrefix: "v11.s04.primitive",
       });
       const application = await createUnassignedAppliedApplication({
@@ -290,6 +290,7 @@ describe("V11 Slice 04 — Automatic Unassign Chat Consequence (F05)", () => {
         expect.arrayContaining([
           expect.objectContaining({ recipientUserId: candidate.user._id }),
           expect.objectContaining({ recipientUserId: supporting.user._id }),
+          expect.objectContaining({ recipientUserId: manager.user._id }),
         ]),
       );
       expect(
@@ -299,7 +300,7 @@ describe("V11 Slice 04 — Automatic Unassign Chat Consequence (F05)", () => {
         ).content,
       ).toMatch(/waiting for a new responsible recruiter/i);
       expect(await Notification.countDocuments({ eventId: assignmentEvent._id })).toBe(
-        2,
+        3,
       );
     });
 
