@@ -2,6 +2,19 @@
 
 ## Current project state
 
+2026-11-30 row-action refinement: account/Company lists replace “Xem →” with a
+labeled blue Eye button and aligned destructive icon slot. Company list now shares
+its identity confirmation, eligibility and termination logic with detail through
+AdminTerminateCompany; results use toast feedback without expanding table cells.
+The user has authorized commit/push of these refinements on `minhnd`.
+
+2026-11-30: Admin termination-only UX is implemented locally and remains
+approved for commit/push by user request. Accounts list/detail share a red UserX action,
+identity confirmation and explicit data-retention/no-reactivation copy. Direct
+termination is limited to Candidate/resolved Recruiter; Manager goes through
+Company. Admin lock controls/transport were removed; Company termination uses
+`/companies/:companyId/terminate`. Stored legacy LOCKED values remain readable.
+
 Admin–Company support was removed by user approval on 2026-11-29, verified and
 committed/pushed separately as `976a673` on `minhnd`. No support page, link,
 Manager menu, transport/form schema, notification action or subscription remains.
@@ -24,6 +37,28 @@ is provided. The support-retirement migration was tested on temporary databases;
 execution on the real deployment database is an operational rollout step.
 
 ## Verification status
+
+- Final action-column alignment: header and the two fixed action slots are centered
+  together in account/Company tables. Chrome measured zero horizontal center
+  offset for every checked row at 1440px and 390px, including rows without a
+  termination action; no browser page errors.
+
+- Row-action refinement: host FE common gate passed with the navigator flag,
+  including six Admin UI tests. The new Company action test covers invalid source
+  states/Manager eligibility, identity, cancel, one-submit behavior and reread.
+  Chrome with a fresh temporary DB passed detail navigation, Candidate termination,
+  Company row cancel/termination, old route 404 and 390px no page overflow, with no
+  page errors. Desktop Company action screenshot was visually inspected. Existing
+  main-bundle size warning remains; no Backend implementation change in this delta.
+
+- 2026-11-30: host FE common gate passed with
+  `NODE_OPTIONS=--no-experimental-global-navigator yarn verify:agent`, including
+  five Admin UI tests (identity confirmation, protected-target hiding, submit lock,
+  charts/loading/error). The Docker attempt was unavailable because the frontend
+  container was stopped; it was not restarted by this task. Chrome against a
+  temporary real BE/FE/MongoDB stack passed cancel, Candidate termination from
+  detail, hidden terminated-row action, Company termination, old Company lock
+  404 and 390px no full-page overflow; no page errors. No real DB was mutated.
 
 - Docker dev-server follow-up (2026-11-29): reproduced HTTP 500 on the chart module
   because the existing frontend named dependency volume lacked Recharts, despite

@@ -112,3 +112,10 @@ Khi dùng Docker development, `node_modules` nằm trong named volume. Sau khi �
 - [Backend README](../backend/README.md): API, realtime, hạ tầng và deploy server.
 
 Frontend gate hiện kiểm tra các Node test tập trung, lint và build; không có browser test harness tổng quát hoặc deterministic architecture verifier. Các trạng thái acceptance của Company Manager, V17, AI và V18 được ghi riêng trong status leaf, không suy từ production deploy hoặc từ việc có trang trong router.
+
+
+Admin chỉ hiển thị thao tác chấm dứt: icon UserX đỏ ở danh sách và nút đỏ/chữ
+trắng ở chi tiết, chung hộp xác nhận tên/email và hậu quả. Candidate/Recruiter
+được xử lý trực tiếp; Manager qua doanh nghiệp. Giữ dữ liệu và lịch sử, không có
+khôi phục. Company API dùng POST `/platform-admin/companies/:companyId/terminate`;
+`/lock` cũ không còn. Trạng thái LOCKED cũ vẫn được đọc; không xóa enum dữ liệu.

@@ -191,7 +191,7 @@ and returned state rather than matching these strings.
 | POST `/accounts/:userId/terminate` | Target User ID; platform account termination | 200 `{ message, user: User }` |
 | GET `/companies` | Company list queries; current profiles including NOT_SUBMITTED | 200 `{ companies: CompanyWithManager[], pagination }` |
 | GET `/companies/:companyId` | Company ID; current Company and representative | 200 `{ company: Company, manager: ManagerSummary }` |
-| POST `/companies/:companyId/lock` | Company ID; stop an active Company | 200 `{ message, company: Company, manager: User }` |
+| POST `/companies/:companyId/terminate` | Company ID; stop an active Company | 200 `{ message, company: Company, manager: User }` |
 | GET `/companies/:companyId/recruiters` | Company ID in path, Recruiter list queries; inspect its Recruiters | 200 `{ recruiters: Recruiter[], pagination }` |
 | GET `/company-registrations` | Company list queries; submitted review snapshots only | 200 `{ companyRegistrations: RegistrationSummary[], pagination }` |
 | GET `/company-registrations/summary` | No query/body; counts across all submitted registrations | 200 `{ summary: RegistrationCounts }` |
@@ -312,7 +312,7 @@ HTTP status and optional field errors; production does not return a stack.
 | Registration summary | 400 for any query parameter, including q/page/limit/approvalStatus. Auth is checked before query validation. |
 | Registration detail | 400 malformed companyId; 404 absent or unsubmitted registration. |
 | Account lock/terminate | 400 malformed userId; 404 absent account; 403 self-target or any Platform Admin target; 409 unsupported source state or Company Manager lifecycle conflict. |
-| Company lock | 400 malformed companyId; 404 absent Company; 409 unless Company is APPROVED + ACTIVE and its Manager is ACTIVE. |
+| Company termination | 400 malformed companyId; 404 absent Company; 409 unless Company is APPROVED + ACTIVE and its Manager is ACTIVE. |
 | Approve/reject registration | 400 malformed companyId; 404 absent Company; 409 unless it is PENDING + INACTIVE with a submitted snapshot and a PENDING_ACTIVATION Manager. A conflicting/repeated decision returns 409; reread detail. |
 | Approve email delivery | 503 can occur **after approval is committed**. Reread registration: it remains APPROVED + INACTIVE with confirmation capability. Do not assume rollback or blindly retry approve. |
 | Create FIELD | 400 invalid/extra body fields; 409 duplicate normalized FIELD name. |
@@ -330,8 +330,8 @@ reread Accounts and retry the same intended command for reconciliation.
 For an ACTIVE Company Manager representing an active Company, use Company
 lock: it atomically sets Company APPROVED + LOCKED, terminates the Manager and
 revokes the Manager's sessions. Generic account commands return 409 when they
-would break the canonical Company/Manager lifecycle. Company lock is terminal;
-a repeated lock returns 409. Existing Company/data are retained.
+would break the canonical Company/Manager lifecycle. Company termination is terminal;
+a repeated Company termination returns 409. Existing Company/data are retained.
 
 Review always uses the submitted snapshot. Approve leaves Company
 APPROVED + INACTIVE and Manager PENDING_ACTIVATION until the Manager confirms
@@ -461,3 +461,15 @@ non-terminal Applications (including on ended Jobs), and use the existing final
 zero-responsibility guard. Preview does not make these multi-resource operations
 all-or-nothing: after any failure reread preview and source membership before
 retry. No preview mutation, reservation or automatic mutation retry is added.
+
+
+### Admin termination-only UX — 2026-11-30
+
+Company termination uses only POST `/companies/:companyId/terminate`; `/lock` is
+removed (404). Source states, transaction, retained data, stored Company LOCKED
+and Manager TERMINATED values remain unchanged; no migration. User termination
+requires Candidate or resolved Recruiter membership, rejects Manager/unresolved
+staff (409), self/Admin (403), and preserves idempotent TERMINATED retries.
+Admin FE exposes no lock action; legacy account LOCKED filters remain truthful.
+Confirmations identify the target and explain permanent access loss, retained
+data/history and Recruiter automatic Unassign. No new request body fields.

@@ -12,7 +12,7 @@ import {
   getCompanyRegistrationHandler,
   listCompanyRegistrationsHandler,
   lockAccountHandler,
-  lockCompanyHandler,
+  terminateCompanyHandler,
   rejectCompanyRegistrationHandler,
   terminateAccountHandler,
 } from "../controllers/platform-admin.controller.js";
@@ -98,10 +98,10 @@ router.get(
 );
 
 router.post(
-  "/companies/:companyId/lock",
+  "/companies/:companyId/terminate",
   authenticateAccess,
   authorizePlatformAdmin,
-  lockCompanyHandler,
+  terminateCompanyHandler,
 );
 
 router.get("/accounts", authenticateAccess, authorizePlatformAdmin, listAccountsHandler);

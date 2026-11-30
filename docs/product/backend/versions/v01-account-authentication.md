@@ -963,3 +963,14 @@ Tương tự, tôi **không thêm Unlock Account**, resend verification, logout-
 - BR-05, BR-10, BR-13, BR-14, BR-15 vẫn áp dụng; change-password cũng revoke mọi session. Không unlock/reactivate account.
 
 Dynamic lists dùng page=1, limit=20 (max 100), validation strict, filter trước count/sort/skip/limit, sort có unique tie-breaker; giữ list response key và thêm pagination {page,limit,total,totalPages}.
+
+## Admin termination UX amendment — approved 2026-11-30
+
+Admin FE offers termination only, with no lock/unlock controls. Direct termination
+is limited to Candidate and COMPANY_STAFF with resolved RECRUITER membership;
+Manager goes through Company termination, and unresolved staff is rejected.
+Existing User LOCKED values and the backend account lock capability remain for
+compatibility; this amendment does not remove membership lifecycle operations.
+Termination retains data/history, revokes sessions and has no reactivation.
+Lists and details share an explicit confirmation including target name/email and
+Recruiter automatic-Unassign consequences. Never describe termination as deletion.

@@ -2,6 +2,12 @@
 
 ## Current project state
 
+2026-11-30: Direct Admin termination now requires Candidate or resolved Recruiter
+membership; Manager/unresolved staff returns 409, self/Admin remains 403.
+Session revocation, retained data, idempotent TERMINATED reconciliation and V10
+automatic Unassign are preserved. Admin FE has no lock controls. Backend account
+lock remains for compatibility; membership lifecycle is unchanged.
+
 V1 API completion is implemented and verified (2026-10-21), including Me, Admin Accounts list/detail, Change Password, Resend Verification and Company Manager self forgot/reset-password via membership roles (including onboarding). Existing lifecycle and activation boundaries are preserved.
 
 - Change Password atomically revokes every session and old reset credentials. Token replacement is serialized with consumption; verification consumption is transactional, and failed mail issuance cleans up only its own token.
@@ -30,6 +36,14 @@ V1 API completion is implemented and verified (2026-10-21), including Me, Admin 
 - **Implemented; verified:** V1 acceptance remediation — session-bound access authentication now requires the owning user to remain `ACTIVE`, with regression coverage for non-`ACTIVE` access denial and post-lock/post-terminate protected-access rejection.
 
 ## Verification status
+
+- 2026-11-30: full backend gate `npm run verify:agent -- -- --maxWorkers=2`
+  passed 227 files / 2,282 tests; ARCH-001–019 passed, ESLint zero errors with
+  two pre-existing warnings. Company suite exercises the new endpoint, retained
+  data/session/transaction rules and old lock route 404. User suite covers direct
+  Manager/unresolved-staff rejection and existing termination/session semantics.
+  Chrome temporary real-stack checks passed Candidate and Company termination;
+  no real deployment database was modified. The user has authorized commit/push on `minhnd`.
 
 - 2026-10-21 final common backend gate passed with `VITEST_MAX_WORKERS=2 npm run verify:agent`: ESLint 0 errors / 2 pre-existing V6 test warnings; ARCH-001–ARCH-019; 178/178 files and 1,823/1,823 tests. No tests were excluded and timeouts were unchanged. The earlier default-worker run's unrelated V15 timeout passed alone (33/33) before the clean gate rerun.
 - Focused completion run: five files / 39 tests passed (`v1-api-completion`, `v2-v3-api-completion`, `v3-recruiter-password-reset`, `v3-acceptance`, `v4-optional-pagination`). After reusing the existing regex helper, the two affected completion suites passed again (16/16).

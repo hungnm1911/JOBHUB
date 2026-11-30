@@ -74,7 +74,7 @@ const STAGE_OUTCOME = Object.freeze({
     icon: Lock,
     tone: 'border-destructive/30 bg-destructive/5',
     iconClassName: 'text-destructive',
-    title: 'Doanh nghiệp đã bị khóa',
+    title: 'Doanh nghiệp đã chấm dứt hoạt động',
     description: 'Doanh nghiệp không còn hoạt động trên JOBHUB.',
   },
 })

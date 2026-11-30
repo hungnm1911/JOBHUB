@@ -70,7 +70,7 @@ function AdminState({ resource, children }) {
     )
   return children
 }
-function AdminTable({ headers, children, empty }) {
+function AdminTable({ headers, children, empty, actionColumn = false }) {
   return (
     <div
       aria-label="Bảng dữ liệu"
@@ -80,8 +80,16 @@ function AdminTable({ headers, children, empty }) {
       <table className="admin-table">
         <thead>
           <tr>
-            {headers.map((h) => (
-              <th key={h} scope="col">
+            {headers.map((h, index) => (
+              <th
+                key={h}
+                scope="col"
+                className={
+                  actionColumn && index === headers.length - 1
+                    ? 'w-36 text-center'
+                    : undefined
+                }
+              >
                 {h}
               </th>
             ))}

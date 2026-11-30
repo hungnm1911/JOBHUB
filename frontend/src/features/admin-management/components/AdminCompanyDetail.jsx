@@ -1,18 +1,14 @@
-import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getAdminCompanyApi,
   listAdminRecruitersApi,
-  lockAdminCompanyApi,
 } from '@/apis/platform-admin.api'
 import CompanyProfileCard from '@/components/common/CompanyProfileCard'
 import PageHeader from '@/components/common/PageHeader'
-import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/features/recruiter-workspace/public'
+import AdminTerminateCompany from './AdminTerminateCompany'
 import {
   USER_STATUS,
   COMPANY_MEMBER_STATUS,
-  COMPANY_APPROVAL_STATUS,
   COMPANY_OPERATIONAL_STATUS,
 } from '@/utils/constant'
 import useAdminResource from '../hooks/useAdminResource'
@@ -110,33 +106,8 @@ function CompanyRecruiterList({ companyId }) {
 }
 function AdminCompanyDetail({ companyId }) {
   const resource = useAdminResource(getAdminCompanyApi, companyId)
-  const [confirm, setConfirm] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
-  const submitting = useRef(false)
   const company = resource.data?.company
   const manager = resource.data?.manager
-  const active =
-    company?.approvalStatus === COMPANY_APPROVAL_STATUS.APPROVED &&
-    company?.operationalStatus === COMPANY_OPERATIONAL_STATUS.ACTIVE
-  const lock = async () => {
-    if (submitting.current) return
-    submitting.current = true
-    setBusy(true)
-    try {
-      await lockAdminCompanyApi(companyId)
-      setNotice('Đã khóa doanh nghiệp và chấm dứt tài khoản Manager.')
-      setConfirm(false)
-      resource.reload()
-    } catch (error) {
-      setNotice(error.message)
-      setConfirm(false)
-      resource.reload()
-    } finally {
-      submitting.current = false
-      setBusy(false)
-    }
-  }
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" to="/admin/companies">
@@ -146,17 +117,20 @@ function AdminCompanyDetail({ companyId }) {
         title={company?.name ?? 'Hồ sơ doanh nghiệp'}
         description="Thông tin hiện tại và nhân sự tuyển dụng của doanh nghiệp."
       />
-      {notice && (
-        <p className="rounded-lg border bg-secondary p-4 text-sm" role="status">
-          {notice}
-        </p>
-      )}
       <AdminState resource={resource}>
         {company && (
           <>
             <div className="flex flex-wrap gap-2">
               <AdminStatus value={company.approvalStatus} />
-              <AdminStatus value={company.operationalStatus} />
+              <AdminStatus
+                value={company.operationalStatus}
+                label={
+                  company.operationalStatus ===
+                  COMPANY_OPERATIONAL_STATUS.LOCKED
+                    ? 'Đã chấm dứt'
+                    : undefined
+                }
+              />
               {company.submittedAt && (
                 <Link
                   className="ml-3 text-sm text-primary"
@@ -197,35 +171,15 @@ function AdminCompanyDetail({ companyId }) {
               />
             </section>
             <CompanyRecruiterList companyId={companyId} />
-            {active && manager.status === USER_STATUS.ACTIVE && (
-              <section className="space-y-3 admin-panel p-6">
-                <h2 className="font-semibold">Vòng đời doanh nghiệp</h2>
-                <p className="text-sm text-muted-foreground">
-                  Khóa doanh nghiệp đồng thời chấm dứt Manager và thu hồi quyền
-                  hoạt động. Không có thao tác mở khóa trong contract hiện tại.
-                </p>
-                <Button
-                  disabled={busy || resource.refreshing}
-                  onClick={() => setConfirm(true)}
-                  variant="destructive"
-                >
-                  Khóa doanh nghiệp
-                </Button>
-              </section>
-            )}
+            <AdminTerminateCompany
+              company={company}
+              manager={manager}
+              disabled={resource.refreshing}
+              onComplete={resource.reload}
+            />
           </>
         )}
       </AdminState>
-      <ConfirmDialog
-        open={confirm}
-        title="Khóa doanh nghiệp?"
-        description="Company chuyển sang LOCKED, tài khoản Manager chuyển sang TERMINATED. Hành động không có API hoàn tác."
-        confirmLabel="Khóa doanh nghiệp"
-        destructive
-        busy={busy}
-        onCancel={() => setConfirm(false)}
-        onConfirm={lock}
-      />
     </div>
   )
 }

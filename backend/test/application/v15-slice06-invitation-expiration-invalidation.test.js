@@ -48,7 +48,7 @@ import * as jobInvitationService from "../../src/services/job-invitation.service
 import * as notificationService from "../../src/services/notification.service.js";
 import {
   lockAccount,
-  lockCompany,
+  terminateCompany,
 } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
@@ -593,7 +593,7 @@ describe("V15 Slice 06 — Invitation Expiration + Invalidation Materialization"
         managerEmail: "src.company.manager@example.com",
       });
       const companyInvitation = await sendPendingInvitation(companyContext);
-      await lockCompany({
+      await terminateCompany({
         companyId: companyContext.manager.company._id.toString(),
       });
       expect((await readInvitation(companyInvitation.id)).invalidationReason).toBe(

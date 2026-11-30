@@ -210,3 +210,15 @@ recorded in the V1–V4 and Recruiter API contracts; project status records evid
 - `test/admin-control-desk.test.js` covers real chart rendering, accessible counts,
   zero/unresolved states and loading/error honesty. `yarn test:admin-ui` is included
   in `yarn verify:agent` alongside the support-retirement regression checks.
+
+- `AdminTerminateAccount.jsx` owns the shared list/detail termination action,
+  Candidate/resolved Recruiter visibility, identity confirmation, submit lock and
+  HTTP reread after success or possible post-commit failure. Manager links to
+  Company management. Admin transport exposes terminate only; Company termination
+  uses `/companies/:companyId/terminate`, preserving the stored LOCKED enum.
+
+- `AdminDetailLink.jsx` owns the matching Eye detail link for Admin account/Company
+  table actions. `AdminTerminateCompany.jsx` owns the shared Company list/detail
+  confirmation, Company+Manager eligibility, submit lock, feedback and HTTP reread.
+  Both lists keep aligned action slots; read and destructive actions have distinct
+  labeled icon buttons and keyboard focus. No transport or Backend change here.

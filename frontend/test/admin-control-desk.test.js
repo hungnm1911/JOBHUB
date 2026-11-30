@@ -172,3 +172,178 @@ test('statistics loading and API failure never fabricate zero KPI values', async
     container.remove()
   }
 })
+
+test('termination action confirms identity, sends one request, and hides protected targets', async () => {
+  const { default: Terminate } = await vite.ssrLoadModule(
+    '/src/features/admin-management/components/AdminTerminateAccount.jsx',
+  )
+  const { Provider } = await import('react-redux')
+  const { default: client } = await vite.ssrLoadModule(
+    '/src/apis/client/index.js',
+  )
+  const original = client.post
+  const state = {
+    authentication: {
+      status: 'authenticated',
+      user: { id: 'admin', role: 'PLATFORM_ADMIN', status: 'ACTIVE' },
+    },
+  }
+  const store = {
+    getState: () => state,
+    subscribe: () => () => {},
+    dispatch: () => {},
+  }
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const account = {
+    id: 'candidate',
+    fullName: 'QA Candidate',
+    email: 'qa@example.com',
+    role: 'CANDIDATE',
+    status: 'ACTIVE',
+  }
+  let requests = 0
+  let complete = 0
+  let resolve
+  client.post = (path) => {
+    assert.equal(path, '/platform-admin/accounts/candidate/terminate')
+    requests++
+    return new Promise((done) => {
+      resolve = done
+    })
+  }
+  const show = async (target) =>
+    act(async () =>
+      root.render(
+        createElement(
+          Provider,
+          { store },
+          createElement(Terminate, {
+            account: target,
+            iconOnly: true,
+            onComplete: () => complete++,
+          }),
+        ),
+      ),
+    )
+  try {
+    for (const target of [
+      { ...account, id: 'admin' },
+      { ...account, role: 'PLATFORM_ADMIN' },
+      { ...account, status: 'TERMINATED' },
+      {
+        ...account,
+        role: 'COMPANY_STAFF',
+        membership: { role: 'COMPANY_MANAGER' },
+      },
+      { ...account, role: 'COMPANY_STAFF', membership: null },
+    ]) {
+      await show(target)
+      assert.equal(container.querySelectorAll('button').length, 0)
+    }
+    await show(account)
+    await act(async () => container.querySelector('button').click())
+    assert.equal(requests, 0)
+    const dialog = document.querySelector('[role="alertdialog"]')
+    assert.ok(dialog.textContent.includes(account.email))
+    assert.ok(dialog.textContent.includes('Dữ liệu và lịch sử được giữ lại'))
+    const confirm = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Chấm dứt tài khoản',
+    )
+    await act(async () => {
+      confirm.click()
+      confirm.click()
+    })
+    assert.equal(requests, 1)
+    await act(async () =>
+      resolve({ user: { ...account, status: 'TERMINATED' } }),
+    )
+    assert.equal(complete, 1)
+  } finally {
+    client.post = original
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})
+
+test('Company row action confirms identity and never terminates inactive or unapproved Companies', async () => {
+  const { default: Terminate } = await vite.ssrLoadModule(
+    '/src/features/admin-management/components/AdminTerminateCompany.jsx',
+  )
+  const { default: client } = await vite.ssrLoadModule(
+    '/src/apis/client/index.js',
+  )
+  const original = client.post
+  const company = {
+    id: 'company',
+    name: 'QA Company',
+    approvalStatus: 'APPROVED',
+    operationalStatus: 'ACTIVE',
+  }
+  const manager = {
+    fullName: 'QA Manager',
+    email: 'manager@example.com',
+    status: 'ACTIVE',
+  }
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  let requests = 0
+  let complete = 0
+  let resolve
+  client.post = (path) => {
+    assert.equal(path, '/platform-admin/companies/company/terminate')
+    requests++
+    return new Promise((done) => {
+      resolve = done
+    })
+  }
+  const show = async (item, owner = manager) =>
+    act(async () =>
+      root.render(
+        createElement(Terminate, {
+          company: item,
+          manager: owner,
+          iconOnly: true,
+          onComplete: () => complete++,
+        }),
+      ),
+    )
+  try {
+    await show({ ...company, operationalStatus: 'LOCKED' })
+    assert.equal(container.querySelectorAll('button').length, 0)
+    await show({ ...company, approvalStatus: 'PENDING' })
+    assert.equal(container.querySelectorAll('button').length, 0)
+    await show(company, { ...manager, status: 'TERMINATED' })
+    assert.equal(container.querySelectorAll('button').length, 0)
+    await show(company)
+    await act(async () => container.querySelector('button').click())
+    let dialog = document.querySelector('[role="alertdialog"]')
+    assert.ok(dialog.textContent.includes(company.name))
+    assert.ok(dialog.textContent.includes(manager.email))
+    assert.equal(requests, 0)
+    await act(async () =>
+      [...dialog.querySelectorAll('button')]
+        .find((button) => button.textContent === 'Hủy')
+        .click(),
+    )
+    assert.equal(requests, 0)
+    await act(async () => container.querySelector('button').click())
+    dialog = document.querySelector('[role="alertdialog"]')
+    const confirm = [...dialog.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Chấm dứt hoạt động doanh nghiệp',
+    )
+    await act(async () => {
+      confirm.click()
+      confirm.click()
+    })
+    assert.equal(requests, 1)
+    await act(async () => resolve({}))
+    assert.equal(complete, 1)
+  } finally {
+    client.post = original
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})

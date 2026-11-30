@@ -1,53 +1,13 @@
-import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  getAdminAccountApi,
-  lockAdminAccountApi,
-  terminateAdminAccountApi,
-} from '@/apis/platform-admin.api'
+import { getAdminAccountApi } from '@/apis/platform-admin.api'
 import PageHeader from '@/components/common/PageHeader'
-import { Button } from '@/components/ui/button'
-import { ConfirmDialog } from '@/features/recruiter-workspace/public'
-import useSessionViewer from '@/features/authentication/hooks/useSessionViewer'
-import { USER_ROLE, COMPANY_MEMBER_ROLE, USER_STATUS } from '@/utils/constant'
+import { COMPANY_MEMBER_ROLE } from '@/utils/constant'
+import AdminTerminateAccount from './AdminTerminateAccount'
 import useAdminResource from '../hooks/useAdminResource'
 import { AdminDetails, AdminState, AdminStatus } from './AdminUi'
 function AdminAccountDetail({ userId }) {
   const resource = useAdminResource(getAdminAccountApi, userId)
-  const viewer = useSessionViewer()
-  const [action, setAction] = useState(null)
-  const [busy, setBusy] = useState(false)
-  const [notice, setNotice] = useState('')
-  const submitting = useRef(false)
   const account = resource.data?.account
-  const canManage =
-    account &&
-    account.id !== viewer.userId &&
-    (account.role === USER_ROLE.CANDIDATE ||
-      (account.role === USER_ROLE.COMPANY_STAFF &&
-        account.membership?.role === COMPANY_MEMBER_ROLE.RECRUITER))
-  const mutate = async () => {
-    if (submitting.current) return
-    submitting.current = true
-    setBusy(true)
-    try {
-      await (
-        action === 'lock' ? lockAdminAccountApi : terminateAdminAccountApi
-      )(userId)
-      setNotice(
-        'Đã cập nhật trạng thái tài khoản. Các phiên truy cập bị thu hồi theo quy tắc hệ thống.',
-      )
-      setAction(null)
-      resource.reload()
-    } catch (error) {
-      setNotice(error.message)
-      resource.reload()
-      setAction(null)
-    } finally {
-      submitting.current = false
-      setBusy(false)
-    }
-  }
   return (
     <div className="space-y-6">
       <Link className="text-sm text-primary" to="/admin/accounts">
@@ -57,11 +17,6 @@ function AdminAccountDetail({ userId }) {
         title={account?.fullName ?? 'Chi tiết tài khoản'}
         description={account?.email}
       />
-      {notice && (
-        <p className="rounded-lg border bg-secondary p-4 text-sm" role="status">
-          {notice}
-        </p>
-      )}
       <AdminState resource={resource}>
         {account && (
           <>
@@ -115,7 +70,7 @@ function AdminAccountDetail({ userId }) {
                   ]}
                 />
                 <p className="text-sm text-muted-foreground">
-                  Khóa User và khóa membership là hai trạng thái độc lập.
+                  Trạng thái tài khoản và membership là hai trạng thái độc lập.
                 </p>
               </section>
             )}
@@ -132,43 +87,14 @@ function AdminAccountDetail({ userId }) {
                 .
               </p>
             )}
-            {canManage && (
-              <div className="flex flex-wrap gap-3">
-                {account.status === USER_STATUS.ACTIVE && (
-                  <Button
-                    disabled={busy || resource.refreshing}
-                    onClick={() => setAction('lock')}
-                    variant="outline"
-                  >
-                    Khóa tài khoản
-                  </Button>
-                )}
-                {[USER_STATUS.ACTIVE, USER_STATUS.LOCKED].includes(
-                  account.status,
-                ) && (
-                  <Button
-                    disabled={busy || resource.refreshing}
-                    onClick={() => setAction('terminate')}
-                    variant="destructive"
-                  >
-                    Chấm dứt tài khoản
-                  </Button>
-                )}
-              </div>
-            )}
+            <AdminTerminateAccount
+              account={account}
+              disabled={resource.refreshing}
+              onComplete={resource.reload}
+            />
           </>
         )}
       </AdminState>
-      <ConfirmDialog
-        open={!!action}
-        title={action === 'lock' ? 'Khóa tài khoản?' : 'Chấm dứt tài khoản?'}
-        description="Hành động thu hồi các phiên đăng nhập của User. Chấm dứt là quyết định không thể khôi phục qua API hiện tại."
-        confirmLabel="Xác nhận"
-        destructive
-        busy={busy}
-        onCancel={() => setAction(null)}
-        onConfirm={mutate}
-      />
     </div>
   )
 }

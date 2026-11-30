@@ -23,7 +23,7 @@ import {
   unassignApplication,
 } from "../../src/services/application.service.js";
 import { replacePrimaryRecruiter } from "../../src/services/job.service.js";
-import { lockCompany } from "../../src/services/platform-admin.service.js";
+import { terminateCompany } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
   createActiveRecruiterContext,
@@ -275,7 +275,7 @@ describe("V10 Final Acceptance H1 — manual Unassign actor authority at commit"
     installStaleJobPreReadThenConcurrentWriter({
       jobId: job._id,
       runConcurrentWriter: async () => {
-        await lockCompany({ companyId: ctx.manager.company._id.toString() });
+        await terminateCompany({ companyId: ctx.manager.company._id.toString() });
       },
     });
 
@@ -372,7 +372,7 @@ describe("V10 Final Acceptance H1 — manual Unassign actor authority at commit"
     // Even if Company is already locked, internal automatic Unassign must still
     // clear the outgoing Assignee (lifecycle/team eligibility loss), not apply
     // manual actor-authority / Company-operational gates.
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
 
     await automaticallyUnassignApplication({
       applicationId: application._id.toString(),
