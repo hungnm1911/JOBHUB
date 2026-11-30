@@ -19,7 +19,7 @@ import Company from "../../src/models/company.model.js";
 import CompanyMember from "../../src/models/company-member.model.js";
 import User from "../../src/models/user.model.js";
 import sendMail from "../../src/services/mail.service.js";
-import { lockCompany } from "../../src/services/platform-admin.service.js";
+import { terminateCompany } from "../../src/services/platform-admin.service.js";
 import {
   createSessionWithRefreshToken,
   createVerifiedUser,
@@ -132,7 +132,7 @@ const registerActivateOwnedCompany = async (
   };
 };
 
-describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
+describe("POST /api/platform-admin/companies/:companyId/terminate (F10)", () => {
   beforeAll(async () => {
     await connectTestDatabase();
   });
@@ -189,11 +189,11 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     expect(before.managerUserId).toBeUndefined();
 
     const response = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(response.status).toBe(200);
-    expect(response.body.message).toMatch(/Company locked successfully/i);
+    expect(response.body.message).toMatch(/Company terminated successfully/i);
     expect(response.body.company).toMatchObject({
       id: activated.companyId,
       approvalStatus: COMPANY_APPROVAL_STATUS.APPROVED,
@@ -294,7 +294,7 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     });
 
     const unauthenticated = await agent.post(
-      `/api/platform-admin/companies/${activated.companyId}/lock`,
+      `/api/platform-admin/companies/${activated.companyId}/terminate`,
     );
 
     expect(unauthenticated.status).toBe(401);
@@ -308,13 +308,13 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     });
 
     const forbidden = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${candidateAccessToken}`);
 
     expect(forbidden.status).toBe(403);
 
     const managerForbidden = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.managerAccessToken}`);
 
     expect(managerForbidden.status).toBe(403);
@@ -342,12 +342,12 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     await company.save();
 
     const response = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(response.status).toBe(409);
     expect(response.body.error.message).toMatch(
-      /APPROVED and ACTIVE Companies can be locked/i,
+      /APPROVED and ACTIVE Companies can be terminated/i,
     );
 
     const persistedCompany = await Company.findById(activated.companyId);
@@ -380,7 +380,7 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     );
 
     const response = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(response.status).toBe(409);
@@ -419,7 +419,7 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     );
 
     const response = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(response.status).toBe(409);
@@ -447,16 +447,19 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
     });
 
     const firstLock = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(firstLock.status).toBe(200);
 
     const secondLock = await agent
-      .post(`/api/platform-admin/companies/${activated.companyId}/lock`)
+      .post(`/api/platform-admin/companies/${activated.companyId}/terminate`)
       .set("Authorization", `Bearer ${activated.adminAccessToken}`);
 
     expect(secondLock.status).toBe(409);
+
+    const retiredLock = await agent.post(`/api/platform-admin/companies/${activated.companyId}/lock`).set("Authorization", `Bearer ${activated.adminAccessToken}`);
+    expect(retiredLock.status).toBe(404);
 
     const unlockAttempt = await agent
       .post(`/api/platform-admin/companies/${activated.companyId}/unlock`)
@@ -497,7 +500,7 @@ describe("POST /api/platform-admin/companies/:companyId/lock (F10)", () => {
       .mockRejectedValueOnce(new Error("forced manager terminate failure"));
 
     await expect(
-      lockCompany({ companyId: activated.companyId }),
+      terminateCompany({ companyId: activated.companyId }),
     ).rejects.toThrow("forced manager terminate failure");
 
     saveSpy.mockRestore();

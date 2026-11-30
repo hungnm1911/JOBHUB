@@ -107,7 +107,7 @@ const assertApproveRejectManagerSourceState = (manager) => {
   }
 };
 
-const assertLockManagerSourceState = (manager) => {
+const assertTerminateManagerSourceState = (manager) => {
   if (manager.role !== USER_ROLE.COMPANY_STAFF) {
     throw new AppError(
       409,
@@ -121,7 +121,7 @@ const assertLockManagerSourceState = (manager) => {
   if (manager.status !== USER_STATUS.ACTIVE) {
     throw new AppError(
       409,
-      "Company Manager must be ACTIVE to lock Company",
+      "Company Manager must be ACTIVE to terminate Company",
       {
         field: "status",
       },
@@ -659,7 +659,7 @@ const lockAccount = async ({ targetUserId, actorUserId }) => {
   return toPublicUser(targetUser);
 };
 
-const lockCompany = async ({ companyId }) => {
+const terminateCompany = async ({ companyId }) => {
   if (!mongoose.Types.ObjectId.isValid(companyId)) {
     throw new AppError(400, "Invalid company id", {
       field: "companyId",
@@ -686,7 +686,7 @@ const lockCompany = async ({ companyId }) => {
       ) {
         throw new AppError(
           409,
-          "Only APPROVED and ACTIVE Companies can be locked",
+          "Only APPROVED and ACTIVE Companies can be terminated",
           {
             field: "approvalStatus",
           },
@@ -702,7 +702,7 @@ const lockCompany = async ({ companyId }) => {
         throw new AppError(500, "Company Manager for Company is missing");
       }
 
-      assertLockManagerSourceState(manager);
+      assertTerminateManagerSourceState(manager);
 
       company.operationalStatus = COMPANY_OPERATIONAL_STATUS.LOCKED;
       await company.save({ session });
@@ -764,6 +764,13 @@ const terminateAccount = async ({ targetUserId, actorUserId }) => {
         field: "userId",
       },
     );
+  }
+
+  if (targetUser.role === USER_ROLE.COMPANY_STAFF) {
+    const membership = await CompanyMember.findOne({ userId: targetUser._id }).select("role");
+    if (membership?.role !== COMPANY_MEMBER_ROLE.RECRUITER) {
+      throw new AppError(409, "Only Candidate or resolved Recruiter accounts can be terminated directly; manage Company Manager through Company termination", { field: "userId" });
+    }
   }
 
   // V10 TX-05 / BR-48 / BR-52: repeated TERMINATE of an already-TERMINATED
@@ -908,7 +915,7 @@ export {
   getCompanyRegistration,
   listCompanyRegistrations,
   lockAccount,
-  lockCompany,
+  terminateCompany,
   rejectCompanyRegistration,
   terminateAccount,
 };

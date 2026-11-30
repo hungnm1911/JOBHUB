@@ -61,15 +61,13 @@ const adminPost = async (path, body) =>
 const listAdminAccountsApi = (params) => adminGet('accounts', params)
 const getAdminAccountApi = (id) =>
   adminGet(`accounts/${encodeURIComponent(id)}`)
-const lockAdminAccountApi = (id) =>
-  adminPost(`accounts/${encodeURIComponent(id)}/lock`)
 const terminateAdminAccountApi = (id) =>
   adminPost(`accounts/${encodeURIComponent(id)}/terminate`)
 const listAdminCompaniesApi = (params) => adminGet('companies', params)
 const getAdminCompanyApi = (id) =>
   adminGet(`companies/${encodeURIComponent(id)}`)
-const lockAdminCompanyApi = (id) =>
-  adminPost(`companies/${encodeURIComponent(id)}/lock`)
+const terminateAdminCompanyApi = (id) =>
+  adminPost(`companies/${encodeURIComponent(id)}/terminate`)
 const listAdminRecruitersApi = ({ companyId, ...params }) =>
   adminGet(`companies/${encodeURIComponent(companyId)}/recruiters`, params)
 const getRegistrationSummaryApi = () =>
@@ -87,11 +85,10 @@ const createAdminPositionApi = ({ fieldId, name }) =>
 export {
   listAdminAccountsApi,
   getAdminAccountApi,
-  lockAdminAccountApi,
   terminateAdminAccountApi,
   listAdminCompaniesApi,
   getAdminCompanyApi,
-  lockAdminCompanyApi,
+  terminateAdminCompanyApi,
   listAdminRecruitersApi,
   getRegistrationSummaryApi,
   getPlatformStatisticsApi,

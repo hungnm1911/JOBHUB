@@ -38,7 +38,7 @@ import {
 } from "../../src/services/application.service.js";
 import {
   lockAccount,
-  lockCompany,
+  terminateCompany,
 } from "../../src/services/platform-admin.service.js";
 import { recoverPendingNotificationEvents } from "../../src/services/notification.service.js";
 import {
@@ -716,7 +716,7 @@ describe("V11 Slice 06 — NORMAL Message Send + Full Chat Concurrency", () => {
       });
     expect(candidateOk.conversation.mode).toBe("ACTIVE");
 
-    await lockCompany({
+    await terminateCompany({
       companyId: fixture.manager.company._id.toString(),
     });
 
@@ -1005,7 +1005,7 @@ describe("V11 Slice 06 — NORMAL Message Send + Full Chat Concurrency", () => {
 
     await gate.reached;
 
-    await lockCompany({
+    await terminateCompany({
       companyId: fixture.manager.company._id.toString(),
     });
 

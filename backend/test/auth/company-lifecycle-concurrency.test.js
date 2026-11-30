@@ -22,7 +22,7 @@ import {
 } from "../../src/services/company.service.js";
 import {
   approveCompanyRegistration,
-  lockCompany,
+  terminateCompany,
   rejectCompanyRegistration,
 } from "../../src/services/platform-admin.service.js";
 import sendMail from "../../src/services/mail.service.js";
@@ -490,7 +490,7 @@ describe("Company lifecycle source-state concurrency", () => {
 
     await barrier.awaitRead();
 
-    await lockCompany({ companyId: activated.companyId });
+    await terminateCompany({ companyId: activated.companyId });
 
     barrier.releaseRead();
 

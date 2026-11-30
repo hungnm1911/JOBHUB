@@ -31,7 +31,7 @@ import {
   removeSupportingRecruiter,
   replacePrimaryRecruiter,
 } from "../../src/services/job.service.js";
-import { lockCompany } from "../../src/services/platform-admin.service.js";
+import { terminateCompany } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
   createActiveRecruiterContext,
@@ -944,7 +944,7 @@ describe("V10 Slice 08 — Recruitment Team removal automatic Unassign", () => {
     });
     const before = await Application.findById(application._id).lean();
 
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
 
     const company = await Company.findById(ctx.manager.company._id).lean();
     expect(company.operationalStatus).toBe(COMPANY_OPERATIONAL_STATUS.LOCKED);

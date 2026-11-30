@@ -325,6 +325,13 @@ and its injected AI Kit logger.
 
 ## Verification status
 
+- 2026-11-30 Admin termination-only change: host Node 24 common gate
+  `npm run verify:agent -- -- --maxWorkers=2` passed 227 files / 2,282 tests,
+  ARCH-001–019, ESLint zero errors/two existing warnings. Temporary MongoDB
+  databases were used; live providers/production deployment are not verified.
+  FE common gate separately passed with the existing navigator compatibility
+  flag; Chrome temporary-stack checks passed. Commit/push delivery on `minhnd` is now user-authorized.
+
 - 2026-11-29 documentation/deployment check: `curl -L` returned `200
   application/json` from Render `/api/` and `200 text/html` from Vercel `/`.
   The Vercel entry bundle contained both

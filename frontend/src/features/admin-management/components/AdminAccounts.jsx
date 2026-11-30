@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import AdminTerminateAccount from './AdminTerminateAccount'
+import AdminDetailLink from './AdminDetailLink'
 import PageHeader from '@/components/common/PageHeader'
 import { listAdminAccountsApi } from '@/apis/platform-admin.api'
 import { USER_STATUS, USER_ROLE, COMPANY_MEMBER_ROLE } from '@/utils/constant'
@@ -85,12 +86,13 @@ function AdminAccounts() {
       </AdminToolbar>
       <AdminState resource={resource}>
         <AdminTable
+          actionColumn
           headers={[
             'Tài khoản',
             'Vai trò',
             'Tài khoản',
             'Membership',
-            'Chi tiết',
+            'Thao tác',
           ]}
           empty={!items.length}
         >
@@ -110,12 +112,20 @@ function AdminAccounts() {
                 <AdminStatus value={item.membership?.status} />
               </td>
               <td className="px-5 py-4">
-                <Link
-                  className="text-primary"
-                  to={`/admin/accounts/${item.id}`}
-                >
-                  Xem →
-                </Link>
+                <div className="flex items-center justify-center gap-2">
+                  <AdminDetailLink
+                    to={`/admin/accounts/${item.id}`}
+                    name={item.fullName}
+                  />
+                  <div className="min-w-10">
+                    <AdminTerminateAccount
+                      account={item}
+                      iconOnly
+                      disabled={resource.refreshing}
+                      onComplete={resource.reload}
+                    />
+                  </div>
+                </div>
               </td>
             </tr>
           ))}

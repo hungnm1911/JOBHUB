@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import AdminDetailLink from './AdminDetailLink'
+import AdminTerminateCompany from './AdminTerminateCompany'
 import PageHeader from '@/components/common/PageHeader'
 import { listAdminCompaniesApi } from '@/apis/platform-admin.api'
 import {
@@ -49,7 +50,10 @@ function AdminCompanies() {
           onChange={(operationalStatus) => setFilters({ operationalStatus })}
           options={[
             ['', 'Tất cả'],
-            ...Object.values(COMPANY_OPERATIONAL_STATUS).map((v) => [v, v]),
+            ...Object.values(COMPANY_OPERATIONAL_STATUS).map((v) => [
+              v,
+              v === COMPANY_OPERATIONAL_STATUS.LOCKED ? 'Đã chấm dứt' : v,
+            ]),
           ]}
         />
         <AdminSelect
@@ -67,12 +71,13 @@ function AdminCompanies() {
       </AdminToolbar>
       <AdminState resource={resource}>
         <AdminTable
+          actionColumn
           headers={[
             'Doanh nghiệp',
             'Manager',
             'Phê duyệt',
             'Hoạt động',
-            'Chi tiết',
+            'Thao tác',
           ]}
           empty={!items.length}
         >
@@ -94,15 +99,31 @@ function AdminCompanies() {
                 <AdminStatus value={item.approvalStatus} />
               </td>
               <td className="px-5 py-4">
-                <AdminStatus value={item.operationalStatus} />
+                <AdminStatus
+                  value={item.operationalStatus}
+                  label={
+                    item.operationalStatus === COMPANY_OPERATIONAL_STATUS.LOCKED
+                      ? 'Đã chấm dứt'
+                      : undefined
+                  }
+                />
               </td>
               <td className="px-5 py-4">
-                <Link
-                  className="text-primary"
-                  to={`/admin/companies/${item.id}`}
-                >
-                  Xem →
-                </Link>
+                <div className="flex items-center justify-center gap-2">
+                  <AdminDetailLink
+                    to={`/admin/companies/${item.id}`}
+                    name={item.name ?? 'doanh nghiệp'}
+                  />
+                  <div className="min-w-10">
+                    <AdminTerminateCompany
+                      company={item}
+                      manager={item.manager}
+                      iconOnly
+                      disabled={resource.refreshing}
+                      onComplete={resource.reload}
+                    />
+                  </div>
+                </div>
               </td>
             </tr>
           ))}
