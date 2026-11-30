@@ -2,6 +2,10 @@
 
 ## Current project state
 
+2026-11-30 Admin restored-session root fix: JobDiscoveryRoute redirects an ACTIVE
+Admin at `/` to the canonical `/admin` landing with replace, after authentication
+restoration resolves. Discovery resource restrictions remain unchanged.
+
 2026-11-30 row-action refinement: account/Company lists replace “Xem →” with a
 labeled blue Eye button and aligned destructive icon slot. Company list now shares
 its identity confirmation, eligibility and termination logic with detail through
@@ -37,6 +41,14 @@ is provided. The support-retirement migration was tested on temporary databases;
 execution on the real deployment database is an operational rollout step.
 
 ## Verification status
+
+- Admin root regression was reproduced before the fix (restored session stayed
+  at `/` instead of `/admin`). Route tests now cover restoration/loading,
+  Admin landing, history replace and unchanged Discovery resource restrictions.
+  Host FE common gate passed with the navigator compatibility flag. Chrome with
+  a temporary real stack confirmed persisted refresh-token navigation `/` →
+  `/admin` and direct Admin reload without page errors. Existing bundle warning
+  remains. This fix is authorized for commit only, not push.
 
 - Final action-column alignment: header and the two fixed action slots are centered
   together in account/Company tables. Chrome measured zero horizontal center
