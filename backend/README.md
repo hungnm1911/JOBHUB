@@ -64,15 +64,15 @@ Các trạng thái trên lấy từ [Backend Product Roadmap](../docs/product/ba
 - Company Manager tạo, xem, khóa, mở khóa, chấm dứt Recruiter và khởi tạo đặt lại mật khẩu.
 - Danh mục Field/Position, Experience Level và địa giới Việt Nam theo Province Open API v1.
 - Tạo, sửa, gửi duyệt, phê duyệt, từ chối, đóng/xóa Job; quản lý Primary/Supporting Recruiter và chuyển giao trách nhiệm.
-- Job Discovery công khai với lọc/sắp xếp; Structured Salary và location hai cấp.
+- Job Discovery công khai với lọc/sắp xếp; Structured Salary, location hai cấp và trạng thái Application/Invitation theo Candidate đang xem.
 - Candidate Profile; CV generated/uploaded; preview/download; trạng thái, visibility, default CV và archive.
 - Candidate Search trên CV `PUBLIC` dành cho Recruiter đủ quyền.
 - Direct Apply, snapshot CV đã nộp, thay CV, rút Application và danh sách Application của Candidate.
 - Phân công/reassign/unassign Application, Recruitment Pipeline và workspace của Recruiter.
 - Conversation/Message gắn với Application, lịch sử chat và fan-out Message realtime.
 - Candidate Availability, đề xuất lịch phỏng vấn, confirm/decline/cancel và các quy tắc đồng thời liên quan.
-- Notification bền vững, unread count/open, recovery worker và fan-out realtime best-effort.
-- Recruiter gửi/quản lý/revoke Job Invitation; Candidate xem/reject/accept; worker vật chất hóa hết hạn.
+- Notification bền vững, unread count/open, recovery worker và fan-out realtime best-effort; thông báo vận hành cho Company Manager khi Job, Recruiter, Application hoặc Recruitment Team thay đổi.
+- Recruiter gửi/quản lý/revoke Job Invitation, xem lời mời do mình gửi; Candidate xem/reject/accept; các bên đủ quyền preview Invited CV Snapshot; worker vật chất hóa hết hạn.
 - Candidate Saved Jobs; các HTTP entry cho AI matching, đánh giá CV, gợi ý Job và Preview/Commit CV tối ưu.
 - Platform Admin phát announcement và xem thống kê snapshot; Admin–Company support chat đã được loại bỏ, Application chat vẫn hoạt động.
 - Request tracing, error handler tập trung, graceful shutdown và kiểm tra hạ tầng lúc khởi động.
@@ -481,6 +481,16 @@ nghĩa vụ Company submit; startup khởi tạo index mới trước khi chạy
 
 Ba API `/api/job-discovery/*` nhận Guest/Candidate với optional authentication.
 Authenticated Company Staff (Recruiter/Company Manager) và Admin bị từ chối `403`.
+Job list và detail trả thêm `isSaved`, `viewerApplication` (`{ id, status }`
+hoặc `null`) và `viewerPendingInvitationId` (ID hoặc `null`) khi người xem là
+Candidate đã xác thực; Guest không có các field theo người xem này. Invitation
+chỉ được báo là pending khi current-state evaluator vẫn xác nhận `PENDING`.
+Frontend kết hợp các field này với `isAcceptingApplications` để hiển thị
+trạng thái Apply; quyết định Apply vẫn do API tạo Application kiểm tra.
+Đây là mô tả implementation hiện tại: [Product Specification V8](../docs/product/backend/versions/v8-job-discovery.md)
+vẫn cấm trả Application và không bao gồm Invitation trên Job Discovery.
+Projection mới cần được chốt lại ở hợp đồng sản phẩm/API trước khi coi là
+contract chính thức.
 Trang chủ Recruiter `/` chỉ dùng read API nội bộ; Job công ty mở tại
 `/recruiter/jobs/:jobId`. Chi tiết ở
 [Recruiter API contract](../docs/engineering/recruiter-api-contract.md#recruiter-discovery-boundary).
@@ -504,6 +514,7 @@ Trang chủ Recruiter `/` chỉ dùng read API nội bộ; Job công ty mở t�
 | `POST` | `/api/candidate/applications/:applicationId/conversation/messages` | Candidate | Gửi Message |
 | `GET` | `/api/candidate/invitations` | Candidate | Danh sách Job Invitation |
 | `GET` | `/api/candidate/invitations/:invitationId` | Candidate | Chi tiết Job Invitation |
+| `GET` | `/api/candidate/invitations/:invitationId/invited-cv/preview` | Candidate owner | Preview PDF của Invited CV Snapshot đã khóa khi gửi |
 | `POST` | `/api/candidate/invitations/:invitationId/reject` | Candidate | Từ chối Invitation |
 | `POST` | `/api/candidate/invitations/:invitationId/accept` | Candidate | Chấp nhận Invitation và tạo Application |
 
@@ -597,6 +608,8 @@ scope, route và giới hạn verification hiện tại.
 | `POST` | `/api/jobs` | Recruiter | Tạo Job `DRAFT` |
 | `GET` | `/api/jobs/managed` | Recruiter | Job Recruiter đang quản lý |
 | `GET` | `/api/jobs/my-conversations` | Recruiter có quyền lịch sử chat | Inbox phân trang theo quyền đọc hiện tại; hỗ trợ Company freeze |
+| `GET` | `/api/jobs/my-invitations` | Recruiter | Danh sách lời mời do chính mình gửi trong Company hiện tại |
+| `GET` | `/api/jobs/my-invitations/:invitationId/invited-cv/preview` | Recruiter gửi lời mời | Preview PDF của Invited CV Snapshot |
 | `GET` | `/api/jobs/my-applications` | Recruiter | Application được phân công cho mình |
 | `GET` | `/api/jobs/my-applications/:applicationId` | Recruiter | Chi tiết Application được phân công |
 | `GET` | `/api/jobs/my-applications/:applicationId/submitted-cv/preview` | Recruiter | Preview submitted CV |
@@ -629,7 +642,18 @@ scope, route và giới hạn verification hiện tại.
 | `POST` | `/api/jobs/:jobId/invitations` | Recruiter đủ quyền | Gửi Job Invitation |
 | `GET` | `/api/jobs/:jobId/invitations` | Primary Recruiter | Danh sách Invitation của Job |
 | `GET` | `/api/jobs/:jobId/invitations/:invitationId` | Primary Recruiter | Chi tiết Invitation |
+| `GET` | `/api/jobs/:jobId/invitations/:invitationId/invited-cv/preview` | Primary Recruiter | Preview PDF của Invited CV Snapshot |
 | `POST` | `/api/jobs/:jobId/invitations/:invitationId/revoke` | Primary Recruiter | Thu hồi Invitation |
+
+`GET /api/jobs/my-invitations` hỗ trợ `q`, `jobId`, `status`, `sort`, `page`,
+`limit` và `companyId` tùy chọn để kiểm tra tenant. Primary và Supporting đều
+có thể đọc lời mời mình đã gửi, kể cả lời mời terminal; chỉ current Primary
+có quyền xem toàn bộ lời mời của Job và revoke. Các view Invitation trả
+`applicationId` khi lời mời đã được Accept và có Application liên kết;
+view của người gửi còn có `isCurrentPrimary`, `isAssignedToViewer` và
+`canRevoke` theo quyền hiện tại. Ba endpoint preview trả PDF inline từ
+`invitedCvSnapshot` bất biến, không lấy nội dung từ CandidateCV đang sống,
+và dùng `Cache-Control: private, no-store`.
 
 ### Notification
 
@@ -639,6 +663,13 @@ scope, route và giới hạn verification hiện tại.
 | `GET` | `/api/notifications/unread-count` | Authenticated | Số Notification chưa đọc |
 | `GET` | `/api/notifications/:notificationId` | Authenticated | Chi tiết Notification thuộc User |
 | `POST` | `/api/notifications/:notificationId/open` | Authenticated | Đánh dấu Notification đã mở |
+
+Company Manager đủ điều kiện nhận thông báo khi Job được gửi duyệt, Recruiter
+kích hoạt lần đầu, Application mới được tạo hoặc bị bỏ phân công, Recruitment
+Team thay đổi và bàn giao trách nhiệm sau khi khóa/chấm dứt Recruiter hoàn tất.
+Các thông báo này dùng cùng inbox, recovery worker và realtime hiện có; không
+có endpoint riêng cho Manager. Người nhận và nội dung được chụp tại thời điểm
+ghi nguồn; nếu Manager không đủ điều kiện thì không tạo nghĩa vụ thông báo.
 
 ### Route chỉ có ngoài production
 
