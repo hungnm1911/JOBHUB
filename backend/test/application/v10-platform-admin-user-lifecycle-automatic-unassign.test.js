@@ -1,3 +1,4 @@
+import Notification from "../../src/models/notification.model.js";
 import mongoose from "mongoose";
 import {
   afterAll,
@@ -349,6 +350,9 @@ describe("V10 Slice 09 — Platform Admin User LOCK/TERMINATE automatic Unassign
       });
 
       expect(result.status).toBe(lifecycle.status);
+      const cmNotice = await Notification.findOne({recipientUserId: ctx.manager.user._id, applicationId: application._id, type: "APPLICATION_UNASSIGNED"});
+      expect(cmNotice).not.toBeNull(); expect(String(cmNotice.jobId)).toBe(job.id);
+
       expect((await User.findById(ctx.outgoing.user._id).lean()).status).toBe(
         lifecycle.status,
       );

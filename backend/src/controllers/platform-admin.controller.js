@@ -14,7 +14,7 @@ import {
   getCompanyRegistration,
   listCompanyRegistrations,
   lockAccount,
-  lockCompany,
+  terminateCompany,
   rejectCompanyRegistration,
   terminateAccount,
 } from "../services/platform-admin.service.js";
@@ -128,14 +128,14 @@ const approveCompanyRegistrationHandler = async (request, response, next) => {
   }
 };
 
-const lockCompanyHandler = async (request, response, next) => {
+const terminateCompanyHandler = async (request, response, next) => {
   try {
-    const { company, manager } = await lockCompany({
+    const { company, manager } = await terminateCompany({
       companyId: request.params.companyId,
     });
 
     return response.status(200).json({
-      message: "Company locked successfully.",
+      message: "Company terminated successfully.",
       company,
       manager,
     });
@@ -150,7 +150,7 @@ export {
   getCompanyRegistrationHandler,
   listCompanyRegistrationsHandler,
   lockAccountHandler,
-  lockCompanyHandler,
+  terminateCompanyHandler,
   rejectCompanyRegistrationHandler,
   terminateAccountHandler,
 };

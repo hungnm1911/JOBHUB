@@ -40,8 +40,10 @@ const { default: GuestRoute } = await load('routes/components/GuestRoute.jsx')
 const { toPostLoginLocation } = await load('features/authentication/utils.js')
 const { realtimeSocket } = await load('socket/index.js')
 const originalGet = client.get
+const originalPost = client.post
 after(async () => {
   client.get = originalGet
+  client.post = originalPost
   await vite.close()
   dom.window.close()
 })
@@ -102,6 +104,11 @@ async function mount({
   pendingFailure = false,
   empty = false,
   deferred = false,
+  unreadCount = 120,
+  countFailure = false,
+  previewFailure = false,
+  emptyNotifications = false,
+  notificationOverride = {},
 } = {}) {
   store.dispatch(auth.unauthenticated())
   if (signedIn) {
@@ -115,10 +122,41 @@ async function mount({
   const requests = [],
     responses = []
   let fail = pendingFailure
+  let previewFail = previewFailure
+  let remainingUnread = unreadCount
+  const writes = []
+  const notification = {
+    _id: 'notice-1',
+    type: 'PLATFORM_ANNOUNCEMENT',
+    content:
+      'Lịch bảo trì hệ thống vào tối Chủ nhật. Vui lòng lưu các thay đổi đang thực hiện.',
+    createdAt: '2026-11-30T08:00:00Z',
+    readAt: null,
+    ...notificationOverride,
+  }
+  client.post = async (url, body, config) => {
+    writes.push({ url, body, config })
+    notification.readAt = new Date().toISOString()
+    remainingUnread = Math.max(0, remainingUnread - 1)
+    return { data: { notification } }
+  }
+
   client.get = async (url, config = {}) => {
     requests.push({ url, config })
     let data
-    if (url === '/company')
+    if (url === '/notifications/unread-count') {
+      if (countFailure)
+        throw Object.assign(new Error('Unread failed'), { status: 500 })
+      data = { unreadCount: remainingUnread }
+    } else if (url === '/notifications') {
+      if (previewFail)
+        throw Object.assign(new Error('Preview failed'), { status: 500 })
+      data = {
+        notifications: emptyNotifications ? [] : [notification],
+        pagination: pagination(8, emptyNotifications ? 0 : 1),
+        unreadCount: remainingUnread,
+      }
+    } else if (url === '/company')
       data = {
         company: {
           id: 'company',
@@ -154,6 +192,18 @@ async function mount({
         children: [
           ...publicRoutes,
           {
+            path: 'company/recruiters/:recruiterId',
+            element: createElement('h1', null, 'Chi tiết Recruiter'),
+          },
+          {
+            path: 'company/jobs/:jobId',
+            element: createElement('h1', null, 'Chi tiết Job CM'),
+          },
+          {
+            path: 'company/notifications',
+            element: createElement('h1', null, 'Hộp thư Company Manager'),
+          },
+          {
             element: createElement(GuestRoute),
             children: [
               {
@@ -187,8 +237,10 @@ async function mount({
     container,
     router,
     requests,
+    writes,
     recover() {
       fail = false
+      previewFail = false
     },
     async resolve() {
       await act(async () => responses.forEach((resolve) => resolve()))
@@ -221,7 +273,7 @@ test('CM homepage uses authenticated internal reads, BE totals and existing work
         .params,
       { page: 1, limit: 3, sort: '-createdAt' },
     )
-    assert.equal(view.requests.length, 4)
+    assert.equal(view.requests.length, 5)
     assert.ok(
       view.requests.every(
         ({ config }) => config.requiresAuthentication === true,
@@ -271,12 +323,26 @@ test('switching Company Manager identity rereads every tenant-owned resource', a
   try {
     const before = view.requests.length
     await act(async () => {
-      store.dispatch(auth.authenticated({ user: { ...user, id: 'other-manager', fullName: 'Manager Hai' } }))
-      store.dispatch(auth.accountContextResolved({ membership: { ...membership, id: 'other-membership', companyId: 'other-company' } }))
+      store.dispatch(
+        auth.authenticated({
+          user: { ...user, id: 'other-manager', fullName: 'Manager Hai' },
+        }),
+      )
+      store.dispatch(
+        auth.accountContextResolved({
+          membership: {
+            ...membership,
+            id: 'other-membership',
+            companyId: 'other-company',
+          },
+        }),
+      )
     })
-    assert.equal(view.requests.length, before + 4)
+    assert.equal(view.requests.length, before + 5)
     assert.match(view.container.querySelector('h1').textContent, /Manager Hai/)
-  } finally { await view.close() }
+  } finally {
+    await view.close()
+  }
 })
 
 test('login waits for CM context, can recover a failed context and defaults to /', async () => {
@@ -439,19 +505,248 @@ test('focus/reconnect resynchronize all HTTP reads and unmount removes listeners
   try {
     const before = view.requests.length
     await act(async () => window.dispatchEvent(new window.Event('focus')))
-    assert.equal(view.requests.length, before + 4)
-    const handler = realtimeSocket
+    assert.equal(view.requests.length, before + 5)
+    const handlers = realtimeSocket
       .listeners('connect')
-      .find((candidate) => !listeners.has(candidate))
-    assert.ok(handler)
-    await act(async () => handler())
-    assert.equal(view.requests.length, before + 8)
+      .filter((candidate) => !listeners.has(candidate))
+    assert.equal(handlers.length, 2)
+    await act(async () => handlers.forEach((handler) => handler()))
+    assert.equal(view.requests.length, before + 10)
     await view.close()
     closed = true
     assert.equal(realtimeSocket.listeners('connect').length, listeners.size)
     window.dispatchEvent(new window.Event('focus'))
-    assert.equal(view.requests.length, before + 8)
+    assert.equal(view.requests.length, before + 10)
   } finally {
     if (!closed) await view.close()
+  }
+})
+
+test('CM bell follows the account, caps the badge and refreshes on notification/read events', async () => {
+  const view = await mount()
+  try {
+    const nav = view.container.querySelector(
+      'nav[aria-label="Điều hướng chính"]',
+    )
+    const bell = nav.querySelector(
+      'button[aria-label="Thông báo, 120 chưa đọc"]',
+    )
+    assert.ok(bell)
+    assert.equal(bell.getAttribute('aria-expanded'), 'false')
+    assert.equal(bell.textContent, '99+')
+    assert.ok(
+      nav
+        .querySelector('button[aria-label^="Tài khoản:"]')
+        .compareDocumentPosition(bell) & 4,
+    )
+    const before = view.requests.length
+    const constants = await load('utils/constant.js')
+    await act(async () =>
+      window.dispatchEvent(new window.Event(constants.NOTIFICATION_READ_EVENT)),
+    )
+    assert.equal(view.requests.length, before + 1)
+    assert.equal(view.requests.at(-1).url, '/notifications/unread-count')
+  } finally {
+    await view.close()
+  }
+})
+
+test('CM bell hides a zero/unknown badge and stays usable when the unread read fails', async () => {
+  for (const options of [{ unreadCount: 0 }, { countFailure: true }]) {
+    const view = await mount(options)
+    try {
+      const bell = view.container.querySelector(
+        'nav[aria-label="Điều hướng chính"] button[aria-label^="Thông báo"]',
+      )
+      assert.ok(bell)
+      assert.equal(bell.getAttribute('aria-expanded'), 'false')
+      assert.equal(bell.textContent.includes('0'), false)
+      if (options.countFailure) assert.match(bell.title, /Không thể tải/)
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('CM dropdown loads only on opening, marks the owned notification read and restores focus on Escape', async () => {
+  const view = await mount()
+  try {
+    const bell = view.container.querySelector(
+      'button[aria-label="Thông báo, 120 chưa đọc"]',
+    )
+    assert.equal(
+      view.requests.some((r) => r.url === '/notifications'),
+      false,
+    )
+    await act(async () => bell.click())
+    const panel = view.container.querySelector(
+      'section[aria-label="Thông báo mới nhất"]',
+    )
+    assert.ok(panel)
+    assert.equal(bell.getAttribute('aria-expanded'), 'true')
+    assert.deepEqual(
+      view.requests.find((r) => r.url === '/notifications').config.params,
+      { page: 1, limit: 8, sort: '-createdAt' },
+    )
+    assert.match(panel.textContent, /Lịch bảo trì hệ thống/)
+    await act(async () =>
+      [...panel.querySelectorAll('button')]
+        .find((b) => b.textContent === 'Đánh dấu đã đọc')
+        .click(),
+    )
+    assert.equal(view.writes[0].url, '/notifications/notice-1/open')
+    assert.equal(view.writes[0].config.requiresAuthentication, true)
+    assert.match(panel.textContent, /Đã đọc/)
+    assert.ok(
+      view.container.querySelector(
+        'button[aria-label="Thông báo, 119 chưa đọc"]',
+      ),
+    )
+    await act(async () =>
+      document.dispatchEvent(
+        new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      ),
+    )
+    assert.equal(
+      view.container.querySelector('section[aria-label="Thông báo mới nhất"]'),
+      null,
+    )
+    assert.equal(document.activeElement, bell)
+  } finally {
+    await view.close()
+  }
+})
+
+test('CM dropdown view-all navigates without changing read state; outside click closes the preview', async () => {
+  const view = await mount()
+  try {
+    const bell = view.container.querySelector(
+      'button[aria-label="Thông báo, 120 chưa đọc"]',
+    )
+    assert.equal(
+      view.container.querySelector(
+        'nav[aria-label="Điều hướng chính"] a[href="/company/notifications"]',
+      ),
+      null,
+    )
+    await act(async () => bell.click())
+    await act(async () =>
+      document.body.dispatchEvent(
+        new window.Event('pointerdown', { bubbles: true }),
+      ),
+    )
+    assert.equal(bell.getAttribute('aria-expanded'), 'false')
+    await act(async () => bell.click())
+    const all = view.container.querySelector(
+      'section[aria-label="Thông báo mới nhất"] a',
+    )
+    assert.equal(all.textContent, 'Xem tất cả thông báo')
+    await act(async () => all.click())
+    assert.equal(view.router.state.location.pathname, '/company/notifications')
+    assert.equal(view.writes.length, 0)
+    assert.equal(bell.getAttribute('aria-expanded'), 'false')
+  } finally {
+    await view.close()
+  }
+})
+
+test('CM dropdown handles empty/error/retry independently from the header count', async () => {
+  for (const options of [
+    { emptyNotifications: true },
+    { previewFailure: true },
+  ]) {
+    const view = await mount(options)
+    try {
+      await act(async () =>
+        view.container
+          .querySelector('button[aria-label="Thông báo, 120 chưa đọc"]')
+          .click(),
+      )
+      const panel = view.container.querySelector(
+        'section[aria-label="Thông báo mới nhất"]',
+      )
+      if (options.emptyNotifications)
+        assert.match(panel.textContent, /Chưa có thông báo/)
+      else {
+        assert.match(panel.textContent, /Không tải được thông báo/)
+        view.recover()
+        await act(async () => panel.querySelector('button').click())
+        assert.match(panel.textContent, /Lịch bảo trì hệ thống/)
+      }
+      assert.ok(panel.querySelector('a[href="/company/notifications"]'))
+    } finally {
+      await view.close()
+    }
+  }
+})
+
+test('CM operational notification routes use Company destinations and mark only the selected own notice read', async () => {
+  const cases = [
+    [
+      { type: 'JOB_SUBMITTED_FOR_APPROVAL', jobId: 'job-1' },
+      'Xét duyệt Job',
+      '/company/jobs/job-1',
+      '',
+    ],
+    [
+      { type: 'RECRUITER_ACTIVATED', recruiterUserId: 'rec-1' },
+      'Xem Recruiter',
+      '/company/recruiters/rec-1',
+      '',
+    ],
+    [
+      { type: 'DIRECT_APPLICATION_CREATED', jobId: 'job-2' },
+      'Phân công hồ sơ',
+      '/company/jobs/job-2',
+      '?tab=applications',
+    ],
+    [
+      { type: 'APPLICATION_UNASSIGNED', jobId: 'job-2' },
+      'Phân công hồ sơ',
+      '/company/jobs/job-2',
+      '?tab=applications',
+    ],
+    [
+      { type: 'JOB_TEAM_CHANGED', jobId: 'job-3' },
+      'Xem đội tuyển dụng',
+      '/company/jobs/job-3',
+      '?tab=team',
+    ],
+    [
+      { type: 'JOB_TEAM_CHANGED', jobId: 'draft-id', recruiterUserId: 'rec-2' },
+      'Xem bàn giao',
+      '/company/recruiters/rec-2',
+      '',
+    ],
+    [
+      { type: 'RECRUITER_HANDOVER_COMPLETED', recruiterUserId: 'rec-2' },
+      'Xem Recruiter',
+      '/company/recruiters/rec-2',
+      '',
+    ],
+  ]
+  for (const [notificationOverride, label, path, search] of cases) {
+    const view = await mount({ notificationOverride })
+    try {
+      await act(async () =>
+        view.container
+          .querySelector('button[aria-label="Thông báo, 120 chưa đọc"]')
+          .click(),
+      )
+      const panel = view.container.querySelector(
+        'section[aria-label="Thông báo mới nhất"]',
+      )
+      await act(async () =>
+        [...panel.querySelectorAll('button')]
+          .find((b) => b.textContent === label)
+          .click(),
+      )
+      assert.equal(view.router.state.location.pathname, path)
+      assert.equal(view.router.state.location.search, search)
+      assert.equal(view.writes.length, 1)
+      assert.equal(view.writes[0].url, '/notifications/notice-1/open')
+    } finally {
+      await view.close()
+    }
   }
 })

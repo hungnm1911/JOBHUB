@@ -8,7 +8,6 @@ import {
   unlockCompanyRecruiterApi,
 } from '@/apis/company-recruiter.api'
 import { ErrorState, ListSkeleton } from '@/components/common/ListStates'
-import PageHeader from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import {
   ConfirmDialog,
@@ -16,7 +15,13 @@ import {
 } from '@/features/recruiter-workspace/public'
 import { COMPANY_MEMBER_STATUS, USER_STATUS } from '@/utils/constant'
 
-import { companyErrorMessage, recruiterReadiness } from '../utils'
+import CompanyPageHeader from './CompanyPageHeader'
+
+import {
+  companyErrorMessage,
+  recruiterReadiness,
+  recruiterReadinessClass,
+} from '../utils'
 import RecruiterForm from './RecruiterForm'
 
 const actions = {
@@ -70,101 +75,124 @@ function CompanyRecruiterDetail({ recruiterId }) {
   }
   return (
     <div className="space-y-5">
-      <Link
-        className="text-sm text-primary hover:underline"
-        to="/company/recruiters"
-      >
-        ← Danh sách Recruiter
-      </Link>
-      <PageHeader
-        description={recruiterReadiness(recruiter)}
+      <CompanyPageHeader
+        tone="team"
+        backTo="/company/recruiters"
+        backLabel="Đội tuyển dụng"
+        description={
+          <span
+            className={`inline-flex rounded-md border px-2 py-1 text-sm font-medium ${recruiterReadinessClass(
+              recruiter,
+            )}`}
+          >
+            {recruiterReadiness(recruiter)}
+          </span>
+        }
         title={recruiter.fullName}
       />
-      <dl className="grid gap-4 rounded-xl border bg-card p-5 text-sm sm:grid-cols-2">
-        {[
-          ['Email', recruiter.email],
-          ['Tài khoản nền tảng', recruiter.status],
-          ['Membership tại công ty', recruiter.membership.status],
-          [
-            'Thiết lập mật khẩu',
-            recruiter.mustChangePassword ? 'Chưa hoàn tất' : 'Đã hoàn tất',
-          ],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt className="text-muted-foreground">{label}</dt>
-            <dd className="mt-1 break-all">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {!terminated ? (
-        <RecruiterForm
-          key={recruiter.id}
-          onSaved={reload}
-          recruiter={recruiter}
-        />
-      ) : (
-        <p className="text-sm">
-          Tư cách Recruiter đã chấm dứt vĩnh viễn. Mã nhân viên:{' '}
-          {recruiter.membership.employeeCode} · Chức danh:{' '}
-          {recruiter.membership.jobTitle}. Danh tính và lịch sử được giữ lại.
-        </p>
-      )}
-      {!terminated && (
-        <section className="space-y-4 rounded-xl border bg-card p-5">
-          <h2 className="font-semibold">Quản lý truy cập</h2>
-          <div className="flex flex-wrap gap-3">
-            {recruiter.mustChangePassword ? (
-              <Button
-                disabled={
-                  busy || refreshing || recruiter.status !== USER_STATUS.ACTIVE
-                }
-                onClick={() => setPending('resend')}
-                variant="outline"
-              >
-                Gửi lại email kích hoạt
-              </Button>
-            ) : (
-              <Button
-                disabled={busy || refreshing}
-                onClick={() => setPending('reset')}
-                variant="outline"
-              >
-                Gửi email đặt lại mật khẩu
-              </Button>
-            )}
-            {recruiter.membership.status === COMPANY_MEMBER_STATUS.LOCKED ? (
-              <Button
-                disabled={
-                  busy || refreshing || recruiter.status !== USER_STATUS.ACTIVE
-                }
-                onClick={() => setPending('unlock')}
-                variant="outline"
-              >
-                Mở khóa tại công ty
-              </Button>
-            ) : (
-              <Button asChild variant="outline">
-                <Link
-                  to={`/company/recruiters/${recruiter.id}/handover?intent=lock`}
+      <div
+        className={
+          terminated
+            ? 'space-y-6'
+            : 'grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]'
+        }
+      >
+        <div className="min-w-0 space-y-6">
+          <dl className="grid gap-4 rounded-xl border bg-card p-5 text-sm sm:grid-cols-2">
+            {[
+              ['Email', recruiter.email],
+              ['Tài khoản nền tảng', recruiter.status],
+              ['Membership tại công ty', recruiter.membership.status],
+              [
+                'Thiết lập mật khẩu',
+                recruiter.mustChangePassword ? 'Chưa hoàn tất' : 'Đã hoàn tất',
+              ],
+            ].map(([label, value]) => (
+              <div key={label}>
+                <dt className="text-muted-foreground">{label}</dt>
+                <dd className="mt-1 break-all">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {!terminated ? (
+            <RecruiterForm
+              key={recruiter.id}
+              onSaved={reload}
+              recruiter={recruiter}
+            />
+          ) : (
+            <p className="text-sm">
+              Tư cách Recruiter đã chấm dứt vĩnh viễn. Mã nhân viên:{' '}
+              {recruiter.membership.employeeCode} · Chức danh:{' '}
+              {recruiter.membership.jobTitle}. Danh tính và lịch sử được giữ
+              lại.
+            </p>
+          )}
+        </div>
+        {!terminated && (
+          <section
+            data-cm-tone="warning"
+            className="cm-context space-y-4 rounded-xl border p-5"
+          >
+            <h2 className="font-semibold">Quản lý truy cập</h2>
+            <div className="flex flex-col items-start gap-3">
+              {recruiter.mustChangePassword ? (
+                <Button
+                  disabled={
+                    busy ||
+                    refreshing ||
+                    recruiter.status !== USER_STATUS.ACTIVE
+                  }
+                  onClick={() => setPending('resend')}
+                  variant="outline"
                 >
-                  Khóa Recruiter
+                  Gửi lại email kích hoạt
+                </Button>
+              ) : (
+                <Button
+                  disabled={busy || refreshing}
+                  onClick={() => setPending('reset')}
+                  variant="outline"
+                >
+                  Gửi email đặt lại mật khẩu
+                </Button>
+              )}
+              {recruiter.membership.status === COMPANY_MEMBER_STATUS.LOCKED ? (
+                <Button
+                  disabled={
+                    busy ||
+                    refreshing ||
+                    recruiter.status !== USER_STATUS.ACTIVE
+                  }
+                  onClick={() => setPending('unlock')}
+                  variant="outline"
+                >
+                  Mở khóa tại công ty
+                </Button>
+              ) : (
+                <Button asChild variant="outline">
+                  <Link
+                    to={`/company/recruiters/${recruiter.id}/handover?intent=lock`}
+                  >
+                    Khóa Recruiter
+                  </Link>
+                </Button>
+              )}
+              <Button asChild className="text-destructive" variant="outline">
+                <Link
+                  to={`/company/recruiters/${recruiter.id}/handover?intent=terminate`}
+                >
+                  Chấm dứt tư cách Recruiter
                 </Link>
               </Button>
-            )}
-            <Button asChild className="text-destructive" variant="outline">
-              <Link
-                to={`/company/recruiters/${recruiter.id}/handover?intent=terminate`}
-              >
-                Chấm dứt tư cách Recruiter
-              </Link>
-            </Button>
-          </div>
-          <p className="text-sm text-muted-foreground">
-            Khóa hoặc chấm dứt cần kiểm tra bàn giao. Khóa cấp nền tảng có ưu
-            tiên cao hơn membership tại công ty.
-          </p>
-        </section>
-      )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Khóa hoặc chấm dứt cần kiểm tra bàn giao. Khóa cấp nền tảng có ưu
+              tiên cao hơn membership tại công ty.
+            </p>
+          </section>
+        )}
+      </div>
       {feedback && (
         <p
           className={

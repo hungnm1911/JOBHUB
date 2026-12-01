@@ -23,8 +23,23 @@ const RECRUITER_NAV_LINKS = Object.freeze([
   { to: '/recruiter/candidates', label: 'Săn ứng viên' },
 ])
 
+const COMPANY_MANAGER_NAV_LINKS = Object.freeze([
+  { to: '/', label: 'Trang chủ', end: true },
+  { to: '/company/jobs', label: 'Job tuyển dụng' },
+  { to: '/company/recruiters', label: 'Đội tuyển dụng' },
+  { to: '/company/profile', label: 'Hồ sơ công ty' },
+])
+
 // `headerActions` renders after the account menu (recruiter messages and notifications).
-function AppHeader({ accountArea, headerActions = null, isCandidate = false, isRecruiter = false, isCompanyManager = false, homeTo = '/', showDiscoveryAction = true }) {
+function AppHeader({
+  accountArea,
+  headerActions = null,
+  isCandidate = false,
+  isRecruiter = false,
+  isCompanyManager = false,
+  homeTo = '/',
+  showDiscoveryAction = true,
+}) {
   const navLinkClass = ({ isActive }, visibleOnMobile = false) =>
     cn(
       'shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 font-semibold text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring xl:inline-flex',
@@ -35,13 +50,15 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
   const recruiterNavLinkClass = ({ isActive }) =>
     cn(
       'hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex xl:px-2.5 xl:text-sm',
-      isActive && 'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
+      isActive &&
+        'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
     )
 
   const iconLinkClass = ({ isActive }) =>
     cn(
       'relative inline-flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-      isActive && 'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
+      isActive &&
+        'bg-primary/10 text-primary hover:bg-primary/15 hover:text-primary',
     )
 
   return (
@@ -57,7 +74,10 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
 
         <nav
           aria-label="Điều hướng chính"
-          className="flex min-w-0 items-center gap-1.5 text-sm sm:gap-2.5"
+          className={cn(
+            'flex min-w-0 items-center gap-1.5 text-sm sm:gap-2.5',
+            isCompanyManager && 'flex-1',
+          )}
         >
           {isCandidate &&
             CANDIDATE_PRIMARY_NAV_LINKS.map((item) => (
@@ -67,33 +87,60 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
                 to={item.to}
               >
                 {item.label}
-                {item.ai && <Badge className="rounded-sm border-0 px-1.5 font-bold">AI</Badge>}
+                {item.ai && (
+                  <Badge className="rounded-sm border-0 px-1.5 font-bold">
+                    AI
+                  </Badge>
+                )}
               </NavLink>
             ))}
 
           {isRecruiter &&
             RECRUITER_NAV_LINKS.map((item) => (
-              <NavLink className={recruiterNavLinkClass} end={item.end} key={item.to} to={item.to}>
+              <NavLink
+                className={recruiterNavLinkClass}
+                end={item.end}
+                key={item.to}
+                to={item.to}
+              >
                 {item.label}
               </NavLink>
             ))}
 
-          {isCompanyManager && (
-            <div className="hidden items-center gap-3 sm:flex sm:gap-5">
-              <NavLink className={(state) => navLinkClass(state, true)} end to="/">Trang chủ</NavLink>
-              <NavLink className={(state) => navLinkClass(state, true)} to="/company/jobs">Quản lý công ty</NavLink>
+          {isCompanyManager &&
+            COMPANY_MANAGER_NAV_LINKS.map((item) => (
+              <NavLink
+                className={(state) =>
+                  cn(recruiterNavLinkClass(state), 'lg:hidden xl:inline-flex')
+                }
+                end={item.end}
+                key={item.to}
+                to={item.to}
+              >
+                {item.label}
+              </NavLink>
+            ))}
+
+          {!isCandidate &&
+            !isRecruiter &&
+            !isCompanyManager &&
+            showDiscoveryAction && (
+              <Button asChild size="sm" className="shrink-0 font-semibold">
+                <Link to="/jobs">Tìm việc làm</Link>
+              </Button>
+            )}
+
+          {isCompanyManager ? (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              {accountArea}
+              {headerActions}
             </div>
+          ) : (
+            <>
+              {accountArea}
+              {headerActions}
+            </>
           )}
-
-          {!isCandidate && !isRecruiter && !isCompanyManager && showDiscoveryAction && (
-            <Button asChild size="sm" className="shrink-0 font-semibold">
-              <Link to="/jobs">Tìm việc làm</Link>
-            </Button>
-          )}
-
-          {accountArea}
-
-          {headerActions}
 
           {isCandidate && (
             <div className="flex shrink-0 items-center gap-1 border-l pl-2 sm:pl-3">
@@ -120,7 +167,8 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
               className={({ isActive }) =>
                 cn(
                   'inline-flex min-h-9 shrink-0 items-center rounded-md px-2.5 whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                  isActive && 'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
+                  isActive &&
+                    'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
                 )
               }
               end={item.end}
@@ -133,9 +181,25 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
         </nav>
       )}
       {isCompanyManager && (
-        <nav aria-label="Điều hướng Company Manager trên mobile" className="flex flex-wrap gap-x-6 gap-y-2 border-t px-4 py-3 text-sm font-medium sm:hidden">
-          <NavLink className={({ isActive }) => cn('rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring', isActive && 'text-primary')} end to="/">Trang chủ</NavLink>
-          <NavLink className={({ isActive }) => cn('rounded-sm hover:text-primary focus-visible:ring-2 focus-visible:ring-ring', isActive && 'text-primary')} to="/company/jobs">Quản lý công ty</NavLink>
+        <nav
+          aria-label="Điều hướng Company Manager trên mobile"
+          className="mx-auto flex max-w-6xl items-center justify-between gap-1 overflow-x-auto border-t px-4 py-2 text-sm font-semibold sm:px-6 xl:hidden"
+        >
+          {COMPANY_MANAGER_NAV_LINKS.map((item) => (
+            <NavLink
+              className={({ isActive }) =>
+                cn(
+                  'inline-flex min-h-10 shrink-0 items-center rounded-md px-3 whitespace-nowrap text-muted-foreground outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive && 'bg-primary/10 text-primary',
+                )
+              }
+              end={item.end}
+              key={item.to}
+              to={item.to}
+            >
+              {item.label}
+            </NavLink>
+          ))}
         </nav>
       )}
     </header>

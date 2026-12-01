@@ -429,7 +429,7 @@ bao gồm query/body, DTO, phân trang, quyền, lỗi và quy tắc account/mem
 | `GET` | `/api/platform-admin/company-registrations/:companyId` | Platform Admin | Chi tiết hồ sơ Company |
 | `POST` | `/api/platform-admin/company-registrations/:companyId/approve` | Platform Admin | Duyệt hồ sơ Company |
 | `POST` | `/api/platform-admin/company-registrations/:companyId/reject` | Platform Admin | Từ chối hồ sơ Company |
-| `POST` | `/api/platform-admin/companies/:companyId/lock` | Platform Admin | Khóa Company đang hoạt động |
+| `POST` | `/api/platform-admin/companies/:companyId/terminate` | Platform Admin | Chấm dứt hoạt động Company |
 
 ### Admin announcements và statistics (V18)
 
@@ -879,3 +879,18 @@ Preflight chỉ đếm. Migration xóa collection support cũ, notification/even
 loại đã retire và field reference lỗi thời; không động vào chat Application hay
 broadcast. Không tự chạy khi startup. Inbox/recovery đã loại trừ loại cũ ngay cả
 khi migration chưa chạy. Việc cung cấp migration không có nghĩa đã chạy trên DB thật.
+
+
+### Admin termination-only integration (2026-11-30)
+
+- `POST /api/platform-admin/accounts/:userId/terminate`: Candidate hoặc staff có
+  membership RECRUITER; Manager/unresolved staff trả 409, self/Admin trả 403.
+  ACTIVE/LOCKED → TERMINATED; gọi lại TERMINATED để reconcile các hậu quả còn sót.
+  Giữ dữ liệu, thu hồi session; Recruiter automatic Unassign theo V10.
+- `POST /api/platform-admin/companies/:companyId/terminate`: thay hoàn toàn `/lock`
+  cũ (404). Company APPROVED+ACTIVE → APPROVED+LOCKED, Manager → TERMINATED và
+  revoke session Manager trong transaction; giữ dữ liệu, không khôi phục. Request
+  lặp lại trả 409. Tên LOCKED trong DB được giữ nên không có migration.
+- Admin FE không có thao tác khóa/mở khóa. Backend account-lock và CompanyMember
+  lifecycle cũ không bị xóa bởi thay đổi presentation này. FE và BE phải triển khai
+  đồng thời cho Company endpoint mới.

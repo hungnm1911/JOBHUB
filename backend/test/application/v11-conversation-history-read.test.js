@@ -31,7 +31,7 @@ import {
   unassignApplication,
   withdrawApplication,
 } from "../../src/services/application.service.js";
-import { lockCompany } from "../../src/services/platform-admin.service.js";
+import { terminateCompany } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
   createActiveRecruiterContext,
@@ -605,7 +605,7 @@ describe("V11 Slice 05 — Conversation History Read + Authorization Modes", () 
         content: "Frozen history",
       });
 
-      await lockCompany({ companyId: fixture.manager.company._id.toString() });
+      await terminateCompany({ companyId: fixture.manager.company._id.toString() });
       const company = await Company.findById(fixture.manager.company._id);
       expect(company.operationalStatus).toBe(COMPANY_OPERATIONAL_STATUS.LOCKED);
 

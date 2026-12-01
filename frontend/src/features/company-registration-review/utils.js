@@ -1,4 +1,7 @@
-import { COMPANY_APPROVAL_STATUS, COMPANY_OPERATIONAL_STATUS } from '@/utils/constant'
+import {
+  COMPANY_APPROVAL_STATUS,
+  COMPANY_OPERATIONAL_STATUS,
+} from '@/utils/constant'
 
 const REGISTRATION_STAGE = Object.freeze({
   PENDING: 'pending',
@@ -22,7 +25,7 @@ const REGISTRATION_STAGE_META = Object.freeze({
     className: 'bg-primary text-primary-foreground',
   },
   [REGISTRATION_STAGE.LOCKED]: {
-    label: 'Đã khóa',
+    label: 'Đã chấm dứt',
     className: 'bg-destructive/10 text-destructive',
   },
   [REGISTRATION_STAGE.REJECTED]: {

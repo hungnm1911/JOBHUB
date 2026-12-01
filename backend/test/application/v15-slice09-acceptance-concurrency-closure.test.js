@@ -68,7 +68,7 @@ import {
 import * as notificationService from "../../src/services/notification.service.js";
 import {
   lockAccount,
-  lockCompany,
+  terminateCompany,
 } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
@@ -1573,7 +1573,7 @@ describe("V15 Slice 09 — Acceptance + concurrency closure", () => {
             invitationId: sent.id.toString(),
           }),
         mutate: () =>
-          lockCompany({
+          terminateCompany({
             companyId: context.manager.company._id.toString(),
           }),
       });
@@ -1594,7 +1594,7 @@ describe("V15 Slice 09 — Acceptance + concurrency closure", () => {
             invitationId: sent.id.toString(),
           }),
         mutate: () =>
-          lockCompany({
+          terminateCompany({
             companyId: context.manager.company._id.toString(),
           }),
       });

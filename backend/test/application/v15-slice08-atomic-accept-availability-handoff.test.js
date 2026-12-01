@@ -425,8 +425,13 @@ describe("V15 Slice 08 — Atomic Accept + Availability Handoff", () => {
         application._id.toString(),
       );
       expect(createdEvent.jobInvitationId.toString()).toBe(sent.id.toString());
-      expect(createdEvent.recipients[0].recipientUserId.toString()).toBe(
-        context.recruiter.user._id.toString(),
+      expect(createdEvent.jobId.toString()).toBe(context.job._id.toString());
+      expect(createdEvent.recipients).toHaveLength(2);
+      expect(createdEvent.recipients.map((r) => r.recipientUserId.toString())).toEqual(
+        expect.arrayContaining([
+          context.recruiter.user._id.toString(),
+          context.manager.user._id.toString(),
+        ]),
       );
 
       const availabilityEvents = await NotificationEvent.find({

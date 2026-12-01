@@ -180,7 +180,7 @@ describe("POST /api/platform-admin/accounts/:userId/terminate", () => {
     expect(targetSessions).toHaveLength(0);
   });
 
-  it("terminates eligible COMPANY_STAFF targets", async () => {
+  it("rejects unresolved COMPANY_STAFF targets without changing their status", async () => {
     const agent = createTestAgent();
 
     await createVerifiedUser({
@@ -200,11 +200,8 @@ describe("POST /api/platform-admin/accounts/:userId/terminate", () => {
       .post(`/api/platform-admin/accounts/${targetUser._id.toString()}/terminate`)
       .set("Authorization", `Bearer ${adminAccessToken}`);
 
-    expect(response.status).toBe(200);
-    expect(response.body.user).toMatchObject({
-      role: USER_ROLE.COMPANY_STAFF,
-      status: USER_STATUS.TERMINATED,
-    });
+    expect(response.status).toBe(409);
+    expect((await User.findById(targetUser._id)).status).toBe(USER_STATUS.ACTIVE);
   });
 
   it("requires Platform Admin authorization", async () => {

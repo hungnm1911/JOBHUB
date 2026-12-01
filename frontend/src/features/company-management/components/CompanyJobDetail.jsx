@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import {
   approveCompanyJobApi,
@@ -8,7 +8,6 @@ import {
   rejectCompanyJobApi,
 } from '@/apis/recruiter-job.api'
 import { ErrorState, ListSkeleton } from '@/components/common/ListStates'
-import PageHeader from '@/components/common/PageHeader'
 import { Button } from '@/components/ui/button'
 import {
   ConfirmDialog,
@@ -20,6 +19,8 @@ import {
 } from '@/features/recruiter-workspace/public'
 import { cn } from '@/lib/utils'
 import { FLASH_MESSAGE_TYPE, JOB_STATUS } from '@/utils/constant'
+
+import CompanyPageHeader from './CompanyPageHeader'
 
 import { companyErrorMessage } from '../utils'
 import CompanyJobApplications from './CompanyJobApplications'
@@ -106,10 +107,9 @@ function CompanyJobDetail({ jobId }) {
   }
   return (
     <div className="space-y-5">
-      <Link className="text-sm text-primary hover:underline" to="/company/jobs">
-        ← Danh sách Job
-      </Link>
-      <PageHeader
+      <CompanyPageHeader
+        backTo="/company/jobs"
+        backLabel="Danh sách Job"
         actions={<JobStatusBadge status={status} />}
         title={job.title}
       />
@@ -129,47 +129,71 @@ function CompanyJobDetail({ jobId }) {
           {failure}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {status === JOB_STATUS.PENDING_APPROVAL && (
-          <>
-            <Button
-              disabled={busy || resource.refreshing}
-              onClick={() => setPending('approve')}
-            >
-              Duyệt và đăng Job
-            </Button>
-            <Button
-              className="text-destructive"
-              disabled={busy || resource.refreshing}
-              onClick={() => setPending('reject')}
-              variant="outline"
-            >
-              Từ chối và xóa Job
-            </Button>
-          </>
-        )}
-        {status === JOB_STATUS.PUBLISHED && (
-          <Button
-            className="text-destructive"
-            disabled={busy || resource.refreshing}
-            onClick={() => setPending('close')}
-            variant="outline"
-          >
-            Đóng Job
-          </Button>
-        )}
-      </div>
+      {(status === JOB_STATUS.PENDING_APPROVAL ||
+        status === JOB_STATUS.PUBLISHED) && (
+        <section
+          data-cm-tone={
+            status === JOB_STATUS.PENDING_APPROVAL ? 'warning' : 'success'
+          }
+          className="cm-context flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5"
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold">
+              {status === JOB_STATUS.PENDING_APPROVAL
+                ? 'Quyết định xét duyệt'
+                : 'Trạng thái đăng tuyển'}
+            </h2>
+            <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
+              {status === JOB_STATUS.PENDING_APPROVAL
+                ? 'Kiểm tra nội dung và đội phụ trách trước khi công khai. Job bị từ chối sẽ bị xóa vĩnh viễn.'
+                : 'Job đang nhận hồ sơ. Đóng Job sẽ dừng ứng tuyển mới và không thể mở lại.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {status === JOB_STATUS.PENDING_APPROVAL && (
+              <>
+                <Button
+                  disabled={busy || resource.refreshing}
+                  onClick={() => setPending('approve')}
+                >
+                  Duyệt và đăng Job
+                </Button>
+                <Button
+                  className="text-destructive"
+                  disabled={busy || resource.refreshing}
+                  onClick={() => setPending('reject')}
+                  variant="outline"
+                >
+                  Từ chối và xóa Job
+                </Button>
+              </>
+            )}
+            {status === JOB_STATUS.PUBLISHED && (
+              <Button
+                className="text-destructive"
+                disabled={busy || resource.refreshing}
+                onClick={() => setPending('close')}
+                variant="outline"
+              >
+                Đóng Job
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
       <nav
         aria-label="Các mục quản lý Job"
-        className="flex flex-wrap gap-1 border-b"
+        className="flex flex-wrap gap-2 rounded-xl border bg-card px-4"
       >
         {tabs.map((item) => (
           <button
             aria-current={tab === item.key ? 'page' : undefined}
             className={cn(
-              'border-b-2 px-3 py-2.5 text-sm',
+              'min-h-12 border-b-2 px-3 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
               tab === item.key
-                ? 'border-primary font-semibold text-primary'
+                ? item.key === 'team'
+                  ? 'border-violet-600 bg-violet-50 font-semibold text-violet-900'
+                  : 'border-sky-600 bg-sky-50 font-semibold text-sky-900'
                 : 'border-transparent text-muted-foreground',
             )}
             key={item.key}

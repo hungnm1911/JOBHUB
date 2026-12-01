@@ -2,6 +2,11 @@
 
 ## Current project state
 
+2026-11-30: F10 HTTP/service naming is now Company termination:
+`POST /api/platform-admin/companies/:companyId/terminate` replaces `/lock` (404).
+Transaction/source guards remain; Company persists LOCKED and Manager TERMINATED,
+Manager sessions are revoked and data/history retained. No migration/reactivation.
+
 V2 Admin phases 2–3 are implemented and verified (2026-11-27): F04 registration search now includes current Manager fullName/email through CompanyMember; registration summary returns total and the five review-stage counts across all submitted registrations.
 
 - Platform Admin Companies list/detail includes NOT_SUBMITTED and current Company plus public manager summary. Submitted registration search remains snapshot-based for Company fields, adds current Manager name/email, and filters before count/sort/pagination without duplicates. The new summary read is unfiltered/unpaginated and shares the submitted predicate; see the [API contract](../../engineering/v1-v4-api-contract.md#platform-admin-integration-15-endpoints).
@@ -44,6 +49,14 @@ V2 Admin phases 2–3 are implemented and verified (2026-11-27): F04 registratio
 - **Implemented; verified:** V2 acceptance finding #8 — onboarding `GET /api/company` now enforces the F02 lifecycle boundary `NOT_SUBMITTED + INACTIVE` (mirroring F09 active GET `APPROVED + ACTIVE`); onboarding authentication cannot read `PENDING`, `REJECTED`, or `APPROVED + INACTIVE` Company state through that route.
 
 ## Verification status
+
+- 2026-11-30: full backend gate `npm run verify:agent -- -- --maxWorkers=2`
+  passed 227 files / 2,282 tests; ARCH-001–019 passed, ESLint zero errors with
+  two pre-existing warnings. Company suite exercises the new endpoint, retained
+  data/session/transaction rules and old lock route 404. User suite covers direct
+  Manager/unresolved-staff rejection and existing termination/session semantics.
+  Chrome temporary real-stack checks passed Candidate and Company termination;
+  no real deployment database was modified. The user has authorized commit/push on `minhnd`.
 
 - 2026-11-27 phases 2–3: `npm test -- test/auth/platform-admin-registration-search-summary.test.js test/auth/v2-v3-api-completion.test.js test/auth/platform-admin-company-registrations.test.js` passed 3 files / 18 tests. Coverage includes current Manager name/email, literal matching, full-dataset filtering/count/sort/pagination, duplicate prevention, snapshot/current-profile distinction, Recruiter/draft exclusion, all five summary states beyond a 20-record page, zero data, state refresh after reject, read-only Company/snapshot behavior, authorization and strict queries (including an empty query key). The common `npm run verify:agent` gate passed; totals and runtime limitations are in [Platform and operations](platform-and-operations.md). Route/README/integration inventory matched 15/15 endpoints and `git diff --check` passed. No persistence/index/migration, lifecycle or Frontend change was introduced.
 - Focused completion run: five files / 39 tests passed (`v1-api-completion`, `v2-v3-api-completion`, `v3-recruiter-password-reset`, `v3-acceptance`, `v4-optional-pagination`). After reusing the existing regex helper, the two affected completion suites passed again (16/16).

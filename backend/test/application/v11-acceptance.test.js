@@ -36,7 +36,7 @@ import {
 } from "../../src/services/application.service.js";
 import {
   lockAccount,
-  lockCompany,
+  terminateCompany,
 } from "../../src/services/platform-admin.service.js";
 import {
   createActiveCompanyManagerContext,
@@ -681,7 +681,7 @@ describe("V11 Slice 07 — Final acceptance + regression closure", () => {
         conversationId: fixture.conversation._id,
       });
 
-      await lockCompany({
+      await terminateCompany({
         companyId: fixture.manager.company._id.toString(),
       });
 
@@ -1302,7 +1302,7 @@ describe("V11 Slice 07 — Final acceptance + regression closure", () => {
       lockGate.release();
       await lockSendPromise;
 
-      await lockCompany({
+      await terminateCompany({
         companyId: lockFixture.manager.company._id.toString(),
       });
 

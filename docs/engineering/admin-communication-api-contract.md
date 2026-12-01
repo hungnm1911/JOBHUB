@@ -31,3 +31,27 @@ Historical retired notifications do not appear in inbox/count or materialize aga
 
 Existing Admin account/Company/Recruiter/category endpoints remain defined in
 v1-v4-api-contract.md; V18 FE must consume those current shapes without mock data.
+
+## Company Manager operational inbox — 2026-11-30
+
+Approved V13 F12 extends the existing recipient inbox API; endpoints, auth,
+query controls, read mutation and realtime envelope remain unchanged.
+New types: `JOB_SUBMITTED_FOR_APPROVAL`, `RECRUITER_ACTIVATED`,
+`JOB_TEAM_CHANGED`, `RECRUITER_HANDOVER_COMPLETED`. Existing
+`DIRECT_APPLICATION_CREATED`, `INVITED_APPLICATION_CREATED` and
+`APPLICATION_UNASSIGNED` also snapshot an eligible same-Company CM.
+
+Notification payloads add nullable immutable `jobId` and `recruiterUserId`
+(User identity, not CompanyMember identity). Reference eligibility is defined
+in the V13 Data Contract CM extension. Older records may omit both fields.
+The shared Admin inbox/bell retain their default behavior; CM presentation
+uses `features/company-management/notification-utils.js` through its public
+entry for labels, filters and target links. Opening a target marks only the
+owned Notification read through the existing API before navigating.
+
+Job submission opens `/company/jobs/:jobId`; Application cases open
+`?tab=applications`; team changes open `?tab=team`. Activation/completed
+handover open `/company/recruiters/:recruiterUserId`. Forced DRAFT team
+changes also use Recruiter detail, with no DRAFT title/content disclosure.
+Target reads still enforce current Backend authority. Historical items with
+no usable source reference remain readable without an invented destination.

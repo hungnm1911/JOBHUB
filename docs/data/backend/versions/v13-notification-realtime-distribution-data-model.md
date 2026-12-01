@@ -2624,3 +2624,32 @@ Data Contract thắng
 ```
 
 cho tới khi canonical contract được con người cập nhật và phê duyệt lại.
+
+## CM operational extension — approved 2026-11-30
+
+Supports V13 F12. Add immutable nullable `jobId` (Job ref) and `recruiterUserId`
+(User ref) to NotificationEvent and materialized Notification. No new collection,
+index or stored delivery counter. Existing documents retain null defaults.
+
+Reference matrix (all refs not allowed below must be null):
+- JOB_SUBMITTED_FOR_APPROVAL, JOB_TEAM_CHANGED: companyId + jobId required.
+  JOB_TEAM_CHANGED may carry recruiterUserId for a DRAFT forced handover,
+  allowing navigation to Recruiter detail without opening DRAFT content.
+- RECRUITER_ACTIVATED, RECRUITER_HANDOVER_COMPLETED: companyId + recruiterUserId
+  required, jobId null. Retain User identity through membership termination.
+- DIRECT_APPLICATION_CREATED, APPLICATION_UNASSIGNED,
+  INVITED_APPLICATION_CREATED: existing required refs remain; jobId is optional
+  for compatibility and supplied on new writes for CM navigation. CompanyId and
+  recruiterUserId remain null. All other existing types prohibit the new refs.
+
+CM is snapshotted from the source Company's membership/User, not notification
+recovery. New management receipt types permit the actor as recipient; existing
+Application event actor exclusion is retained. Job submit and activation keys
+use immutable source identity; team and handover keys use one mutation identity
+allocated before transaction retry. Rejected/no-op writes create no obligation.
+
+The explicitly requested development QA backfill uses ten stable
+`anphuc-cm-operational-20261130:<slot>` event keys and only the An Phúc CM
+recipient. Source references must resolve within that Company. These are
+separate historical projections, not modifications to prior events or source
+state. Repeating the seed must not duplicate events or reset `readAt`.

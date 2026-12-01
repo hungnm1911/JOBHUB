@@ -1571,3 +1571,12 @@ Theo yêu cầu triển khai giai đoạn 2 và 3 của người dùng, F04 đư
 - Platform Admin có normal ACTIVE authentication được đọc summary của toàn bộ hồ sơ đã submit: tổng số, chờ duyệt (PENDING+INACTIVE), chờ kích hoạt (APPROVED+INACTIVE), đang hoạt động (APPROVED+ACTIVE), đã từ chối (REJECTED+INACTIVE), đã khóa (APPROVED+LOCKED). Khi rỗng, tất cả số đếm bằng 0; tổng bằng tổng 5 nhóm trạng thái hợp lệ.
 - Summary không nhận query/filter/pagination; không phụ thuộc trang danh sách hoặc ô tìm kiếm hiện tại. Chỉ tính hồ sơ có submittedAt/reviewSnapshot và approvalStatus khác NOT_SUBMITTED, bao gồm Company đã bị khóa. Không trả danh tính hoặc hồ sơ trong summary.
 - Đây là tổng quan hồ sơ xét duyệt thuộc F04, không phải dashboard tuyển dụng/toàn nền tảng. BR-14, BR-19, BR-20 và các lifecycle invariant tiếp tục áp dụng. Không thay đổi Company/User/CompanyMember, approve/reject, activation, snapshot, quyền Company hoặc phạm vi F11 đọc Company hiện tại.
+
+## Company termination naming amendment — approved 2026-11-30
+
+F10 is presented as permanent Company termination, not temporary lock. Its sole
+HTTP mutation is POST /api/platform-admin/companies/:companyId/terminate; the old
+/lock path is removed. Existing source/transaction rules remain: APPROVED+ACTIVE
+Company becomes APPROVED+LOCKED, ACTIVE Manager becomes TERMINATED, Manager
+sessions revoked, data/history retained, no unlock/reactivation. LOCKED remains
+the persisted Company enum; no migration or cascading deletion is introduced.

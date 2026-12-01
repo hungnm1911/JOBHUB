@@ -34,7 +34,7 @@ import {
 } from "../../src/services/job.service.js";
 import {
   lockAccount,
-  lockCompany,
+  terminateCompany,
 } from "../../src/services/platform-admin.service.js";
 import {
   lockRecruiter,
@@ -367,7 +367,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     });
 
     await barrier.awaitReady();
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
     barrier.release();
 
     await expect(pipelinePromise).rejects.toMatchObject({ statusCode: 409 });
@@ -397,7 +397,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     );
 
     const barrier = installCompanyLockSaveBarrier();
-    const lockPromise = lockCompany({
+    const lockPromise = terminateCompany({
       companyId: ctx.manager.company._id.toString(),
     });
 
@@ -452,7 +452,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     });
 
     await barrier.awaitReady();
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
     barrier.release();
 
     await expect(assignPromise).rejects.toMatchObject({ statusCode: 409 });
@@ -476,7 +476,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     });
 
     const barrier = installCompanyLockSaveBarrier();
-    const lockPromise = lockCompany({
+    const lockPromise = terminateCompany({
       companyId: ctx.manager.company._id.toString(),
     });
 
@@ -544,7 +544,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     });
 
     await barrier.awaitReady();
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
     barrier.release();
 
     await expect(reassignPromise).rejects.toMatchObject({ statusCode: 409 });
@@ -957,7 +957,7 @@ describe("V10 Final Acceptance H3 — TX-02 multi-dimension Assignee eligibility
     });
     const before = snapshotFields(await Application.findById(application._id));
 
-    await lockCompany({ companyId: ctx.manager.company._id.toString() });
+    await terminateCompany({ companyId: ctx.manager.company._id.toString() });
 
     const after = snapshotFields(await Application.findById(application._id));
     expect(after).toEqual(before);

@@ -1,3 +1,4 @@
+import { getCompanyManagerNotificationRecipient } from "./notification.service.js";
 import { escapeRegex } from "../utils/escape-regex.js";
 import mongoose from "mongoose";
 
@@ -3191,6 +3192,7 @@ const createAssignmentNotificationEvent = async ({
 } = {}) => {
   const jobTitle = job?.title ?? "this position";
   const recipientsByUserId = new Map();
+  let managerJobId = null;
   const addRecipient = (recipientUserId, content) => {
     if (
       recipientUserId == null ||
@@ -3241,6 +3243,12 @@ const createAssignmentNotificationEvent = async ({
     throw new Error("Unsupported Assignment Notification type");
   }
 
+  if (type === NOTIFICATION_TYPE.APPLICATION_UNASSIGNED) {
+    const sourceJob = job ?? await Job.findById(application.jobId).select("companyId title").session(session);
+    managerJobId = sourceJob?._id ?? application.jobId;
+    const managerRecipient = await getCompanyManagerNotificationRecipient({companyId: sourceJob?.companyId, actorUserId, content: `Một hồ sơ của Job “${sourceJob?.title ?? jobTitle}” đã về Chưa phân công. Vui lòng bố trí người tiếp tục xử lý.`, session});
+    if (managerRecipient) recipientsByUserId.set(String(managerRecipient.recipientUserId), managerRecipient);
+  }
   if (recipientsByUserId.size === 0) {
     return null;
   }
@@ -3250,6 +3258,7 @@ const createAssignmentNotificationEvent = async ({
     type,
     actorUserId,
     applicationId: application._id,
+    jobId: managerJobId,
     recipients: [...recipientsByUserId.values()],
     session,
   });
@@ -6336,13 +6345,12 @@ const directApplyToJob = async ({
 
   try {
     const capturedAt = new Date();
-    const { snapshot: submittedCvSnapshot, storageKey } = await captureCvSnapshot(
-      {
+    const { snapshot: submittedCvSnapshot, storageKey } =
+      await captureCvSnapshot({
         candidateCv,
         capturedAt,
         storage: APPLICATION_CV_SNAPSHOT_STORAGE,
-      },
-    );
+      });
     uploadedSnapshotStorageKey = storageKey;
 
     const session = await mongoose.startSession();
@@ -6384,7 +6392,10 @@ const directApplyToJob = async ({
         }).session(session);
 
         if (!primaryRecruiter) {
-          throw new AppError(409, "Job Primary Recruiter is no longer available");
+          throw new AppError(
+            409,
+            "Job Primary Recruiter is no longer available",
+          );
         }
 
         [application] = await Application.create(
@@ -6427,14 +6438,27 @@ const directApplyToJob = async ({
           `A new application for ${currentJob.title} is awaiting assignment.`,
         );
 
-        const { event: createdApplicationEvent } = await createNotificationEvent({
-          eventKey: `direct-application-created:${application._id.toString()}`,
-          type: NOTIFICATION_TYPE.DIRECT_APPLICATION_CREATED,
+        const managerRecipient = await getCompanyManagerNotificationRecipient({
+          companyId: currentJob.companyId,
           actorUserId: candidateUserId,
-          applicationId: application._id,
-          recipients: [...recipientsByUserId.values()],
+          content: `Job “${currentJob.title}” có hồ sơ ứng tuyển mới, đang chờ phân công người xử lý.`,
           session,
         });
+        if (managerRecipient)
+          addRecipient(
+            managerRecipient.recipientUserId,
+            managerRecipient.content,
+          );
+        const { event: createdApplicationEvent } =
+          await createNotificationEvent({
+            eventKey: `direct-application-created:${application._id.toString()}`,
+            jobId: currentJob._id,
+            type: NOTIFICATION_TYPE.DIRECT_APPLICATION_CREATED,
+            actorUserId: candidateUserId,
+            applicationId: application._id,
+            recipients: [...recipientsByUserId.values()],
+            session,
+          });
         notificationEvents.push(createdApplicationEvent);
       });
     } finally {

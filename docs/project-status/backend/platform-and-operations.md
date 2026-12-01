@@ -2,6 +2,25 @@
 
 ## Current project state
 
+2026-11-30: CM operational Notification integration passes the common Backend
+`npm run verify:agent` gate: **228 files / 2,288 tests**, ARCH-001–ARCH-019,
+ESLint 0 errors / 2 existing warnings, exit 0. The separate Frontend gate passes
+179 tests, lint and production build. Scoped behavior and evidence are in
+[V13](v13-notification-realtime-distribution.md) and
+[Company Manager workspace](../frontend/company-manager-workspace.md).
+
+2026-11-30: An Phúc development fixtures were additively enriched with three
+Recruiters, 12 Jobs and 57 Applications. Its current totals are 39 Recruiters,
+60 Jobs and 318 Applications. Real Express/Atlas read verification passed;
+existing records and credentials were preserved. The user declined global
+sample announcements. A later explicit CM-only request added ten operational
+Notification projections (8 unread / 2 read) for Nguyễn Minh Anh using existing
+An Phúc source records; no Announcement or other actor's inbox was seeded.
+Real Express/Atlas verification covers list, unread, own detail, per-type filters
+and linked Job/Recruiter reads. Repeating the seed preserves exactly ten items
+and their read state. Script/guide: `work/company-manager-seed/notifications.mjs`
+and `work/company-manager-seed/THONG-BAO.md`.
+
 2026-11-29: The public Backend Render Docker deployment at
 `https://jobhub-server-production.onrender.com/api/` responds with HTTP 200
 JSON. The separate Vercel frontend at `https://jobhub-vn.vercel.app/` responds
@@ -181,6 +200,19 @@ and its injected AI Kit logger.
 
 ## Operational provisioning
 
+- **2026-11-30 An Phúc enrichment:** `work/company-manager-seed/enrich.mjs`
+  adds Nguyễn Hồng Phương, Trần Gia Bảo and Lê Minh Nguyệt; three Job copies
+  each for pending/published/closed/expired product groups; 57 Applications;
+  54 Conversations/162 Messages; 21 Availability/21 Interview schedules.
+  Existing Candidate-owned snapshot/PDF identities are reused; no fake file
+  was created. New descriptions cover budgeting, loyalty, supplier and
+  warehouse products. All inserts use deterministic new identities and one
+  transaction; an applied private manifest prevents resetting manual progress.
+  New-account credentials stay only in the ignored 0600 manifest. The user
+  explicitly chose An Phúc data only, without sample notifications; there was
+  no global announcement, SMTP, AI call or new asset upload. The guide and ID
+  inventory are `BO-SUNG.md` and `SCENARIOS-EXTRA.json` beside the script.
+
 - **Render Backend and Vercel Frontend publicly reachable 2026-11-29:**
   Render Docker serves `https://jobhub-server-production.onrender.com/api/`;
   Vercel serves `https://jobhub-vn.vercel.app/` from `frontend/` without Docker.
@@ -324,6 +356,24 @@ and its injected AI Kit logger.
 - **Documented only:** repository-level and backend-specific agent contracts exist.
 
 ## Verification status
+
+- 2026-11-30 An Phúc enrichment: operational dry-run, apply and final verify
+  passed canonical model/local invariants, collision checks and transactional
+  Atlas creation. Final HTTP reads passed for all 12 new Job details and nine
+  Application lists, Recruiter list, and own Notification list/search/read-state
+  filters/count. CM Notification total/unread remained 0/0 as requested.
+  Totals: 60 Jobs, 39 Recruiters and 318 Applications. Temporary verification
+  sessions were deleted. Both new `.mjs` files passed scoped ESLint with zero
+  warnings/errors; public seed files contain no new password. No Backend runtime
+  source, dependency or schema changed, so the common Backend gate was not
+  rerun. Frontend dropdown gate/browser evidence is in the CM Frontend leaf.
+
+- 2026-11-30 Admin termination-only change: host Node 24 common gate
+  `npm run verify:agent -- -- --maxWorkers=2` passed 227 files / 2,282 tests,
+  ARCH-001–019, ESLint zero errors/two existing warnings. Temporary MongoDB
+  databases were used; live providers/production deployment are not verified.
+  FE common gate separately passed with the existing navigator compatibility
+  flag; Chrome temporary-stack checks passed. Commit/push delivery on `minhnd` is now user-authorized.
 
 - 2026-11-29 documentation/deployment check: `curl -L` returned `200
   application/json` from Render `/api/` and `200 text/html` from Vercel `/`.

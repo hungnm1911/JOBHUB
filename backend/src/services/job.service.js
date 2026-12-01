@@ -1,3 +1,5 @@
+import { createCompanyManagerNotificationEvent, materializeNotificationEventBestEffort } from "./notification.service.js";
+import NOTIFICATION_TYPE from "../constants/notification-type.js";
 import mongoose from "mongoose";
 
 import CATEGORY_LEVEL from "../constants/category-level.js";
@@ -1416,44 +1418,63 @@ const submitDraftJob = async ({
   // remain unchanged. Bind the write to the validated submit-relevant content
   // snapshot (plus updatedAt as a cheap revision hint). Content equality is
   // required because timestamp resolution alone cannot prove content identity.
-  const updatedJob = await Job.findOneAndUpdate(
-    {
-      _id: job._id,
-      companyId: context.companyId,
-      primaryRecruiterCompanyMemberId: context.membership._id,
-      status: JOB_STATUS.DRAFT,
-      updatedAt: job.updatedAt,
-      ...buildValidatedDraftContentMatch(job),
-    },
-    {
-      $set: {
-        status: JOB_STATUS.PENDING_APPROVAL,
-      },
-    },
-    {
-      returnDocument: "after",
-      runValidators: true,
-    },
-  );
-
-  if (!updatedJob) {
-    const currentJob = await Job.findById(job._id).select("status").lean();
-
-    if (currentJob?.status === JOB_STATUS.DRAFT) {
-      throw new AppError(
-        409,
-        "Job content changed before submit could complete",
+  const session = await mongoose.startSession();
+  let updatedJob, notificationEvent;
+  try {
+    await session.withTransaction(async () => {
+      updatedJob = await Job.findOneAndUpdate(
         {
-          field: "content",
+          _id: job._id,
+          companyId: context.companyId,
+          primaryRecruiterCompanyMemberId: context.membership._id,
+          status: JOB_STATUS.DRAFT,
+          updatedAt: job.updatedAt,
+          ...buildValidatedDraftContentMatch(job),
+        },
+        {
+          $set: {
+            status: JOB_STATUS.PENDING_APPROVAL,
+          },
+        },
+        {
+          returnDocument: "after",
+          runValidators: true,
+          session,
         },
       );
-    }
 
-    throw new AppError(409, "Job can only be submitted while DRAFT", {
-      field: "status",
+      if (!updatedJob) {
+        const currentJob = await Job.findById(job._id).select("status").lean();
+
+        if (currentJob?.status === JOB_STATUS.DRAFT) {
+          throw new AppError(
+            409,
+            "Job content changed before submit could complete",
+            {
+              field: "content",
+            },
+          );
+        }
+
+        throw new AppError(409, "Job can only be submitted while DRAFT", {
+          field: "status",
+        });
+      }
+
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-job-submitted:${updatedJob._id}`,
+        type: NOTIFICATION_TYPE.JOB_SUBMITTED_FOR_APPROVAL,
+        companyId: context.companyId,
+        jobId: updatedJob._id,
+        actorUserId: recruiterUser._id,
+        content: `Job “${updatedJob.title}” vừa được gửi chờ duyệt. Vui lòng kiểm tra nội dung trước khi đăng tuyển.`,
+        session,
+      });
     });
+  } finally {
+    await session.endSession();
   }
-
+  await materializeNotificationEventBestEffort(notificationEvent);
   return toPublicJob(updatedJob);
 };
 
@@ -2689,6 +2710,8 @@ const addSupportingRecruiter = async ({
     );
   }
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let updatedJob;
 
@@ -2835,10 +2858,16 @@ const addSupportingRecruiter = async ({
           { field: "status" },
         );
       }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-team:${mutationId}`, type: NOTIFICATION_TYPE.JOB_TEAM_CHANGED,
+        companyId: updatedJob.companyId, jobId: updatedJob._id, actorUserId: actorUser._id,
+        content: `Đội tuyển dụng đã thêm thành viên hỗ trợ cho Job “${updatedJob.title}”. Kiểm tra đội tuyển dụng và các hồ sơ cần phân công.`, session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   return {
     jobId: updatedJob._id.toString(),
@@ -2949,6 +2978,8 @@ const removeSupportingRecruiter = async ({
     outgoingCompanyMemberId: supportingRecruiterCompanyMemberId,
   });
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let updatedJob;
 
@@ -3028,10 +3059,16 @@ const removeSupportingRecruiter = async ({
           { field: "status" },
         );
       }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-team:${mutationId}`, type: NOTIFICATION_TYPE.JOB_TEAM_CHANGED,
+        companyId: updatedJob.companyId, jobId: updatedJob._id, actorUserId: actorUser._id,
+        content: `Đội tuyển dụng đã gỡ thành viên hỗ trợ cho Job “${updatedJob.title}”. Kiểm tra đội tuyển dụng và các hồ sơ cần phân công.`, session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   await materializePendingJobInvitationsAfterSourceBestEffort({
     filter: {
@@ -3062,10 +3099,17 @@ const replacePrimaryRecruiter = async ({
   newPrimaryCompanyMemberId,
   keepOldPrimaryAsSupporting,
 } = {}) => {
-  if (keepOldPrimaryAsSupporting === undefined || keepOldPrimaryAsSupporting === null) {
-    throw new AppError(400, "keepOldPrimaryAsSupporting is required — Company Manager must choose the outcome of the current Primary Recruiter", {
-      field: "keepOldPrimaryAsSupporting",
-    });
+  if (
+    keepOldPrimaryAsSupporting === undefined ||
+    keepOldPrimaryAsSupporting === null
+  ) {
+    throw new AppError(
+      400,
+      "keepOldPrimaryAsSupporting is required — Company Manager must choose the outcome of the current Primary Recruiter",
+      {
+        field: "keepOldPrimaryAsSupporting",
+      },
+    );
   }
 
   if (!mongoose.Types.ObjectId.isValid(jobId)) {
@@ -3138,9 +3182,8 @@ const replacePrimaryRecruiter = async ({
   // Primary. PRIMARY→SUPPORTING keeps eligibility and does not Unassign.
   // Application lookup itself does not filter Job.status.
   if (!keepOldPrimaryAsSupporting) {
-    const {
-      automaticallyUnassignRecruiterApplicationsOnJobForTeamRemoval,
-    } = await import("./application.service.js");
+    const { automaticallyUnassignRecruiterApplicationsOnJobForTeamRemoval } =
+      await import("./application.service.js");
 
     await automaticallyUnassignRecruiterApplicationsOnJobForTeamRemoval({
       jobId: job._id,
@@ -3148,6 +3191,8 @@ const replacePrimaryRecruiter = async ({
     });
   }
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let updatedJob;
 
@@ -3253,9 +3298,8 @@ const replacePrimaryRecruiter = async ({
           );
         }
 
-        const {
-          assertNoOutstandingRecruiterApplicationResponsibilityOnJob,
-        } = await import("./application.service.js");
+        const { assertNoOutstandingRecruiterApplicationResponsibilityOnJob } =
+          await import("./application.service.js");
 
         await assertNoOutstandingRecruiterApplicationResponsibilityOnJob({
           recruiterCompanyMemberId: oldPrimaryId,
@@ -3327,10 +3371,20 @@ const replacePrimaryRecruiter = async ({
           },
         );
       }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-team:${mutationId}`,
+        type: NOTIFICATION_TYPE.JOB_TEAM_CHANGED,
+        companyId: updatedJob.companyId,
+        jobId: updatedJob._id,
+        actorUserId: managerUser._id,
+        content: `Người phụ trách chính đã được thay đổi cho Job “${updatedJob.title}”. Kiểm tra đội tuyển dụng và các hồ sơ cần phân công.`,
+        session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   if (!keepOldPrimaryAsSupporting) {
     await materializePendingJobInvitationsAfterSourceBestEffort({
@@ -3555,6 +3609,7 @@ const assertReplacementOperationalEligibility = async ({
 
 const executeForcedPrimaryTransfer = async ({
   jobId,
+  actorUserId = null,
   companyId,
   oldPrimaryCompanyMemberId,
   replacementCompanyMemberId,
@@ -3588,16 +3643,14 @@ const executeForcedPrimaryTransfer = async ({
     });
   }
 
-  if (
-    job.primaryRecruiterCompanyMemberId.toString() !== oldPrimaryIdStr
-  ) {
-    throw new AppError(
-      409,
-      "Recruiter is no longer Primary of this Job",
-      { field: "primaryRecruiterCompanyMemberId" },
-    );
+  if (job.primaryRecruiterCompanyMemberId.toString() !== oldPrimaryIdStr) {
+    throw new AppError(409, "Recruiter is no longer Primary of this Job", {
+      field: "primaryRecruiterCompanyMemberId",
+    });
   }
 
+  const mutationId = new mongoose.Types.ObjectId();
+  let notificationEvent;
   const session = await mongoose.startSession();
   let updatedJob;
 
@@ -3698,10 +3751,31 @@ const executeForcedPrimaryTransfer = async ({
           { field: "jobId" },
         );
       }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-team:${mutationId}`,
+        type: NOTIFICATION_TYPE.JOB_TEAM_CHANGED,
+        companyId: updatedJob.companyId,
+        jobId: updatedJob._id,
+        actorUserId: actorUserId,
+        recruiterUserId:
+          updatedJob.status === JOB_STATUS.DRAFT
+            ? (
+                await CompanyMember.findOne({
+                  _id: oldPrimaryCompanyMemberId,
+                  companyId,
+                })
+                  .select("userId")
+                  .session(session)
+              )?.userId
+            : null,
+        content: `Đã bàn giao trách nhiệm phụ trách chính của Job ${updatedJob._id}. Kiểm tra trách nhiệm của đội tuyển dụng.`,
+        session,
+      });
     });
   } finally {
     await session.endSession();
   }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   await materializePendingJobInvitationsAfterSourceBestEffort({
     filter: {
@@ -3722,6 +3796,7 @@ const executeForcedPrimaryTransfer = async ({
 
 const executeForcedSupportingRemoval = async ({
   jobId,
+  actorUserId = null,
   companyId,
   supportingCompanyMemberId,
 }) => {
@@ -3752,20 +3827,52 @@ const executeForcedSupportingRemoval = async ({
 
   // BR-24/BR-30: unfinished predicate at mutation boundary. Finished Jobs keep
   // historical Supporting references; lock/terminate re-evaluates afterwards.
-  const updatedJob = await Job.findOneAndUpdate(
-    {
-      _id: job._id,
-      companyId,
-      supportingRecruiterCompanyMemberIds: supportingCompanyMemberId,
-      ...JOB_STILL_UNFINISHED_AT_FORCED_MUTATION,
-    },
-    {
-      $pull: {
-        supportingRecruiterCompanyMemberIds: supportingCompanyMemberId,
-      },
-    },
-    { returnDocument: "after", runValidators: true },
-  );
+  const mutationId = new mongoose.Types.ObjectId();
+  const session = await mongoose.startSession();
+  let updatedJob, notificationEvent;
+  try {
+    await session.withTransaction(async () => {
+      updatedJob = await Job.findOneAndUpdate(
+        {
+          _id: job._id,
+          companyId,
+          supportingRecruiterCompanyMemberIds: supportingCompanyMemberId,
+          ...JOB_STILL_UNFINISHED_AT_FORCED_MUTATION,
+        },
+        {
+          $pull: {
+            supportingRecruiterCompanyMemberIds: supportingCompanyMemberId,
+          },
+        },
+        { returnDocument: "after", runValidators: true, session },
+      );
+
+      if (updatedJob)
+        notificationEvent = await createCompanyManagerNotificationEvent({
+          eventKey: `cm-team:${mutationId}`,
+          type: NOTIFICATION_TYPE.JOB_TEAM_CHANGED,
+          companyId,
+          jobId: updatedJob._id,
+          actorUserId,
+          recruiterUserId:
+            updatedJob.status === JOB_STATUS.DRAFT
+              ? (
+                  await CompanyMember.findOne({
+                    _id: supportingCompanyMemberId,
+                    companyId,
+                  })
+                    .select("userId")
+                    .session(session)
+                )?.userId
+              : null,
+          content: `Đã bàn giao trách nhiệm hỗ trợ của Job ${updatedJob._id}.`,
+          session,
+        });
+    });
+  } finally {
+    await session.endSession();
+  }
+  await materializeNotificationEventBestEffort(notificationEvent);
 
   if (!updatedJob) {
     return {

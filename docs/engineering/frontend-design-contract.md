@@ -370,3 +370,34 @@ other actor surfaces keep their baseline.
 Support-chat retirement was committed/pushed separately. After the local visual
 review stage and Docker dependency fix, the user explicitly requested commit/push
 of this visual delta on `minhnd`.
+
+## Approved Company Manager semantic color delta — 2026-11-30
+
+User request: apply color by information/component type throughout the existing
+CM workspace, using Recruiter screens as a reference. Preserve the explicitly
+requested AppHeader navigation classes and current routes/actions/authority.
+
+- Sky identifies Company information, guidance and Application assignment.
+- Violet identifies team/personnel pages, employee forms and team-change notices.
+- Amber identifies pending review, activation waiting, unassigned Applications
+  and lock/handover consequences. Rose identifies termination consequences.
+- Emerald identifies active readiness, successful activation/completed handover
+  and published-group previews. The published-group total still includes
+  deadline-expired Jobs; individual Job status remains authoritative.
+- White surfaces retain the main data/form content. Light section headers,
+  contextual panels, icon backgrounds and restrained statistic accents supply
+  grouping. Navy Company identity/footer and primary action blue remain.
+- Existing canonical Recruiter Job stage, Application source and avatar palettes
+  are reused through its public facade. Avatar colors distinguish identity,
+  not readiness. Readiness and event/status labels always remain visible.
+- CM-only tone variables/styles live in globals.css under the existing
+  Company Manager area boundary; shared Admin/Recruiter defaults are preserved.
+  CompanyPageHeader owns the optional presentation tone. Notification metadata
+  owns its event-to-tone mapping, shared by the existing bell and inbox.
+
+Browser fixture evidence: actual RootLayout/layouts/features at 1440px and
+375px; overview, Job list/detail/assignment, Recruiter list/detail/create,
+lock/terminate handover, Company profile and Notification inbox/dropdown.
+The four sampled dark-ink/light-background pairs measured 8.77:1 (amber),
+9.19:1 (emerald), 8.88:1 (sky), 10.06:1 (violet). This is scoped contrast
+and rendering evidence, not a full accessibility or live-Backend E2E audit.

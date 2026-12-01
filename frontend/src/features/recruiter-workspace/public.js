@@ -16,3 +16,9 @@ export {
   JOB_STATUS_LABEL,
   TERMINAL_STATUSES,
 } from './utils'
+
+export {
+  JOB_STAGE_THEME,
+  APPLICATION_SOURCE_TONE,
+  getAvatarTone,
+} from './status-styles'
