@@ -80,6 +80,11 @@ for (const Card of [JobCard, JobResultCard]) {
 
     assert.equal(card.querySelectorAll('a[href="/jobs/job-1"]').length, 2)
     assert.equal(card.querySelectorAll('a[href="/companies/company-1"]').length, 1)
+    // Job title appears before Company name in DOM order so users click the Job first.
+    assert.equal(
+      Boolean(title.compareDocumentPosition(companyName) & Node.DOCUMENT_POSITION_FOLLOWING),
+      true,
+    )
     await click(card)
     assert.equal(mounted.path(), '/')
     await click(jobLogo)
@@ -100,3 +105,49 @@ for (const Card of [JobCard, JobResultCard]) {
     })
   }
 }
+
+test('ApplyJobButton disables with clear status for in-progress Application and pending Invitation', async () => {
+  const candidateViewer = { resolved: true, role: 'CANDIDATE' }
+
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  try {
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(DiscoveryJobActions, {
+            job: { ...job, viewerApplication: { id: 'app-1', status: 'SCREENING' } },
+            viewer: candidateViewer,
+          }),
+        ),
+      ),
+    )
+    const inProgressBtn = container.querySelector('button[aria-label="Đang ứng tuyển Mechanical Engineer"]')
+    assert.ok(inProgressBtn)
+    assert.equal(inProgressBtn.disabled, true)
+
+    await act(async () =>
+      root.render(
+        createElement(
+          MemoryRouter,
+          null,
+          createElement(DiscoveryJobActions, {
+            job: { ...job, viewerPendingInvitationId: 'inv-1' },
+            viewer: candidateViewer,
+            showStatusShortcut: true,
+          }),
+        ),
+      ),
+    )
+    const invitedBtn = container.querySelector('button[aria-label="Đã nhận lời mời Mechanical Engineer"]')
+    assert.ok(invitedBtn)
+    assert.equal(invitedBtn.disabled, true)
+    assert.ok(container.querySelector('a[href="/candidate/invitations?invitationId=inv-1"]'))
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+  }
+})

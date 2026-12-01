@@ -86,7 +86,7 @@ test('login waits for membership, then lands on the Recruiter website home at / 
     assert.ok(view.container.querySelector('footer'))
     assert.ok(view.container.querySelector('header a[href="/recruiter/jobs"]'))
     // Recruiter menus sit in the website header, as Candidate menus do.
-    for (const href of ['/recruiter/jobs', '/recruiter/participating', '/recruiter/candidates']) {
+    for (const href of ['/recruiter/jobs', '/recruiter/participating', '/recruiter/invitations', '/recruiter/candidates']) {
       assert.ok(view.container.querySelector(`[aria-label="Điều hướng chính"] a[href="${href}"]`), href)
     }
     assert.ok(view.container.querySelector('header a[href="/recruiter/messages"]'))
@@ -165,4 +165,140 @@ test('Manager, onboarding, Admin and safe return defaults remain role-appropriat
   assert.equal(toPostLoginLocation(candidate, { from: '/jobs/company-job', intent: 'APPLY_JOB' }).state.intent, 'APPLY_JOB')
   const index = recruiterRoutes[0].children[0].children[0].children.find((route) => route.index)
   assert.equal(index.element.props.to, '/recruiter/jobs')
+})
+
+test('Supporting Recruiter accesses Sent Invitations via /recruiter/invitations, /recruiter/participating?tab=invitations, Candidate Search, and Job detail', async () => {
+  const { getRecruiterNotificationDestination } = await load('features/recruiter-workspace/notification-utils.js')
+  assert.equal(
+    getRecruiterNotificationDestination({ type: 'JOB_INVITATION_REJECTED', jobInvitationId: 'inv-1' }),
+    '/recruiter/invitations?invitationId=inv-1',
+  )
+  assert.equal(
+    getRecruiterNotificationDestination({ type: 'JOB_INVITATION_INVALIDATED', jobInvitationId: 'inv-1' }),
+    '/recruiter/invitations?invitationId=inv-1',
+  )
+  const { CANDIDATE_INVITATION_INVALIDATION_LABEL, matchesInvitationSearch } = await load(
+    'features/candidate-invitations/utils.js',
+  )
+  assert.equal(
+    CANDIDATE_INVITATION_INVALIDATION_LABEL.INVITED_CV_ARCHIVED,
+    'CV được dùng trong lời mời đã bị lưu trữ',
+  )
+  assert.equal(
+    matchesInvitationSearch({ invitedCvSnapshot: { name: 'CV React Senior' } }, 'react senior'),
+    true,
+  )
+
+  store.dispatch(auth.authenticated({ user }))
+  store.dispatch(auth.accountContextResolved({ membership }))
+  const requests = []
+  const supportingJob = {
+    ...job,
+    id: '65f000000000000000000001',
+    primaryRecruiterCompanyMemberId: 'other-primary',
+  }
+  apiClient.get = async (url, options = {}) => {
+    requests.push({ url, params: options.params })
+    if (url === '/notifications') return { data: { notifications: [], unreadCount: 0 } }
+    if (url === '/jobs/my-invitations') {
+      return {
+        data: {
+          invitations: [
+            {
+              id: 'inv-1',
+              jobId: '65f000000000000000000001',
+              applicationId: '65f000000000000000000099',
+              isCurrentPrimary: false,
+              isAssignedToViewer: true,
+              job: { id: '65f000000000000000000001', title: 'Company Engineer', status: 'PUBLISHED' },
+              candidate: { id: 'cand-1', fullName: 'Alice Nguyen' },
+              invitedCvSnapshot: { name: 'CV React Senior' },
+              greetingMessage: 'Mời bạn tham gia ứng tuyển',
+              status: 'ACCEPTED',
+              canRevoke: false,
+              sentAt: '2026-11-30T10:00:00.000Z',
+              expiresAt: '2026-12-15T16:59:59.999Z',
+            },
+          ],
+          pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+        },
+      }
+    }
+    if (url === '/jobs') {
+      const isTeam = options.params?.scope === 'MY_TEAM'
+      return {
+        data: {
+          jobs: isTeam ? [supportingJob] : [],
+          pagination: { page: 1, limit: 20, total: isTeam ? 1 : 0, totalPages: 1 },
+        },
+      }
+    }
+    if (url === '/jobs/65f000000000000000000001') {
+      // Production V6 GET /jobs/:jobId omits supportingRecruiterCompanyMemberIds.
+      return { data: { job: supportingJob } }
+    }
+    if (url === '/locations/provinces') return { data: { provinces: [{ code: '01', name: 'Hà Nội' }] } }
+    if (url === '/experience-levels') return { data: { experienceLevels: [] } }
+    if (url === '/categories/fields') return { data: { fields: [] } }
+    throw new Error(`Unexpected request: ${url}`)
+  }
+
+  const router = createMemoryRouter(recruiterRoutes, {
+    initialEntries: ['/recruiter/invitations'],
+  })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  try {
+    await act(async () =>
+      root.render(createElement(Provider, { store }, createElement(RouterProvider, { router }))),
+    )
+    // 1. Dedicated /recruiter/invitations top-nav page
+    assert.match(container.querySelector('h1').textContent, /Lời mời đã gửi của tôi/)
+    assert.match(container.textContent, /Alice Nguyen/)
+    assert.match(container.textContent, /CV React Senior/)
+    assert.match(container.textContent, /Xem CV đã mời/)
+    assert.ok(container.querySelector('a[href="/recruiter/my-applications/65f000000000000000000099"]'))
+    assert.equal(requests.some((item) => item.url === '/jobs/my-invitations'), true)
+
+    // 2. Supporting Recruiter Participating Jobs page -> Sent Invitations tab + Job card link
+    await act(async () => router.navigate('/recruiter/participating'))
+    assert.ok(container.querySelector('#participating-tab-invitations'))
+    assert.ok(
+      container.querySelector('a[href="/recruiter/jobs/65f000000000000000000001?tab=invitations"]'),
+    )
+    await act(async () => router.navigate('/recruiter/participating?tab=invitations'))
+    assert.equal(
+      container.querySelector('#participating-tab-invitations')?.getAttribute('aria-selected'),
+      'true',
+    )
+    assert.match(container.textContent, /Alice Nguyen/)
+
+    // 3. Candidate Search -> Sent Invitations tab
+    await act(async () => router.navigate('/recruiter/candidates?tab=invitations'))
+    assert.ok(container.querySelector('#sourcing-tab-invitations[aria-selected="true"]'))
+    assert.match(container.textContent, /Alice Nguyen/)
+
+    // 4. Supporting Job detail resolves Hỗ trợ badge via my-team scope and exposes Sent Invitations + Hồ sơ của tôi tabs
+    await act(async () => router.navigate('/recruiter/jobs/65f000000000000000000001?tab=invitations'))
+    const jobTab = container.querySelector('#job-tab-invitations')
+    assert.ok(jobTab)
+    assert.equal(jobTab.getAttribute('aria-selected'), 'true')
+    assert.match(jobTab.textContent, /Lời mời đã gửi/)
+    assert.ok(container.querySelector('#job-tab-my-applications'))
+    assert.match(container.textContent, /Hỗ trợ/)
+    assert.equal(
+      requests.some(
+        (item) =>
+          item.url === '/jobs/my-invitations' &&
+          item.params?.jobId === '65f000000000000000000001',
+      ),
+      true,
+    )
+  } finally {
+    await act(async () => root.unmount())
+    container.remove()
+    router.dispose()
+    apiClient.get = originalGet
+  }
 })

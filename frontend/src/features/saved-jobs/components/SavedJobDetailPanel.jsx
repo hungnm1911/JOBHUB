@@ -111,8 +111,8 @@ function SavedJobDetailPanel({ entry, onBack = null, onUnsave }) {
 
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-              <h2 className="truncate text-base font-semibold tracking-tight">
-                {company?.name ?? 'Công ty'}
+              <h2 className="truncate text-base font-bold tracking-tight text-foreground">
+                {job.title}
               </h2>
               {statusLabel ? (
                 <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-secondary-foreground">
@@ -126,7 +126,9 @@ function SavedJobDetailPanel({ entry, onBack = null, onUnsave }) {
                 </span>
               ) : null}
             </div>
-            <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{job.title}</p>
+            <p className="mt-0.5 truncate text-xs font-medium text-muted-foreground sm:text-sm">
+              {company?.name ?? 'Công ty'}
+            </p>
           </div>
         </div>
       </header>

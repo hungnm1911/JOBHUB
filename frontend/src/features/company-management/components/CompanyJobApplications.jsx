@@ -9,6 +9,7 @@ import {
 } from '@/components/common/ListStates'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { selectMembership } from '@/features/authentication/slice'
 import { ApplicationStatusBadge } from '@/features/candidate-dashboard/public'
 import {
@@ -58,19 +59,20 @@ function CompanyJobApplications({ job }) {
             value={search.q}
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <span>Phân công</span>
-          <select
-            className="h-10 w-full rounded-md border bg-card px-3"
-            onChange={(e) =>
-              setFilters({ assigneeCompanyMemberId: e.target.value })
+          <SelectDropdown
+            ariaLabel="Phân công"
+            onChange={(assigneeCompanyMemberId) =>
+              setFilters({ assigneeCompanyMemberId })
             }
+            options={[
+              { value: '', label: 'Tất cả hồ sơ' },
+              { value: 'NONE', label: 'Chưa phân công' },
+            ]}
             value={search.assigneeCompanyMemberId}
-          >
-            <option value="">Tất cả hồ sơ</option>
-            <option value="NONE">Chưa phân công</option>
-          </select>
-        </label>
+          />
+        </div>
       </div>
       {notice && (
         <p className="text-sm" role="status">

@@ -11,6 +11,7 @@ import {
 } from '@/components/common/ListStates'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import {
   toListQuery,
   useDebouncedValue,
@@ -64,36 +65,40 @@ function CompanyRecruiters() {
             value={search.q}
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <span>Trạng thái tại công ty</span>
-          <select
-            className="h-10 w-full rounded-md border bg-card px-3"
-            onChange={(e) => setFilters({ membershipStatus: e.target.value })}
+          <SelectDropdown
+            ariaLabel="Trạng thái tại công ty"
+            onChange={(membershipStatus) => setFilters({ membershipStatus })}
+            options={[
+              { value: '', label: 'Tất cả trạng thái' },
+              {
+                value: COMPANY_MEMBER_STATUS.ACTIVE,
+                label: 'Active (gồm chờ kích hoạt)',
+              },
+              { value: COMPANY_MEMBER_STATUS.LOCKED, label: 'Đang khóa' },
+              {
+                value: COMPANY_MEMBER_STATUS.TERMINATED,
+                label: 'Đã chấm dứt',
+              },
+            ]}
             value={search.membershipStatus}
-          >
-            <option value="">Tất cả trạng thái</option>
-            <option value={COMPANY_MEMBER_STATUS.ACTIVE}>
-              Active (gồm chờ kích hoạt)
-            </option>
-            <option value={COMPANY_MEMBER_STATUS.LOCKED}>Đang khóa</option>
-            <option value={COMPANY_MEMBER_STATUS.TERMINATED}>
-              Đã chấm dứt
-            </option>
-          </select>
-        </label>
-        <label className="space-y-1 text-sm">
+          />
+        </div>
+        <div className="space-y-1 text-sm">
           <span>Sắp xếp</span>
-          <select
-            className="h-10 w-full rounded-md border bg-card px-3"
-            onChange={(e) => setFilters({ sort: e.target.value })}
+          <SelectDropdown
+            ariaLabel="Sắp xếp"
+            onChange={(sort) => setFilters({ sort })}
+            options={[
+              { value: 'fullName', label: 'Tên A–Z' },
+              { value: '-createdAt', label: 'Mới nhất' },
+              { value: 'createdAt', label: 'Cũ nhất' },
+              { value: 'employeeCode', label: 'Mã nhân viên' },
+            ]}
             value={search.sort}
-          >
-            <option value="fullName">Tên A–Z</option>
-            <option value="-createdAt">Mới nhất</option>
-            <option value="createdAt">Cũ nhất</option>
-            <option value="employeeCode">Mã nhân viên</option>
-          </select>
-        </label>
+          />
+        </div>
       </div>
       <section
         aria-label="Recruiter của công ty"

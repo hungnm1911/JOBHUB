@@ -8,6 +8,7 @@ import NOTIFICATION_TYPE from "../constants/notification-type.js";
 import USER_ROLE from "../constants/user-role.js";
 import USER_STATUS from "../constants/user-status.js";
 import CANDIDATE_CV_SOURCE_TYPE from "../constants/candidate-cv-source-type.js";
+import Application from "../models/application.model.js";
 import CompanyMember from "../models/company-member.model.js";
 import Job from "../models/job.model.js";
 import JobInvitation from "../models/job-invitation.model.js";
@@ -27,6 +28,7 @@ import { resolveRecruiterBusinessContext } from "./company.service.js";
 import {
   captureCvSnapshot,
   deleteCvSnapshotFile,
+  deliverCvSnapshotPdf,
   JOB_INVITATION_CV_SNAPSHOT_STORAGE,
 } from "./cv-snapshot.service.js";
 import {
@@ -285,12 +287,15 @@ const toInvitationTerminalMetadata = (invitation, evaluation) => {
 const toCandidateJobInvitationView = (
   invitation,
   evaluation,
-  { job, company, senderMembership, senderUser } = {},
+  { job, company, senderMembership, senderUser, linkedApplication } = {},
 ) => {
   return {
     id: invitation._id.toString(),
     jobId: invitation.jobId.toString(),
     invitedCvId: invitation.invitedCvId.toString(),
+    applicationId: linkedApplication?._id
+      ? linkedApplication._id.toString()
+      : null,
     sentByRecruiterCompanyMemberId:
       invitation.sentByRecruiterCompanyMemberId.toString(),
     job: toCandidateVisibleJob(job),
@@ -327,13 +332,16 @@ const toPrimaryVisibleCandidate = (candidateUser) => {
 const toPrimaryJobInvitationView = (
   invitation,
   evaluation,
-  { candidateUser, senderMembership, senderUser } = {},
+  { candidateUser, senderMembership, senderUser, linkedApplication } = {},
 ) => {
   return {
     id: invitation._id.toString(),
     candidateUserId: invitation.candidateUserId.toString(),
     invitedCvId: invitation.invitedCvId.toString(),
     jobId: invitation.jobId.toString(),
+    applicationId: linkedApplication?._id
+      ? linkedApplication._id.toString()
+      : null,
     sentByRecruiterCompanyMemberId:
       invitation.sentByRecruiterCompanyMemberId.toString(),
     candidate: toPrimaryVisibleCandidate(candidateUser),
@@ -363,6 +371,35 @@ const assertCandidateInvitationActor = (user) => {
   }
 };
 
+const loadLinkedApplicationsByInvitationId = async (
+  invitations,
+  { session } = {},
+) => {
+  const acceptedIds = invitations
+    .filter((invitation) => invitation.status === JOB_INVITATION_STATUS.ACCEPTED)
+    .map((invitation) => invitation._id);
+
+  if (acceptedIds.length === 0) {
+    return new Map();
+  }
+
+  const query = Application.find({
+    sourceInvitationId: { $in: acceptedIds },
+  }).select("_id sourceInvitationId assignedRecruiterCompanyMemberId");
+
+  if (session) {
+    query.session(session);
+  }
+
+  const applications = await query.lean();
+  return new Map(
+    applications.map((application) => [
+      String(application.sourceInvitationId),
+      application,
+    ]),
+  );
+};
+
 const hydrateJobInvitationViews = async (
   invitations,
   toView,
@@ -372,12 +409,19 @@ const hydrateJobInvitationViews = async (
     return [];
   }
 
-  const resources = await loadJobInvitationCurrentStateResources(invitations, {
-    session,
-  });
+  const [resources, linkedApplicationsByInvitationId] = await Promise.all([
+    loadJobInvitationCurrentStateResources(invitations, {
+      session,
+    }),
+    loadLinkedApplicationsByInvitationId(invitations, { session }),
+  ]);
 
   return invitations.map((invitation) => {
-    const invitationResources = resourcesForInvitation(invitation, resources);
+    const invitationResources = {
+      ...resourcesForInvitation(invitation, resources),
+      linkedApplication:
+        linkedApplicationsByInvitationId.get(invitation._id.toString()) ?? null,
+    };
     const evaluation = evaluateJobInvitationCurrentStateFromResources({
       invitation,
       resources,
@@ -1522,6 +1566,132 @@ const loadJobInvitationForManagedJob = async ({
   return invitation;
 };
 
+const toRecruiterSentInvitationJobSummary = (job) => {
+  if (job == null) {
+    return null;
+  }
+
+  return {
+    id: job._id.toString(),
+    title: job.title,
+    status: job.status,
+    applicationDeadline: job.applicationDeadline ?? null,
+  };
+};
+
+const toRecruiterSentJobInvitationView = (
+  invitation,
+  evaluation,
+  { job, candidateUser, senderMembership, senderUser, linkedApplication } = {},
+  actorCompanyMemberId = null,
+) => {
+  const isCurrentPrimary =
+    actorCompanyMemberId != null &&
+    job?.primaryRecruiterCompanyMemberId?.toString() ===
+      actorCompanyMemberId.toString();
+  const isAssignedToViewer =
+    actorCompanyMemberId != null &&
+    linkedApplication?.assignedRecruiterCompanyMemberId != null &&
+    linkedApplication.assignedRecruiterCompanyMemberId.toString() ===
+      actorCompanyMemberId.toString();
+
+  return {
+    ...toPrimaryJobInvitationView(invitation, evaluation, {
+      candidateUser,
+      senderMembership,
+      senderUser,
+      linkedApplication,
+    }),
+    job: toRecruiterSentInvitationJobSummary(job),
+    isCurrentPrimary: Boolean(isCurrentPrimary),
+    isAssignedToViewer: Boolean(isAssignedToViewer),
+    canRevoke: Boolean(evaluation.isActionable && isCurrentPrimary),
+  };
+};
+
+const listMySentJobInvitations = async ({
+  recruiterUser,
+  clientCompanyId,
+  now = new Date(),
+  options,
+} = {}) => {
+  assertRecruiterInvitationActor(recruiterUser);
+
+  const context = await resolveRecruiterBusinessContext({
+    user: recruiterUser,
+    clientCompanyId,
+  });
+
+  const filter = {
+    sentByRecruiterCompanyMemberId: context.membership._id,
+    ...(options?.jobId ? { jobId: options.jobId } : {}),
+  };
+
+  const lightDocs = await JobInvitation.find(filter)
+    .sort({ createdAt: -1, _id: -1 })
+    .select("-invitedCvSnapshot.generatedContent -invitedCvSnapshot.pdfFile");
+
+  const evaluatedMetadata = await hydrateJobInvitationViews(
+    lightDocs,
+    (invitation, evaluation, resources) => ({
+      id: String(invitation._id),
+      jobId: String(invitation.jobId),
+      companyId: resources.job?.companyId ? String(resources.job.companyId) : null,
+      status: evaluation.currentStatus,
+      createdAt: invitation.createdAt,
+      sentAt: invitation.sentAt,
+      cvName: invitation.invitedCvSnapshot?.name ?? null,
+      job: toRecruiterSentInvitationJobSummary(resources.job),
+      candidate: toPrimaryVisibleCandidate(resources.candidateUser),
+    }),
+    { now },
+  );
+
+  const companyScoped = evaluatedMetadata.filter(
+    (item) => item.companyId === String(context.companyId),
+  );
+
+  const page = projectList(
+    "invitations",
+    companyScoped,
+    options,
+    {
+      status: (item) => item.status,
+      jobId: (item) => item.jobId,
+      createdAt: (item) => item.createdAt,
+      sentAt: (item) => item.sentAt,
+    },
+    (item) => [item.candidate?.fullName, item.job?.title, item.cvName],
+  );
+
+  if (page.invitations.length === 0) {
+    return { invitations: [], pagination: page.pagination };
+  }
+
+  const docs = await JobInvitation.find({
+    _id: { $in: page.invitations.map((item) => item.id) },
+    sentByRecruiterCompanyMemberId: context.membership._id,
+  });
+  const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+  const orderedDocs = page.invitations
+    .map((item) => byId.get(item.id))
+    .filter(Boolean);
+
+  const invitations = await hydrateJobInvitationViews(
+    orderedDocs,
+    (invitation, evaluation, resources) =>
+      toRecruiterSentJobInvitationView(
+        invitation,
+        evaluation,
+        resources,
+        context.membership._id,
+      ),
+    { now },
+  );
+
+  return { invitations, pagination: page.pagination };
+};
+
 const listPrimaryJobInvitations = async ({
   recruiterUser,
   clientCompanyId,
@@ -1738,11 +1908,98 @@ const revokePrimaryJobInvitation = async ({
   };
 };
 
+const previewOwnJobInvitationCv = async ({
+  candidateUser,
+  invitationId,
+} = {}) => {
+  assertCandidateInvitationActor(candidateUser);
+
+  const invitation = await loadOwnJobInvitationForCandidate({
+    candidateUser,
+    invitationId,
+  });
+
+  return deliverCvSnapshotPdf({
+    snapshot: invitation.invitedCvSnapshot,
+    storage: JOB_INVITATION_CV_SNAPSHOT_STORAGE,
+    field: "invitedCvSnapshot",
+  });
+};
+
+const previewPrimaryJobInvitationCv = async ({
+  recruiterUser,
+  clientCompanyId,
+  jobId,
+  invitationId,
+} = {}) => {
+  const { job } = await loadCurrentPrimaryManagedJob({
+    recruiterUser,
+    clientCompanyId,
+    jobId,
+  });
+
+  const invitation = await loadJobInvitationForManagedJob({
+    jobId: job._id,
+    invitationId,
+  });
+
+  return deliverCvSnapshotPdf({
+    snapshot: invitation.invitedCvSnapshot,
+    storage: JOB_INVITATION_CV_SNAPSHOT_STORAGE,
+    field: "invitedCvSnapshot",
+  });
+};
+
+const previewMySentJobInvitationCv = async ({
+  recruiterUser,
+  clientCompanyId,
+  invitationId,
+} = {}) => {
+  assertRecruiterInvitationActor(recruiterUser);
+
+  const context = await resolveRecruiterBusinessContext({
+    user: recruiterUser,
+    clientCompanyId,
+  });
+
+  if (!mongoose.isValidObjectId(invitationId)) {
+    throw new AppError(404, "Job Invitation not found", {
+      field: "invitationId",
+    });
+  }
+
+  const invitation = await JobInvitation.findOne({
+    _id: invitationId,
+    sentByRecruiterCompanyMemberId: context.membership._id,
+  });
+
+  if (!invitation) {
+    throw new AppError(404, "Job Invitation not found", {
+      field: "invitationId",
+    });
+  }
+
+  const job = await Job.findById(invitation.jobId).select("_id companyId");
+
+  if (!job || job.companyId.toString() !== context.companyId.toString()) {
+    throw new AppError(404, "Job Invitation not found", {
+      field: "invitationId",
+    });
+  }
+
+  return deliverCvSnapshotPdf({
+    snapshot: invitation.invitedCvSnapshot,
+    storage: JOB_INVITATION_CV_SNAPSHOT_STORAGE,
+    field: "invitedCvSnapshot",
+  });
+};
+
 export {
   acceptOwnJobInvitation,
   deriveInvitationExpiresAt,
   getOwnJobInvitation,
   getPrimaryJobInvitation,
+  listMySentJobInvitations,
   listOwnJobInvitations,
   listPrimaryJobInvitations,
   materializeDueExpiredJobInvitations,
@@ -1752,6 +2009,9 @@ export {
   materializePendingJobInvitationsForCompany,
   materializePendingJobInvitationsForUser,
   materializeStalePendingInvitationForCandidateJob,
+  previewMySentJobInvitationCv,
+  previewOwnJobInvitationCv,
+  previewPrimaryJobInvitationCv,
   rejectOwnJobInvitation,
   revokePrimaryJobInvitation,
   sendJobInvitation,

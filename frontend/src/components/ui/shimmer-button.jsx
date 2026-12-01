@@ -21,7 +21,7 @@ export const ShimmerButton = React.forwardRef(
       <Component
         className={cn(
           'group relative z-0 inline-flex cursor-pointer items-center justify-center gap-2 overflow-hidden [border-radius:var(--radius)] border border-white/15 px-4 py-2.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-xs [background:var(--bg)] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
-          'transform-gpu transition-transform duration-200 ease-out active:translate-y-px motion-reduce:transition-none',
+          'transform-gpu transition-transform duration-200 ease-out active:translate-y-px',
           className,
         )}
         ref={ref}
@@ -37,7 +37,7 @@ export const ShimmerButton = React.forwardRef(
       >
         <span
           aria-hidden="true"
-          className="-z-30 blur-[2px] @container-[size] pointer-events-none absolute inset-0 overflow-visible motion-reduce:hidden"
+          className="-z-30 blur-[2px] @container-[size] pointer-events-none absolute inset-0 overflow-visible"
         >
           <span className="animate-shimmer-slide absolute inset-0 [aspect-ratio:1] h-[100cqh] [border-radius:0] [mask:none]">
             <span className="animate-spin-around absolute -inset-full w-auto [translate:0_0] rotate-0 [background:conic-gradient(from_calc(270deg-(var(--spread)*0.5)),transparent_0,var(--shimmer-color)_var(--spread),transparent_var(--spread))]" />

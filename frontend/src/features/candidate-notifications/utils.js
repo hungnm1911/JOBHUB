@@ -162,7 +162,7 @@ const NOTIFICATION_TYPE_META = Object.freeze({
     tone: 'bg-secondary text-secondary-foreground',
   },
   [NOTIFICATION_TYPE.JOB_INVITATION_INVALIDATED]: {
-    label: 'Lời mời hết hạn',
+    label: 'Lời mời mất hiệu lực',
     icon: CircleX,
     tone: 'bg-secondary text-secondary-foreground',
   },
@@ -336,7 +336,9 @@ function getNotificationDestination(notification) {
     INVITATION_TYPES.has(notification.type) ||
     (notification.jobInvitationId && !notification.applicationId)
   ) {
-    return '/candidate/invitations'
+    return notification.jobInvitationId
+      ? `/candidate/invitations?invitationId=${encodeURIComponent(notification.jobInvitationId)}`
+      : '/candidate/invitations'
   }
 
   if (notification.applicationId) {

@@ -24,8 +24,10 @@ import WORK_MODE from "../../src/constants/work-mode.js";
 import { migrate as migrateExperienceLevels } from "../../src/database/migrations/v4-experience-level-dataset.js";
 import Company from "../../src/models/company.model.js";
 import Application from "../../src/models/application.model.js";
+import CandidateCV from "../../src/models/candidate-cv.model.js";
 import ExperienceLevel from "../../src/models/experience-level.model.js";
 import Job from "../../src/models/job.model.js";
+import JobInvitation from "../../src/models/job-invitation.model.js";
 import User from "../../src/models/user.model.js";
 import {
   createActiveCompanyManagerContext,
@@ -1635,6 +1637,103 @@ describe("V8 — Job Discovery", () => {
         findSpy.mockRestore();
         companyFindSpy.mockRestore();
       }
+    });
+
+    it("projects viewerApplication and effective viewerPendingInvitationId for Candidate viewers only", async () => {
+      const { manager, recruiter, catalog, agent } = await createBaseContext();
+      const candidate = await createVerifiedUser({ email: "v8.viewer.state@example.com" });
+      const candidateToken = await loginAndGetAccessToken(agent, { email: candidate.user.email });
+
+      const appliedJob = await createJob({
+        company: manager.company,
+        recruiter,
+        catalog,
+        title: "Applied Engineer",
+      });
+      const invitedJob = await createJob({
+        company: manager.company,
+        recruiter,
+        catalog,
+        title: "Invited Engineer",
+      });
+      const expiredInviteJob = await createJob({
+        company: manager.company,
+        recruiter,
+        catalog,
+        title: "Expired Invite Engineer",
+      });
+
+      const cv = await CandidateCV.create({
+        candidateUserId: candidate.user._id,
+        categoryId: catalog.engineering.id,
+        name: "Candidate CV",
+        sourceType: CANDIDATE_CV_SOURCE_TYPE.GENERATED,
+        status: "ACTIVE",
+        visibility: "PUBLIC",
+        generatedContent: { personalInfo: { fullName: "Candidate" } },
+      });
+
+      const app = await createFeaturedApplication({
+        job: appliedJob,
+        candidateUserId: candidate.user._id,
+        status: APPLICATION_STATUS.SCREENING,
+      });
+      const validInvite = await JobInvitation.create({
+        candidateUserId: candidate.user._id,
+        invitedCvId: cv._id,
+        jobId: invitedJob._id,
+        sentByRecruiterCompanyMemberId: recruiter.membership._id,
+        invitedCvSnapshot: {
+          sourceCandidateCvId: cv._id,
+          name: "Candidate CV",
+          sourceType: CANDIDATE_CV_SOURCE_TYPE.GENERATED,
+          generatedContent: { personalInfo: { fullName: "Candidate" } },
+          capturedAt: new Date(),
+          pdfFile: {
+            storageKey: "jobhub/job-invitations/invited-cv-snapshots/seed.pdf",
+            originalFileName: "cv.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: 1024,
+            pageCount: 1,
+          },
+        },
+        status: "PENDING",
+        sentAt: new Date(),
+        expiresAt: new Date(Date.now() + DAY),
+      });
+      const staleInvite = await JobInvitation.create({
+        candidateUserId: candidate.user._id,
+        invitedCvId: cv._id,
+        jobId: expiredInviteJob._id,
+        sentByRecruiterCompanyMemberId: recruiter.membership._id,
+        invitedCvSnapshot: validInvite.invitedCvSnapshot.toObject(),
+        status: "PENDING",
+        sentAt: new Date(Date.now() - 20 * DAY),
+        expiresAt: new Date(Date.now() + DAY),
+      });
+      await JobInvitation.updateOne(
+        { _id: staleInvite._id },
+        { $set: { expiresAt: new Date(Date.now() - DAY) } },
+      );
+
+      const guestRes = await agent.get("/api/job-discovery/jobs");
+      expect(guestRes.status).toBe(200);
+      expect(guestRes.body.jobs[0]).not.toHaveProperty("viewerApplication");
+      expect(guestRes.body.jobs[0]).not.toHaveProperty("viewerPendingInvitationId");
+
+      const candidateRes = await agent
+        .get("/api/job-discovery/jobs")
+        .set("Authorization", `Bearer ${candidateToken}`);
+      expect(candidateRes.status).toBe(200);
+      const byId = new Map(candidateRes.body.jobs.map((item) => [item.id, item]));
+      expect(byId.get(appliedJob._id.toString()).viewerApplication).toEqual({
+        id: app._id.toString(),
+        status: APPLICATION_STATUS.SCREENING,
+      });
+      expect(byId.get(invitedJob._id.toString()).viewerPendingInvitationId).toBe(
+        validInvite._id.toString(),
+      );
+      expect(byId.get(expiredInviteJob._id.toString()).viewerPendingInvitationId).toBeNull();
     });
   });
 });

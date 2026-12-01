@@ -111,15 +111,28 @@ const ASSIGNEE_APPLICATION_TYPES = new Set([
   NOTIFICATION_TYPE.INVITED_APPLICATION_CREATED,
 ])
 
+const SENT_INVITATION_TYPES = new Set([
+  NOTIFICATION_TYPE.JOB_INVITATION_ACCEPTED,
+  NOTIFICATION_TYPE.JOB_INVITATION_REJECTED,
+  NOTIFICATION_TYPE.JOB_INVITATION_INVALIDATED,
+])
+
 function getRecruiterNotificationDestination(notification) {
-  if (!notification?.applicationId) return null
-  const id = encodeURIComponent(notification.applicationId)
-  if (notification.type === NOTIFICATION_TYPE.CHAT_MESSAGE_CREATED) {
-    return `/recruiter/messages?application=${id}`
+  if (notification?.applicationId) {
+    const id = encodeURIComponent(notification.applicationId)
+    if (notification.type === NOTIFICATION_TYPE.CHAT_MESSAGE_CREATED) {
+      return `/recruiter/messages?application=${id}`
+    }
+    if (ASSIGNEE_APPLICATION_TYPES.has(notification.type)) {
+      return `/recruiter/my-applications/${id}`
+    }
   }
-  return ASSIGNEE_APPLICATION_TYPES.has(notification.type)
-    ? `/recruiter/my-applications/${id}`
-    : null
+  if (SENT_INVITATION_TYPES.has(notification?.type)) {
+    return notification.jobInvitationId
+      ? `/recruiter/invitations?invitationId=${encodeURIComponent(notification.jobInvitationId)}`
+      : '/recruiter/invitations'
+  }
+  return null
 }
 
 export {

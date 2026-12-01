@@ -2,7 +2,10 @@ import express from "express";
 
 import {
   getPrimaryJobInvitationHandler,
+  listMySentJobInvitationsHandler,
   listPrimaryJobInvitationsHandler,
+  previewMySentJobInvitationCvHandler,
+  previewPrimaryJobInvitationCvHandler,
   revokePrimaryJobInvitationHandler,
   sendJobInvitationHandler,
 } from "../controllers/job-invitation.controller.js";
@@ -88,6 +91,20 @@ router.get(
 
 router.get("/my-conversations", authenticateAccess,
   authorizeRecruiterChatHistoryAccess, listRecruiterConversationsHandler);
+
+router.get(
+  "/my-invitations",
+  authenticateAccess,
+  authorizeRecruiterBusinessAccess,
+  listMySentJobInvitationsHandler,
+);
+
+router.get(
+  "/my-invitations/:invitationId/invited-cv/preview",
+  authenticateAccess,
+  authorizeRecruiterBusinessAccess,
+  previewMySentJobInvitationCvHandler,
+);
 
 router.get(
   "/my-applications",
@@ -267,6 +284,13 @@ router.get(
   authenticateAccess,
   authorizeRecruiterBusinessAccess,
   getPrimaryJobInvitationHandler,
+);
+
+router.get(
+  "/:jobId/invitations/:invitationId/invited-cv/preview",
+  authenticateAccess,
+  authorizeRecruiterBusinessAccess,
+  previewPrimaryJobInvitationCvHandler,
 );
 
 router.post(

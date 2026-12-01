@@ -24,6 +24,16 @@ const JOB_INVITATION_STATUS_TONE = Object.freeze({
   [JOB_INVITATION_STATUS.INVALIDATED]: 'bg-muted text-muted-foreground',
 })
 
+const CANDIDATE_INVITATION_INVALIDATION_LABEL = Object.freeze({
+  CANDIDATE_NOT_ACTIVE: 'Tài khoản ứng viên không còn hoạt động',
+  CANDIDATE_EMAIL_UNVERIFIED: 'Email tài khoản chưa xác thực',
+  INVITED_CV_ARCHIVED: 'CV được dùng trong lời mời đã bị lưu trữ',
+  COMPANY_NOT_OPERATIONAL: 'Doanh nghiệp tuyển dụng không còn hoạt động',
+  SENDER_NOT_ACTIVE: 'Nhà tuyển dụng gửi lời mời không còn hoạt động',
+  SENDER_COMPANY_MEMBERSHIP_INVALID: 'Nhà tuyển dụng gửi lời mời không còn thuộc công ty',
+  SENDER_REMOVED_FROM_JOB_TEAM: 'Nhà tuyển dụng gửi lời mời đã rời đội tuyển dụng của vị trí này',
+})
+
 const INVITATION_FILTER_TABS = Object.freeze([
   JOB_INVITATION_STATUS.PENDING,
   JOB_INVITATION_STATUS.ACCEPTED,
@@ -115,10 +125,12 @@ function matchesInvitationSearch(invitation, query) {
   const jobTitle = invitation.job?.title?.toLowerCase() ?? ''
   const companyName = invitation.company?.name?.toLowerCase() ?? ''
   const senderName = invitation.sender?.fullName?.toLowerCase() ?? ''
+  const cvName = invitation.invitedCvSnapshot?.name?.toLowerCase() ?? ''
   return (
     jobTitle.includes(normalized) ||
     companyName.includes(normalized) ||
-    senderName.includes(normalized)
+    senderName.includes(normalized) ||
+    cvName.includes(normalized)
   )
 }
 
@@ -162,6 +174,7 @@ function formatExpiryCountdown(expiresAt, now = Date.now()) {
 }
 
 export {
+  CANDIDATE_INVITATION_INVALIDATION_LABEL,
   INVITATION_FILTER_TABS,
   INVITATION_SORT,
   INVITATION_SORT_LABEL,

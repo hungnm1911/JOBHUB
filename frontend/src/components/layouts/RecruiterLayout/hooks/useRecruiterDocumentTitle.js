@@ -12,6 +12,7 @@ const TITLES = [
   [/\/participating$/, 'Job tôi tham gia'],
   [/\/my-applications\/[^/]+$/, 'Xử lý hồ sơ'],
   [/\/my-applications$/, 'Hồ sơ được giao'],
+  [/\/invitations$/, 'Lời mời đã gửi'],
   [/\/messages$/, 'Tin nhắn'],
   [/\/candidates\/[^/]+$/, 'Xem CV'],
   [/\/candidates$/, 'Tìm kiếm ứng viên'],

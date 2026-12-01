@@ -4,6 +4,7 @@ import {
   Calendar,
   ChevronDown,
   Crown,
+  MailCheck,
   SearchX,
   UserCheck,
   UserPlus,
@@ -202,6 +203,19 @@ function ParticipatingJobRow({ job, role }) {
                 variant="outline"
               >
                 <UserPlus aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+            {canHaveApplications && (
+              <Button
+                asChild
+                className="h-8 gap-1.5 px-2.5 text-xs"
+                size="sm"
+                variant="outline"
+              >
+                <Link to={`/recruiter/jobs/${job.id}?tab=invitations`}>
+                  <MailCheck aria-hidden="true" className="size-3.5 text-primary" />
+                  {isPrimary ? 'Lời mời' : 'Lời mời đã gửi'}
+                </Link>
               </Button>
             )}
             <Button

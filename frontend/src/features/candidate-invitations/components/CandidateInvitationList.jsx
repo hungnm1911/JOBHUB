@@ -1,6 +1,6 @@
 import { CircleX, LoaderCircle, RotateCw, Search } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import CenteredState from '@/components/common/CenteredState'
 import { Button } from '@/components/ui/button'
@@ -18,9 +18,12 @@ import {
 import AcceptInvitationModal from './AcceptInvitationModal'
 import InvitationCard from './InvitationCard'
 import InvitationListToolbar from './InvitationListToolbar'
+import InvitedCvPreviewModal from './InvitedCvPreviewModal'
 import RejectInvitationModal from './RejectInvitationModal'
 
 function CandidateInvitationList() {
+  const [searchParams] = useSearchParams()
+  const highlightedInvitationId = searchParams.get('invitationId') ?? ''
   const { provinceNameByCode } = useDiscoveryCatalogs()
   const { loading, invitations, error, reload, replaceInvitation } = useCandidateInvitations()
 
@@ -30,6 +33,7 @@ function CandidateInvitationList() {
   const [sort, setSort] = useState(INVITATION_SORT.NEWEST)
   const [acceptTarget, setAcceptTarget] = useState(null)
   const [rejectTarget, setRejectTarget] = useState(null)
+  const [previewTarget, setPreviewTarget] = useState(null)
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -183,8 +187,10 @@ function CandidateInvitationList() {
           {visibleInvitations.map((invitation) => (
             <li key={invitation.id}>
               <InvitationCard
+                highlighted={highlightedInvitationId === invitation.id}
                 invitation={invitation}
                 onAccept={setAcceptTarget}
+                onPreviewCv={setPreviewTarget}
                 onReject={setRejectTarget}
                 provinceNameByCode={provinceNameByCode}
               />
@@ -212,6 +218,14 @@ function CandidateInvitationList() {
             replaceInvitation(nextInvitation)
             setRejectTarget(null)
           }}
+        />
+      ) : null}
+
+      {previewTarget ? (
+        <InvitedCvPreviewModal
+          invitationId={previewTarget.id}
+          onClose={() => setPreviewTarget(null)}
+          title={previewTarget.invitedCvSnapshot?.name ?? 'CV được mời'}
         />
       ) : null}
     </div>

@@ -74,7 +74,31 @@ DB-scan or production-load claim is made. No new indexes/migrations are added.
 ## Recruiter independent Inbox — approved follow-up 2026-11-26
 
 The user chose independent Messages and Interview data only within Application.
-No standalone Calendar API or Supporting Invitation authority is added.
+No standalone Calendar API is added.
+
+### Recruiter Sent Invitations read — approved 2026-11-30
+
+`GET /api/jobs/my-invitations` always paginates (default `page=1`, `limit=20`,
+max `100`). Authorized for active Recruiter business access; returns only
+Invitations where `sentByRecruiterCompanyMemberId` matches the actor's current
+`CompanyMember` and the owning `Job.companyId` matches the actor's operational
+Company (V15 `BR-61`). `q` searches Candidate `fullName`, Job `title`, or
+`invitedCvSnapshot.name`; filters `jobId` and evaluated current `status`; sort
+`createdAt` or `sentAt` (default `-createdAt`), with Invitation ID tie-break.
+Each item projects the Primary Invitation fields plus minimal `job` summary
+(`{ id, title, status, applicationDeadline }`), derived `applicationId` (from
+`Application.sourceInvitationId`, nullable), `isCurrentPrimary`, and
+`isAssignedToViewer`, while `canRevoke` is `true` only when the Invitation is
+actionable AND the actor is the current Primary of that Job (`BR-27`/`BR-28`).
+Primary Invitation views (`GET /api/jobs/:jobId/invitations`,
+`GET /api/jobs/:jobId/invitations/:invitationId`) and Candidate Invitation views
+also project derived `applicationId`. Frozen `invitedCvSnapshot` PDF inline
+previews (`Cache-Control: private, no-store`, never live `CandidateCV`) are
+served at `GET /api/jobs/my-invitations/:invitationId/invited-cv/preview`
+(sender-scoped), `GET /api/jobs/:jobId/invitations/:invitationId/invited-cv/preview`
+(Primary-only), and `GET /api/candidate/invitations/:invitationId/invited-cv/preview`
+(Candidate owner). Full Job-wide `GET /api/jobs/:jobId/invitations` and
+`POST /api/jobs/:jobId/invitations/:invitationId/revoke` remain Primary-only.
 
 `GET /api/jobs/my-conversations` always paginates. q searches Candidate fullName
 or Job title; filters jobId and mode=ACTIVE/READ_ONLY/FROZEN_COMPANY; sort createdAt

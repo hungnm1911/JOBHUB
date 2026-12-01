@@ -6,6 +6,7 @@ import {
   ChevronDown,
   FileEdit,
   FolderKanban,
+  MailCheck,
   Pencil,
   SearchX,
   Sparkles,
@@ -229,6 +230,20 @@ function ManagedJobCard({ item, locationLabel, onChanged }) {
                 variant="outline"
               >
                 <UserPlus aria-hidden="true" className="size-4" />
+              </Button>
+            )}
+            {status !== JOB_STATUS.DRAFT && status !== JOB_STATUS.PENDING_APPROVAL && (
+              <Button
+                aria-label="Xem lời mời đã gửi"
+                asChild
+                className="size-8"
+                size="icon"
+                title="Lời mời đã gửi"
+                variant="outline"
+              >
+                <Link to={`/recruiter/jobs/${job.id}?tab=invitations`}>
+                  <MailCheck aria-hidden="true" className="size-4" />
+                </Link>
               </Button>
             )}
             <Button

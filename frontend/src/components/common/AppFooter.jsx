@@ -43,44 +43,48 @@ function AppFooter({
             aria-label="Điều hướng doanh nghiệp"
             className="flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground"
           >
-            <>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/"
-              >
-                Trang chủ
-              </Link>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/recruiter/jobs"
-              >
-                Job phụ trách chính
-              </Link>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/recruiter/participating"
-              >
-                Job tôi tham gia
-              </Link>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/recruiter/my-applications"
-              >
-                Hồ sơ của tôi
-              </Link>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/recruiter/candidates"
-              >
-                Săn ứng viên
-              </Link>
-              <Link
-                className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
-                to="/recruiter/messages"
-              >
-                Tin nhắn
-              </Link>
-            </>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/"
+            >
+              Trang chủ
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/jobs"
+            >
+              Job phụ trách chính
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/participating"
+            >
+              Job tôi tham gia
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/my-applications"
+            >
+              Hồ sơ của tôi
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/invitations"
+            >
+              Lời mời đã gửi
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/candidates"
+            >
+              Săn ứng viên
+            </Link>
+            <Link
+              className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring"
+              to="/recruiter/messages"
+            >
+              Tin nhắn
+            </Link>
           </nav>
         </div>
       </footer>

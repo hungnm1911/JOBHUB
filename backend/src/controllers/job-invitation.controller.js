@@ -1,15 +1,34 @@
-import { parseOptionalListQuery } from "../utils/list-query.js";
+import {
+  parseListQuery,
+  parseOptionalListQuery,
+} from "../utils/list-query.js";
 import JOB_INVITATION_STATUS from "../constants/job-invitation-status.js";
 import {
   acceptOwnJobInvitation,
   getOwnJobInvitation,
   getPrimaryJobInvitation,
+  listMySentJobInvitations,
   listOwnJobInvitations,
   listPrimaryJobInvitations,
+  previewMySentJobInvitationCv,
+  previewOwnJobInvitationCv,
+  previewPrimaryJobInvitationCv,
   rejectOwnJobInvitation,
   revokePrimaryJobInvitation,
   sendJobInvitation,
 } from "../services/job-invitation.service.js";
+
+const sendInvitedCvSnapshotPdf = (response, delivery) => {
+  response.setHeader("Content-Type", delivery.mimeType);
+  response.setHeader(
+    "Content-Disposition",
+    `inline; filename="${delivery.fileName}"`,
+  );
+  response.setHeader("Content-Length", delivery.buffer.length);
+  response.setHeader("Cache-Control", "private, no-store");
+
+  return response.status(200).send(delivery.buffer);
+};
 
 const readClientCompanyId = (request) => {
   return (
@@ -91,6 +110,31 @@ const acceptOwnJobInvitationHandler = async (request, response, next) => {
   }
 };
 
+const listMySentJobInvitationsHandler = async (request, response, next) => {
+  try {
+    const query = Object.fromEntries(
+      Object.entries(request.query).filter(([key]) => key !== "companyId"),
+    );
+    const options = parseListQuery(query, {
+      filters: {
+        jobId: null,
+        status: Object.values(JOB_INVITATION_STATUS),
+      },
+      sorts: ["createdAt", "sentAt"],
+      defaultSort: "-createdAt",
+    });
+    const result = await listMySentJobInvitations({
+      recruiterUser: request.auth.user,
+      clientCompanyId: readClientCompanyId(request),
+      options,
+    });
+
+    return response.status(200).json(result);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 const listPrimaryJobInvitationsHandler = async (request, response, next) => {
   try {
     const result = await listPrimaryJobInvitations({
@@ -137,12 +181,62 @@ const revokePrimaryJobInvitationHandler = async (request, response, next) => {
   }
 };
 
+const previewOwnJobInvitationCvHandler = async (request, response, next) => {
+  try {
+    const delivery = await previewOwnJobInvitationCv({
+      candidateUser: request.auth.user,
+      invitationId: request.params.invitationId,
+    });
+
+    return sendInvitedCvSnapshotPdf(response, delivery);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const previewMySentJobInvitationCvHandler = async (request, response, next) => {
+  try {
+    const delivery = await previewMySentJobInvitationCv({
+      recruiterUser: request.auth.user,
+      clientCompanyId: readClientCompanyId(request),
+      invitationId: request.params.invitationId,
+    });
+
+    return sendInvitedCvSnapshotPdf(response, delivery);
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const previewPrimaryJobInvitationCvHandler = async (
+  request,
+  response,
+  next,
+) => {
+  try {
+    const delivery = await previewPrimaryJobInvitationCv({
+      recruiterUser: request.auth.user,
+      clientCompanyId: readClientCompanyId(request),
+      jobId: request.params.jobId,
+      invitationId: request.params.invitationId,
+    });
+
+    return sendInvitedCvSnapshotPdf(response, delivery);
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export {
   acceptOwnJobInvitationHandler,
   getOwnJobInvitationHandler,
   getPrimaryJobInvitationHandler,
+  listMySentJobInvitationsHandler,
   listOwnJobInvitationsHandler,
   listPrimaryJobInvitationsHandler,
+  previewMySentJobInvitationCvHandler,
+  previewOwnJobInvitationCvHandler,
+  previewPrimaryJobInvitationCvHandler,
   rejectOwnJobInvitationHandler,
   revokePrimaryJobInvitationHandler,
   sendJobInvitationHandler,
