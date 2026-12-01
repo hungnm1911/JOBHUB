@@ -1,11 +1,15 @@
 import {
+  ArrowUpRight,
   Banknote,
   BriefcaseBusiness,
   CalendarClock,
   CheckCircle2,
   Clock3,
   ExternalLink,
+  Eye,
+  FileText,
   MapPin,
+  MessageSquare,
   MessageSquareQuote,
   UserRound,
   XCircle,
@@ -24,6 +28,7 @@ import { cn } from '@/lib/utils'
 import { JOB_INVITATION_STATUS } from '@/utils/constant'
 
 import {
+  CANDIDATE_INVITATION_INVALIDATION_LABEL,
   canAcceptInvitation,
   canRejectInvitation,
   formatDate,
@@ -50,12 +55,15 @@ const CARD_STYLE_BY_STATUS = Object.freeze({
 function InvitationCard({
   invitation,
   provinceNameByCode,
+  highlighted = false,
+  onPreviewCv,
   onAccept,
   onReject,
 }) {
   const job = invitation.job
   const company = invitation.company
   const sender = invitation.sender
+  const cvSnapshotName = invitation.invitedCvSnapshot?.name
   const jobId = invitation.jobId || job?.id
   const salaryLabel = job ? formatSalary(job.salary) : null
   const employmentLabel = job
@@ -77,6 +85,10 @@ function InvitationCard({
   const expiryDateLabel = formatDateTime(invitation.expiresAt) ?? formatDate(invitation.expiresAt)
   const showAccept = canAcceptInvitation(invitation)
   const showReject = canRejectInvitation(invitation)
+  const invalidationLabel = invitation.invalidationReason
+    ? (CANDIDATE_INVITATION_INVALIDATION_LABEL[invitation.invalidationReason] ??
+      'Lời mời không còn hiệu lực')
+    : 'Lời mời không còn hiệu lực'
   const terminalNote =
     invitation.status === JOB_INVITATION_STATUS.ACCEPTED && invitation.acceptedAt
       ? `Đã chấp nhận lúc ${formatDateTime(invitation.acceptedAt) ?? formatDate(invitation.acceptedAt)}`
@@ -85,7 +97,7 @@ function InvitationCard({
         : invitation.status === JOB_INVITATION_STATUS.REVOKED && invitation.revokedAt
           ? `Nhà tuyển dụng đã thu hồi lúc ${formatDateTime(invitation.revokedAt) ?? formatDate(invitation.revokedAt)}`
           : invitation.status === JOB_INVITATION_STATUS.INVALIDATED
-            ? invitation.invalidationReason || 'Lời mời không còn hiệu lực'
+            ? invalidationLabel
             : null
 
   return (
@@ -93,6 +105,7 @@ function InvitationCard({
       className={cn(
         'group relative rounded-xl border border-l-4 bg-card p-4 transition-shadow hover:shadow-md sm:p-5',
         CARD_STYLE_BY_STATUS[invitation.status] ?? 'border-border border-l-primary',
+        highlighted && 'border-primary/60 ring-2 ring-primary/25',
       )}
     >
       <div className="flex flex-wrap items-start gap-4">
@@ -172,6 +185,13 @@ function InvitationCard({
                 {workModeLabel}
               </span>
             ) : null}
+
+            {cvSnapshotName ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-violet-200/80 bg-violet-50/90 px-2.5 py-0.5 text-[11px] font-semibold text-violet-800">
+                <FileText aria-hidden="true" className="size-3" />
+                CV được mời: {cvSnapshotName}
+              </span>
+            ) : null}
           </div>
 
           {(locationLabel || (expiryDateLabel && invitation.status === JOB_INVITATION_STATUS.PENDING) || terminalNote) && (
@@ -248,8 +268,8 @@ function InvitationCard({
         </ul>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <div className="flex flex-wrap items-center gap-2">
           {jobId ? (
             <Button
               asChild
@@ -263,8 +283,33 @@ function InvitationCard({
               </Link>
             </Button>
           ) : null}
+
+          {onPreviewCv ? (
+            <Button onClick={() => onPreviewCv(invitation)} size="sm" type="button" variant="outline">
+              <Eye aria-hidden="true" className="size-3.5" />
+              Xem CV đã mời
+            </Button>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {invitation.status === JOB_INVITATION_STATUS.ACCEPTED && invitation.applicationId ? (
+            <>
+              <Button asChild size="sm" variant="outline">
+                <Link
+                  to={`/candidate/messages?applicationId=${encodeURIComponent(invitation.applicationId)}`}
+                >
+                  <MessageSquare aria-hidden="true" className="size-3.5" />
+                  Nhắn tin
+                </Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link to={`/candidate/applications/${encodeURIComponent(invitation.applicationId)}`}>
+                  Xem đơn & Lịch trống
+                  <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                </Link>
+              </Button>
+            </>
+          ) : null}
           {showReject ? (
             <Button onClick={() => onReject(invitation)} size="sm" type="button" variant="outline">
               <XCircle aria-hidden="true" className="size-3.5" />

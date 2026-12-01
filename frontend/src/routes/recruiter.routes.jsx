@@ -12,6 +12,7 @@ import RecruiterMyApplicationPage from '@/pages/RecruiterMyApplicationPage'
 import RecruiterMyApplicationsPage from '@/pages/RecruiterMyApplicationsPage'
 import RecruiterNotificationsPage from '@/pages/RecruiterNotificationsPage'
 import RecruiterParticipatingJobsPage from '@/pages/RecruiterParticipatingJobsPage'
+import RecruiterSentInvitationsPage from '@/pages/RecruiterSentInvitationsPage'
 import {
   COMPANY_MEMBER_ROLE,
   COMPANY_MEMBER_STATUS,
@@ -51,6 +52,7 @@ const recruiterRoutes = [
               { path: 'participating', element: <RecruiterParticipatingJobsPage /> },
               { path: 'my-applications', element: <RecruiterMyApplicationsPage /> },
               { path: 'my-applications/:applicationId', element: <RecruiterMyApplicationPage /> },
+              { path: 'invitations', element: <RecruiterSentInvitationsPage /> },
               { path: 'messages', element: <RecruiterMessagesPage /> },
               { path: 'candidates', element: <RecruiterCandidateSearchPage /> },
               { path: 'candidates/:cvId', element: <RecruiterCandidateCvPage /> },

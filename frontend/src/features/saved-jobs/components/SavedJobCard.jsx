@@ -69,36 +69,36 @@ function SavedJobCard({ entry, provinceNameByCode, busy = false, onUnsave }) {
         </Link>
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {company?.id ? (
-              <Link
-                className="text-xs font-semibold tracking-wide text-primary uppercase hover:underline"
-                to={`/companies/${encodeURIComponent(company.id)}`}
-              >
-                {company.name}
-              </Link>
-            ) : (
-              <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                {company?.name ?? 'Công ty'}
-              </span>
-            )}
-            {savedLabel && (
-              <span className="text-xs text-muted-foreground">· Lưu ngày {savedLabel}</span>
-            )}
-            {publishedAgo && (
-              <span className="text-xs text-muted-foreground">· Đăng {publishedAgo}</span>
-            )}
-          </div>
-
-          <h3 className="mt-1 truncate text-base font-semibold tracking-tight">
+          <h3 className="truncate text-base font-bold tracking-tight text-foreground sm:text-[17px]">
             <Link
-              className="hover:text-primary hover:underline"
+              className="transition-colors group-hover:text-primary hover:text-primary hover:underline"
               title={job.title}
               to={`/jobs/${encodeURIComponent(job.id)}`}
             >
               {job.title}
             </Link>
           </h3>
+
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground sm:text-[13px]">
+            {company?.id ? (
+              <Link
+                className="font-medium text-muted-foreground transition-colors hover:text-primary hover:underline"
+                to={`/companies/${encodeURIComponent(company.id)}`}
+              >
+                {company.name}
+              </Link>
+            ) : (
+              <span className="font-medium text-muted-foreground">
+                {company?.name ?? 'Công ty'}
+              </span>
+            )}
+            {savedLabel && (
+              <span>· Lưu ngày {savedLabel}</span>
+            )}
+            {publishedAgo && (
+              <span>· Đăng {publishedAgo}</span>
+            )}
+          </div>
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 rounded-full bg-success px-2.5 py-0.5 text-[11px] font-semibold text-success-foreground">

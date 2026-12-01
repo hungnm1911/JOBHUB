@@ -1,4 +1,4 @@
-import { MapPin } from 'lucide-react'
+import { Building2, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import {
@@ -36,28 +36,31 @@ function JobResultCard({ job, provinceNameByCode, action }) {
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            <h3 className="line-clamp-2 text-base font-bold leading-snug tracking-tight text-foreground sm:text-[17px]">
               <Link
-                className="rounded-sm font-semibold tracking-wide text-primary uppercase outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                to={`/companies/${job.company.id}`}
-              >
-                {job.company.name}
-              </Link>
-              {locationParts && (
-                <span className="inline-flex items-center gap-1">
-                  <MapPin aria-hidden="true" className="size-3.5" />
-                  {locationParts}
-                </span>
-              )}
-            </p>
-            <h3 className="mt-1 line-clamp-2 text-base font-semibold leading-6">
-              <Link
-                className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                className="rounded-sm transition-colors outline-none group-hover:text-primary hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
                 to={`/jobs/${job.id}`}
               >
                 {job.title}
               </Link>
             </h3>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground sm:text-[13px]">
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Building2 aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground/80" />
+                <Link
+                  className="truncate rounded-sm font-medium text-muted-foreground transition-colors outline-none hover:text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+                  to={`/companies/${job.company.id}`}
+                >
+                  {job.company.name}
+                </Link>
+              </span>
+              {locationParts && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin aria-hidden="true" className="size-3.5 shrink-0 text-primary/70" />
+                  {locationParts}
+                </span>
+              )}
+            </p>
           </div>
           <p className="w-fit shrink-0 rounded-full bg-success px-3 py-1 text-sm font-semibold whitespace-nowrap text-success-foreground">
             {formatSalary(job.salary)}

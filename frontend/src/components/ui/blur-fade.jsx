@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 
 const getFilter = (v) => (typeof v === 'function' ? undefined : v?.filter)
 
@@ -17,7 +17,6 @@ export function BlurFade({
   ...props
 }) {
   const ref = useRef(null)
-  const shouldReduceMotion = useReducedMotion()
   const [observedInView, setObservedInView] = useState(
     () => !inView || typeof IntersectionObserver === 'undefined',
   )
@@ -38,14 +37,6 @@ export function BlurFade({
     observer.observe(ref.current)
     return () => observer.disconnect()
   }, [inView, inViewMargin, observedInView])
-
-  if (shouldReduceMotion) {
-    return (
-      <div className={className} ref={ref} {...props}>
-        {children}
-      </div>
-    )
-  }
 
   const isInView = !inView || observedInView
   const defaultVariants = {

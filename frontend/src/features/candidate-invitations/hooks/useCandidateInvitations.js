@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { listOwnJobInvitationsApi } from '@/apis/job-invitation.api'
+import { subscribeRealtimeEvent } from '@/socket/realtime-subscriptions'
+import { REALTIME_EVENT, SOCKET_LIFECYCLE_EVENT } from '@/utils/constant'
 
 function useCandidateInvitations() {
   const [loadAttempt, setLoadAttempt] = useState(0)
@@ -44,6 +46,17 @@ function useCandidateInvitations() {
   const reload = useCallback(() => {
     setLoadAttempt((current) => current + 1)
   }, [])
+
+  useEffect(() => {
+    const offNotification = subscribeRealtimeEvent(REALTIME_EVENT.NOTIFICATION, (payload) => {
+      if (payload?.notification?.jobInvitationId) reload()
+    })
+    const offConnect = subscribeRealtimeEvent(SOCKET_LIFECYCLE_EVENT.CONNECT, reload)
+    return () => {
+      offNotification()
+      offConnect()
+    }
+  }, [reload])
 
   const replaceInvitation = useCallback((nextInvitation) => {
     setView((current) => ({

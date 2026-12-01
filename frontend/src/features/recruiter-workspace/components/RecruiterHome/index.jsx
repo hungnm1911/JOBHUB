@@ -3,6 +3,7 @@ import {
   BriefcaseBusiness,
   CalendarClock,
   ClipboardList,
+  MailCheck,
   MapPin,
   Plus,
   Sparkles,
@@ -61,10 +62,10 @@ const SOURCING_PREVIEW_SKILLS = Object.freeze([
   { label: 'QA Automation', tone: 'border-teal-200 bg-teal-50 text-teal-800' },
 ])
 
-function HomeJobCard({ job, membershipId, location, experience }) {
+function HomeJobCard({ job, membershipId, isTeamScope = false, location, experience }) {
   const role = job.primaryRecruiterCompanyMemberId === membershipId
     ? JOB_ROLE.PRIMARY
-    : job.supportingRecruiterCompanyMemberIds?.includes(membershipId)
+    : isTeamScope || job.supportingRecruiterCompanyMemberIds?.includes(membershipId)
       ? JOB_ROLE.SUPPORTING
       : JOB_ROLE.NONE
   const effectiveStatus = getEffectiveJobStatus(job)
@@ -339,6 +340,7 @@ function RecruiterHome() {
                 experience={
                   experienceLevels.data?.experienceLevels?.find((level) => level.id === job.experienceLevelId)?.name
                 }
+                isTeamScope={search.scope === JOB_LIST_SCOPE.MY_TEAM}
                 job={job}
                 key={job.id}
                 location={locationLabel}
@@ -372,6 +374,12 @@ function RecruiterHome() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Button asChild className="bg-card/85" variant="outline">
+            <Link to="/recruiter/invitations">
+              <MailCheck aria-hidden="true" className="size-4 text-indigo-600" />
+              Lời mời đã gửi
+            </Link>
+          </Button>
           <Button asChild className="bg-card/85" variant="outline">
             <Link to="/recruiter/candidates">
               <UserSearch aria-hidden="true" className="size-4 text-violet-600" />

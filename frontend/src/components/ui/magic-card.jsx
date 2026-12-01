@@ -43,7 +43,7 @@ export function MagicCard({
     >
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover/magic:opacity-100 motion-reduce:hidden"
+        className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-300 group-hover/magic:opacity-100"
         style={{
           background: spotlight,
           opacity: gradientOpacity,

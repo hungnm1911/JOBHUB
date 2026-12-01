@@ -19,12 +19,16 @@ function ScrollFade({ className, fadeClassName, children, ...props }) {
         current.left === left && current.right === right ? current : { left, right },
       )
     }
-    const observer = new ResizeObserver(update)
-    observer.observe(scroller)
-    observer.observe(scroller.firstElementChild ?? scroller)
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null
+    if (observer) {
+      observer.observe(scroller)
+      observer.observe(scroller.firstElementChild ?? scroller)
+    } else {
+      update()
+    }
     scroller.addEventListener('scroll', update, { passive: true })
     return () => {
-      observer.disconnect()
+      observer?.disconnect()
       scroller.removeEventListener('scroll', update)
     }
   }, [])

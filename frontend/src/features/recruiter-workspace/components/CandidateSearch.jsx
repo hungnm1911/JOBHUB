@@ -1,6 +1,7 @@
 import {
   ChevronDown,
   Lock,
+  MailCheck,
   Search,
   SearchX,
   SlidersHorizontal,
@@ -42,6 +43,13 @@ import CandidateCvCard from './CandidateCvCard'
 import CandidateFilters from './CandidateFilters'
 import InviteDialog from './InviteDialog'
 import RecruiterPageHeader from './RecruiterPageHeader'
+import ScrollFade from './ScrollFade'
+import SentInvitationsList from './SentInvitationsList'
+
+const SOURCING_TABS = Object.freeze([
+  { key: 'search', label: 'Tìm kiếm CV', icon: Search },
+  { key: 'invitations', label: 'Lời mời đã gửi', icon: MailCheck },
+])
 
 const SORT_OPTIONS = [
   { value: SORT.NEWEST, label: 'Mới cập nhật' },
@@ -186,7 +194,7 @@ function ResultSkeleton() {
   )
 }
 
-function CandidateSearch() {
+function CandidateSearchView() {
   const [searchParams, setSearchParams] = useSearchParams()
   const search = useMemo(() => readCandidateSearch(searchParams), [searchParams])
   const { data, loading, error, reload } = useResource(loadCvs, toCandidateSearchQuery(search))
@@ -225,32 +233,15 @@ function CandidateSearch() {
   const reset = () => setSearchParams({})
 
   const hasAnyFilter = activeFilters.length > 0 || search.page > 1
-  const header = (
-    <BlurFade duration={0.3}>
-      <RecruiterPageHeader
-        breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Săn ứng viên' }]}
-        description="Tìm kiếm CV công khai theo kỹ năng, lĩnh vực, kinh nghiệm và gửi lời mời ứng tuyển trực tiếp"
-        leading={
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-violet-200/80 bg-violet-50 text-violet-700 shadow-2xs">
-            <UserSearch aria-hidden="true" className="size-6" />
-          </span>
-        }
-        title="Săn ứng viên"
-      />
-    </BlurFade>
-  )
 
   if (error?.status === 403) {
     return (
-      <div className="space-y-5">
-        {header}
-        <div className="rounded-xl border bg-card">
-          <StateMessage
-            description="Bạn cần đang là người phụ trách chính hoặc người hỗ trợ của ít nhất một Job để tìm ứng viên."
-            icon={Lock}
-            title="Chưa dùng được Tìm CV"
-          />
-        </div>
+      <div className="rounded-xl border bg-card">
+        <StateMessage
+          description="Bạn cần đang là người phụ trách chính hoặc người hỗ trợ của ít nhất một Job để tìm ứng viên."
+          icon={Lock}
+          title="Chưa dùng được Tìm CV"
+        />
       </div>
     )
   }
@@ -300,7 +291,6 @@ function CandidateSearch() {
 
   return (
     <div className="space-y-5">
-      {header}
       {/* Keyed by the URL keyword so removing its chip also clears the field. */}
       <KeywordBar
         key={search.keyword}
@@ -376,6 +366,71 @@ function CandidateSearch() {
         </div>
       </div>
       {inviting && <InviteDialog cv={inviting} onClose={() => setInviting(null)} />}
+    </div>
+  )
+}
+
+function CandidateSearch() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') === 'invitations' ? 'invitations' : 'search'
+
+  const selectTab = (key) => {
+    setSearchParams(key === 'invitations' ? { tab: 'invitations' } : {})
+  }
+
+  return (
+    <div className="space-y-5">
+      <BlurFade duration={0.3}>
+        <RecruiterPageHeader
+          breadcrumbs={[{ label: 'Trang chủ', to: '/' }, { label: 'Săn ứng viên' }]}
+          description="Tìm kiếm CV công khai theo kỹ năng, lĩnh vực, kinh nghiệm và theo dõi toàn bộ lời mời ứng tuyển bạn đã gửi"
+          leading={
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-violet-200/80 bg-violet-50 text-violet-700 shadow-2xs">
+              <UserSearch aria-hidden="true" className="size-6" />
+            </span>
+          }
+          title="Săn ứng viên"
+        >
+          <ScrollFade>
+            <div aria-label="Mục săn ứng viên" className="flex min-w-max gap-1" role="tablist">
+              {SOURCING_TABS.map((tab) => {
+                const Icon = tab.icon
+                const isSelected = tab.key === activeTab
+                return (
+                  <button
+                    aria-controls="sourcing-tabpanel"
+                    aria-selected={isSelected}
+                    className={cn(
+                      'inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:rounded-t-md focus-visible:ring-2 focus-visible:ring-ring',
+                      isSelected
+                        ? 'rounded-t-md border-primary bg-primary/10 font-semibold text-primary'
+                        : 'border-transparent text-muted-foreground hover:rounded-t-md hover:bg-card/70 hover:text-foreground',
+                    )}
+                    id={`sourcing-tab-${tab.key}`}
+                    key={tab.key}
+                    onClick={() => selectTab(tab.key)}
+                    role="tab"
+                    tabIndex={isSelected ? 0 : -1}
+                    type="button"
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                    {tab.label}
+                  </button>
+                )
+              })}
+            </div>
+          </ScrollFade>
+        </RecruiterPageHeader>
+      </BlurFade>
+
+      <div
+        aria-labelledby={`sourcing-tab-${activeTab}`}
+        id="sourcing-tabpanel"
+        role="tabpanel"
+        tabIndex={0}
+      >
+        {activeTab === 'invitations' ? <SentInvitationsList /> : <CandidateSearchView />}
+      </div>
     </div>
   )
 }

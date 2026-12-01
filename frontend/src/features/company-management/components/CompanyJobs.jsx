@@ -10,6 +10,7 @@ import {
 } from '@/components/common/ListStates'
 import PageHeader from '@/components/common/PageHeader'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { formatSalary } from '@/features/job-discovery/public'
 import {
   formatDay,
@@ -84,19 +85,20 @@ function CompanyJobs() {
             value={search.q}
           />
         </label>
-        <label className="space-y-1 text-sm">
+        <div className="space-y-1 text-sm">
           <span>Sắp xếp</span>
-          <select
-            className="h-10 w-full rounded-md border bg-card px-3"
-            onChange={(e) => setFilters({ sort: e.target.value })}
+          <SelectDropdown
+            ariaLabel="Sắp xếp"
+            onChange={(sort) => setFilters({ sort })}
+            options={[
+              { value: '-createdAt', label: 'Mới nhất' },
+              { value: 'createdAt', label: 'Cũ nhất' },
+              { value: 'title', label: 'Tiêu đề A–Z' },
+              { value: 'applicationDeadline', label: 'Hạn nhận hồ sơ' },
+            ]}
             value={search.sort}
-          >
-            <option value="-createdAt">Mới nhất</option>
-            <option value="createdAt">Cũ nhất</option>
-            <option value="title">Tiêu đề A–Z</option>
-            <option value="applicationDeadline">Hạn nhận hồ sơ</option>
-          </select>
-        </label>
+          />
+        </div>
       </div>
       <section aria-label="Danh sách Job">
         {loading ? (

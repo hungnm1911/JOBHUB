@@ -2,6 +2,8 @@
 
 ## Current project state
 
+2026-11-30 Recruiter Sent Invitations read, frozen CV snapshot preview, and Accepted Application linkage: active Recruiters (both Primary and Supporting) in an operational Company can read the Invitations they personally sent (`sentByRecruiterCompanyMemberId = actorMembershipId`) via `GET /api/jobs/my-invitations` (`q`, `jobId`, `status`, `sort`, `page`, `limit`), and preview frozen `invitedCvSnapshot` PDFs inline (`Cache-Control: private, no-store`, never live `CandidateCV`) via `GET /api/jobs/my-invitations/:invitationId/invited-cv/preview`, `GET /api/jobs/:jobId/invitations/:invitationId/invited-cv/preview` (Primary-only), and `GET /api/candidate/invitations/:invitationId/invited-cv/preview` (Candidate owner). Invitation read views now project derived `applicationId` (plus `isCurrentPrimary` and `isAssignedToViewer` on sender views) when `status = ACCEPTED`; Primary Recruiter retains exclusive Job-wide Invitation management (`GET /api/jobs/:jobId/invitations`) and Revoke authority (`POST /api/jobs/:jobId/invitations/:invitationId/revoke`). Frontend exposes Sent Invitations across `/recruiter/invitations`, `/recruiter/participating?tab=invitations`, `/recruiter/candidates?tab=invitations`, and `/recruiter/jobs/:jobId?tab=invitations`, with inline CV snapshot preview, direct Accepted Application/Chat links, realtime socket resync, and Candidate Direct Apply pending-invitation conflict guidance, passing the full Frontend gate (`yarn verify:agent`). HTTP contract: [Recruiter API](../../engineering/recruiter-api-contract.md).
+
 2026-11-26 Recruiter FE API read extension: Primary Invitation search, evaluated-status filtering, sorting and pagination are implemented; Supporting/Manager management authority is unchanged. Focused verification and the common Backend gate now pass after the logging fix and list-read follow-up. The earlier accepted baseline below is retained. HTTP contract: [Recruiter API](../../engineering/recruiter-api-contract.md).
 
 **V15 — Job Invitation và nhánh Recruiter săn ứng viên** is
@@ -313,6 +315,8 @@ No further V15 business slice remains in the approved specification.
   files / 1,348 tests).
 
 ## Verification status
+
+- 2026-11-30: Recruiter Sent Invitations read (`GET /api/jobs/my-invitations`), frozen `invitedCvSnapshot` PDF inline previews, and derived `applicationId` linkage passed Backend ESLint (0 errors), architecture check (`ARCH-001` through `ARCH-019`), and all V15 + Recruiter API Backend suites (`test/job/recruiter-fe-api-completion.test.js` 13/13 tests plus `test/application/v15-slice01`–`v15-slice09`). On this Windows host, the cross-repo `npm run verify:agent` Vitest run passed 221/227 files (2,271/2,283 tests), with 6 pre-existing unrelated Windows backslash path failures in `ai-kit` `pdfjs-dist` `standardFontDataUrl` and HTTP stack-frame path assertions (`error-logging.test.js`, `production-error-logging.test.js`, `uploaded-cv-codex-smoke-launcher.test.js`). Frontend `NODE_OPTIONS=--no-experimental-global-navigator corepack yarn verify:agent` passed 100% (all 15 test suites including `recruiter-website-flow.test.js` 11/11, ESLint 0 errors, Vite production build).
 
 - 2026-11-26: Recruiter API completion focused HTTP regression passed (including tenant/actor eligibility, choices, detail, filters and compatibility). The common gate now passes after the logging fix and list-read follow-up. Cross-version counts and baseline evidence are recorded in [Platform and operations](platform-and-operations.md#verification-status).
 

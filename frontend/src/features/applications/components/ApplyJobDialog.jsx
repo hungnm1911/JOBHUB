@@ -1,5 +1,6 @@
-import { LoaderCircle, X } from 'lucide-react'
+import { ArrowUpRight, LoaderCircle, X } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { listOwnCandidateCvsApi } from '@/apis/candidate-cv.api'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,14 @@ function eligibleCvs(cvs) {
   return cvs.filter((cv) => cv.status === CANDIDATE_CV_STATUS.ACTIVE && !cv.archivedAt)
 }
 
-function ApplyJobDialog({ jobTitle, submitting, error, onConfirm, onClose }) {
+function ApplyJobDialog({
+  jobTitle,
+  submitting,
+  error,
+  hasPendingInvitation = false,
+  onConfirm,
+  onClose,
+}) {
   const titleId = useId()
   const [view, setView] = useState({ loading: true, cvs: [], loadError: null })
   const [selectedCvId, setSelectedCvId] = useState(null)
@@ -153,9 +161,17 @@ function ApplyJobDialog({ jobTitle, submitting, error, onConfirm, onClose }) {
           )}
 
           {error && (
-            <p className="mt-3 text-sm text-destructive" role="alert">
-              {error}
-            </p>
+            <div className="mt-3 space-y-2 rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+              <p>{error}</p>
+              {hasPendingInvitation ? (
+                <Button asChild size="sm" variant="outline">
+                  <Link onClick={onClose} to="/candidate/invitations">
+                    Mở Lời mời ứng tuyển
+                    <ArrowUpRight aria-hidden="true" className="size-3.5" />
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
           )}
         </div>
 

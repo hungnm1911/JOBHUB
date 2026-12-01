@@ -19,6 +19,7 @@ const RECRUITER_NAV_LINKS = Object.freeze([
   { to: '/recruiter/jobs', label: 'Job phụ trách chính' },
   { to: '/recruiter/participating', label: 'Job tôi tham gia' },
   { to: '/recruiter/my-applications', label: 'Hồ sơ của tôi' },
+  { to: '/recruiter/invitations', label: 'Lời mời đã gửi' },
   { to: '/recruiter/candidates', label: 'Săn ứng viên' },
 ])
 
@@ -33,7 +34,7 @@ function AppHeader({ accountArea, headerActions = null, isCandidate = false, isR
 
   const recruiterNavLinkClass = ({ isActive }) =>
     cn(
-      'hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1.5 font-semibold text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex',
+      'hidden shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-2 py-1.5 text-[13px] font-semibold text-muted-foreground transition-colors outline-none hover:bg-secondary/70 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring lg:inline-flex xl:px-2.5 xl:text-sm',
       isActive && 'bg-primary/10 text-primary hover:bg-primary/12 hover:text-primary',
     )
 

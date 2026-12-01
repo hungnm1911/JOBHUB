@@ -10,6 +10,7 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import {
   getAdminStatusLabel,
   getAdminStatusTone,
@@ -155,21 +156,20 @@ function AdminPager({ pagination, onPageChange }) {
   )
 }
 function AdminSelect({ label, value, onChange, options }) {
+  const mappedOptions = options.map(([key, text]) => ({
+    value: key,
+    label: key === text ? getAdminStatusLabel(text) : text,
+  }))
   return (
-    <label className="grid min-w-0 gap-2 text-xs font-medium text-muted-foreground">
+    <div className="grid min-w-0 gap-2 text-xs font-medium text-muted-foreground">
       <span>{label}</span>
-      <select
-        className="h-10 max-w-full rounded-lg border bg-card px-3 text-sm font-normal text-foreground outline-none focus:ring-2 focus:ring-ring/25"
-        onChange={(e) => onChange(e.target.value)}
+      <SelectDropdown
+        ariaLabel={label}
+        onChange={onChange}
+        options={mappedOptions}
         value={value}
-      >
-        {options.map(([key, text]) => (
-          <option key={key} value={key}>
-            {key === text ? getAdminStatusLabel(text) : text}
-          </option>
-        ))}
-      </select>
-    </label>
+      />
+    </div>
   )
 }
 function AdminToolbar({ search, setFilters, reload, children }) {

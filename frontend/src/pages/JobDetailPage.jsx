@@ -17,7 +17,7 @@ function JobDetailPage() {
         renderJobAction={(job) => (
           <div className="relative z-10 flex flex-wrap items-center gap-2">
             <EvaluateCvButton jobId={job.id} jobTitle={job.title} viewer={viewer} />
-            <DiscoveryJobActions job={job} viewer={viewer} />
+            <DiscoveryJobActions job={job} showStatusShortcut viewer={viewer} />
           </div>
         )}
       />

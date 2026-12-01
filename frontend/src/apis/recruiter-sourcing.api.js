@@ -25,12 +25,39 @@ function previewSearchCandidateCvApi(cvId) {
 }
 
 // V15 Job Invitations.
+async function listMySentInvitationsApi(params) {
+  const response = await apiClient.get('/jobs/my-invitations', {
+    ...PROTECTED_REQUEST,
+    params,
+  })
+  return response.data
+}
+
 async function listJobInvitationsApi(jobId, params) {
   const response = await apiClient.get(`/jobs/${id(jobId)}/invitations`, {
     ...PROTECTED_REQUEST,
     params,
   })
   return response.data
+}
+
+function previewMySentInvitationCvApi(invitationId) {
+  return apiClient.get(`/jobs/my-invitations/${id(invitationId)}/invited-cv/preview`, {
+    ...PROTECTED_REQUEST,
+    responseType: 'blob',
+    timeout: API_CONFIG.FILE_UPLOAD_TIMEOUT_MS,
+  })
+}
+
+function previewPrimaryJobInvitationCvApi(jobId, invitationId) {
+  return apiClient.get(
+    `/jobs/${id(jobId)}/invitations/${id(invitationId)}/invited-cv/preview`,
+    {
+      ...PROTECTED_REQUEST,
+      responseType: 'blob',
+      timeout: API_CONFIG.FILE_UPLOAD_TIMEOUT_MS,
+    },
+  )
 }
 
 async function sendJobInvitationApi(jobId, body) {
@@ -49,7 +76,10 @@ async function revokeJobInvitationApi(jobId, invitationId) {
 
 export {
   listJobInvitationsApi,
+  listMySentInvitationsApi,
   listSearchCandidateCvsApi,
+  previewMySentInvitationCvApi,
+  previewPrimaryJobInvitationCvApi,
   previewSearchCandidateCvApi,
   revokeJobInvitationApi,
   sendJobInvitationApi,

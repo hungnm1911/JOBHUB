@@ -34,6 +34,7 @@ import {
   acceptOwnJobInvitationHandler,
   getOwnJobInvitationHandler,
   listOwnJobInvitationsHandler,
+  previewOwnJobInvitationCvHandler,
   rejectOwnJobInvitationHandler,
 } from "../controllers/job-invitation.controller.js";
 import {
@@ -258,6 +259,13 @@ router.get(
   authenticateAccess,
   authorizeCandidate,
   getOwnJobInvitationHandler,
+);
+
+router.get(
+  "/invitations/:invitationId/invited-cv/preview",
+  authenticateAccess,
+  authorizeCandidate,
+  previewOwnJobInvitationCvHandler,
 );
 
 router.post(

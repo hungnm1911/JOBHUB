@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useMotionValue, useReducedMotion, useSpring } from 'motion/react'
+import { useMotionValue, useSpring } from 'motion/react'
 
 import { cn } from '@/lib/utils'
 
@@ -13,7 +13,6 @@ export function NumberTicker({
   ...props
 }) {
   const ref = useRef(null)
-  const shouldReduceMotion = useReducedMotion()
   const [isInView, setIsInView] = useState(() => typeof IntersectionObserver === 'undefined')
   const motionValue = useMotionValue(direction === 'down' ? value : startValue)
   const springValue = useSpring(motionValue, {
@@ -39,7 +38,7 @@ export function NumberTicker({
   }, [isInView])
 
   useEffect(() => {
-    if (shouldReduceMotion || typeof IntersectionObserver === 'undefined') {
+    if (typeof IntersectionObserver === 'undefined') {
       return undefined
     }
     let timer = null
@@ -53,7 +52,7 @@ export function NumberTicker({
         clearTimeout(timer)
       }
     }
-  }, [motionValue, isInView, delay, value, direction, startValue, shouldReduceMotion])
+  }, [motionValue, isInView, delay, value, direction, startValue])
 
   useEffect(
     () =>
@@ -73,7 +72,7 @@ export function NumberTicker({
     maximumFractionDigits: decimalPlaces,
   }).format(Number(Number(value ?? 0).toFixed(decimalPlaces)))
 
-  if (shouldReduceMotion || typeof IntersectionObserver === 'undefined') {
+  if (typeof IntersectionObserver === 'undefined') {
     return (
       <span
         className={cn('inline-block tracking-wider text-foreground tabular-nums', className)}

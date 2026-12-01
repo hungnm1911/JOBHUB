@@ -20,29 +20,16 @@ const footerColumns = [
 
 const footerLabels = ['Điều khoản sử dụng', 'Chính sách bảo mật', 'Trung tâm trợ giúp']
 
-function AppFooter({ isCompanyManager = false, isRecruiter = false, showDiscoveryLinks = true }) {
-  if (isCompanyManager || isRecruiter) {
+function AppFooter({ isCompanyManager = false, showDiscoveryLinks = true }) {
+  if (isCompanyManager) {
     return (
       <footer className="border-t bg-card">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-5 text-sm sm:px-6">
           <Link className="rounded-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring" to="/">© {new Date().getFullYear()} JOBHUB</Link>
           <nav aria-label="Điều hướng doanh nghiệp" className="flex flex-wrap gap-x-5 gap-y-2 text-muted-foreground">
-            {isCompanyManager ? (
-              <>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/jobs">Job tuyển dụng</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/recruiters">Recruiter</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/profile">Hồ sơ công ty</Link>
-              </>
-            ) : (
-              <>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/">Trang chủ</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/jobs">Job phụ trách chính</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/participating">Job tôi tham gia</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/my-applications">Hồ sơ của tôi</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/candidates">Săn ứng viên</Link>
-                <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/recruiter/messages">Tin nhắn</Link>
-              </>
-            )}
+            <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/jobs">Job tuyển dụng</Link>
+            <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/recruiters">Recruiter</Link>
+            <Link className="rounded-sm transition-colors outline-none hover:text-primary focus-visible:ring-2 focus-visible:ring-ring" to="/company/profile">Hồ sơ công ty</Link>
           </nav>
         </div>
       </footer>

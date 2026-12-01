@@ -1,4 +1,4 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 
 import { cn } from '@/lib/utils'
 
@@ -12,9 +12,6 @@ export function BorderBeam({
   borderWidth = 1.5,
   reverse = false,
 }) {
-  const shouldReduceMotion = useReducedMotion()
-  if (shouldReduceMotion) return null
-
   return (
     <div
       aria-hidden="true"

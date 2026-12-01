@@ -213,6 +213,79 @@ describe("Recruiter FE API completion", () => {
     await get(`/api/jobs/${job.id}/invitations?page=1`, await login(supporting)).expect(403);
   });
 
+  it("lists own sent Invitations for Supporting and Primary Recruiters while preserving Primary-only canRevoke and sender isolation", async () => {
+    const alice = await createVerifiedUser({ email: "alice-invite@example.com", fullName: "Alice Nguyen" });
+    const bob = await createVerifiedUser({ email: "bob-invite@example.com", fullName: "Bob Tran" });
+    const category = await Category.create({ name: "Software", level: "FIELD" });
+    const aliceCv = await CandidateCV.create({
+      candidateUserId: alice.user._id,
+      categoryId: category._id,
+      name: "CV React Senior",
+      sourceType: "GENERATED",
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      generatedContent: { personalInfo: { fullName: "Alice Nguyen" } },
+      skillTags: ["React"],
+    });
+    const bobCv = await CandidateCV.create({
+      candidateUserId: bob.user._id,
+      categoryId: category._id,
+      name: "CV Node Lead",
+      sourceType: "GENERATED",
+      status: "ACTIVE",
+      visibility: "PUBLIC",
+      generatedContent: { personalInfo: { fullName: "Bob Tran" } },
+      skillTags: ["Node.js"],
+    });
+    const supportingInvite = await JobInvitation.create({
+      candidateUserId: alice.user._id,
+      invitedCvId: aliceCv._id,
+      jobId: job._id,
+      sentByRecruiterCompanyMemberId: supporting.membership._id,
+      invitedCvSnapshot: { ...snapshot(), sourceCandidateCvId: aliceCv._id, name: "CV React Senior" },
+      greetingMessage: "Chao Alice",
+      status: "PENDING",
+      sentAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    await JobInvitation.create({
+      candidateUserId: bob.user._id,
+      invitedCvId: bobCv._id,
+      jobId: job._id,
+      sentByRecruiterCompanyMemberId: primary.membership._id,
+      invitedCvSnapshot: { ...snapshot(), sourceCandidateCvId: bobCv._id, name: "CV Node Lead" },
+      status: "PENDING",
+      sentAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+
+    const supportingToken = await login(supporting);
+    const supportingRes = await get(
+      `/api/jobs/my-invitations?q=React&status=PENDING&jobId=${job.id}`,
+      supportingToken,
+    );
+    expect(supportingRes.status).toBe(200);
+    expect(supportingRes.body.pagination.total).toBe(1);
+    expect(supportingRes.body.invitations[0]).toMatchObject({
+      id: String(supportingInvite._id),
+      status: "PENDING",
+      canRevoke: false,
+      job: { id: job.id, title: "Node Engineer" },
+      candidate: { fullName: "Alice Nguyen" },
+    });
+
+    const primaryRes = await get("/api/jobs/my-invitations?q=Bob");
+    expect(primaryRes.status).toBe(200);
+    expect(primaryRes.body.pagination.total).toBe(1);
+    expect(primaryRes.body.invitations[0]).toMatchObject({
+      canRevoke: true,
+      candidate: { fullName: "Bob Tran" },
+    });
+
+    await get("/api/jobs/my-invitations", await login(manager)).expect(403);
+    await get("/api/jobs/my-invitations", await login(alice)).expect(403);
+  });
+
   it("filters recipient Notifications without changing read state or global unread count", async () => {
     for (const recipientUserId of [primary.user._id, primary.user._id, supporting.user._id]) {
       const { event } = await createNotificationEvent({ eventKey: String(new mongoose.Types.ObjectId()),
@@ -226,5 +299,107 @@ describe("Recruiter FE API completion", () => {
     expect(response.body.pagination.total).toBe(2);
     expect(response.body.unreadCount).toBe(2);
     expect((await get("/api/notifications?readState=READ")).body.pagination.total).toBe(0);
+  });
+
+  it("projects derived applicationId on ACCEPTED Invitations and serves frozen invited-CV PDF previews under Candidate, Sender, and Primary boundaries", async () => {
+    const alice = await createVerifiedUser({ email: "alice-preview@example.com", fullName: "Alice Preview" });
+    const stranger = await createVerifiedUser({ email: "stranger-preview@example.com", fullName: "Stranger" });
+    const category = await Category.create({ name: "Engineering Preview", level: "FIELD" });
+    const aliceCv = await CandidateCV.create({
+      candidateUserId: alice.user._id,
+      categoryId: category._id,
+      name: "CV Generated Snapshot",
+      sourceType: "GENERATED",
+      status: "ACTIVE",
+      visibility: "PRIVATE",
+      generatedContent: { personalInfo: { fullName: "Alice Frozen Snapshot", email: "alice@example.com" } },
+      skillTags: ["React"],
+    });
+
+    const acceptedInvite = await JobInvitation.create({
+      candidateUserId: alice.user._id,
+      invitedCvId: aliceCv._id,
+      jobId: job._id,
+      sentByRecruiterCompanyMemberId: supporting.membership._id,
+      invitedCvSnapshot: {
+        sourceCandidateCvId: aliceCv._id,
+        name: "CV Generated Snapshot",
+        sourceType: "GENERATED",
+        generatedContent: { personalInfo: { fullName: "Alice Frozen Snapshot", email: "alice@example.com" } },
+        capturedAt: new Date(),
+        pdfFile: {
+          storageKey: "jobhub/job-invitations/invited-cv-snapshots/missing-seed.pdf",
+          originalFileName: "alice-frozen.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 2048,
+          pageCount: 1,
+        },
+      },
+      status: "PENDING",
+      sentAt: new Date(),
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    await JobInvitation.updateOne(
+      { _id: acceptedInvite._id },
+      { $set: { status: "ACCEPTED", acceptedAt: new Date() } },
+    );
+
+    const createdApp = await Application.create({
+      candidateUserId: alice.user._id,
+      jobId: job._id,
+      source: "RECRUITER_INVITATION",
+      sourceInvitationId: acceptedInvite._id,
+      status: "CONTACTED",
+      assignedRecruiterCompanyMemberId: supporting.membership._id,
+      submittedCvSnapshot: acceptedInvite.invitedCvSnapshot.toObject(),
+    });
+
+    const supportingToken = await login(supporting);
+    const aliceToken = await login(alice);
+    const strangerToken = await login(stranger);
+    const availableToken = await login(available);
+
+    const supportingSent = await get("/api/jobs/my-invitations", supportingToken);
+    expect(supportingSent.status).toBe(200);
+    expect(supportingSent.body.invitations[0]).toMatchObject({
+      id: String(acceptedInvite._id),
+      applicationId: String(createdApp._id),
+      isCurrentPrimary: false,
+      isAssignedToViewer: true,
+    });
+
+    const primaryList = await get(`/api/jobs/${job.id}/invitations`);
+    expect(primaryList.status).toBe(200);
+    expect(primaryList.body.invitations[0].applicationId).toBe(String(createdApp._id));
+
+    const candidateList = await get("/api/candidate/invitations", aliceToken);
+    expect(candidateList.status).toBe(200);
+    expect(candidateList.body.invitations[0].applicationId).toBe(String(createdApp._id));
+
+    // Reassigning away from historical sender updates isAssignedToViewer (BR-40).
+    await Application.updateOne(
+      { _id: createdApp._id },
+      { $set: { assignedRecruiterCompanyMemberId: primary.membership._id } },
+    );
+    const afterReassign = await get("/api/jobs/my-invitations", supportingToken);
+    expect(afterReassign.body.invitations[0].isAssignedToViewer).toBe(false);
+
+    // Frozen PDF preview works for Candidate owner, Supporting sender, and Primary even when live CV is PRIVATE.
+    for (const [path, actorToken] of [
+      [`/api/candidate/invitations/${acceptedInvite._id}/invited-cv/preview`, aliceToken],
+      [`/api/jobs/my-invitations/${acceptedInvite._id}/invited-cv/preview`, supportingToken],
+      [`/api/jobs/${job.id}/invitations/${acceptedInvite._id}/invited-cv/preview`, token],
+    ]) {
+      const pdfRes = await get(path, actorToken);
+      expect(pdfRes.status).toBe(200);
+      expect(pdfRes.headers["content-type"]).toContain("application/pdf");
+      expect(pdfRes.headers["cache-control"]).toBe("private, no-store");
+    }
+
+    // Denials: foreign Candidate, non-sender Recruiter on /my-invitations, Supporting on Primary endpoint, Manager.
+    await get(`/api/candidate/invitations/${acceptedInvite._id}/invited-cv/preview`, strangerToken).expect(404);
+    await get(`/api/jobs/my-invitations/${acceptedInvite._id}/invited-cv/preview`, availableToken).expect(404);
+    await get(`/api/jobs/${job.id}/invitations/${acceptedInvite._id}/invited-cv/preview`, supportingToken).expect(403);
+    await get(`/api/jobs/my-invitations/${acceptedInvite._id}/invited-cv/preview`, await login(manager)).expect(403);
   });
 });

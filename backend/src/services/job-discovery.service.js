@@ -6,6 +6,7 @@ import COMPANY_OPERATIONAL_STATUS from "../constants/company-operational-status.
 import EMPLOYMENT_TYPE from "../constants/employment-type.js";
 import JOB_DISCOVERY_SORT from "../constants/job-discovery-sort.js";
 import JOB_DISCOVERY_VISIBILITY from "../constants/job-discovery-visibility.js";
+import JOB_INVITATION_STATUS from "../constants/job-invitation-status.js";
 import JOB_STATUS from "../constants/job-status.js";
 import SALARY_PERIOD from "../constants/salary-period.js";
 import SALARY_TYPE from "../constants/salary-type.js";
@@ -16,7 +17,12 @@ import Category from "../models/category.model.js";
 import Company from "../models/company.model.js";
 import ExperienceLevel from "../models/experience-level.model.js";
 import Job from "../models/job.model.js";
+import JobInvitation from "../models/job-invitation.model.js";
 import SavedJob from "../models/saved-job.model.js";
+import {
+  evaluateJobInvitationCurrentStateFromResources,
+  loadJobInvitationCurrentStateResources,
+} from "./job-invitation-current-state.service.js";
 import {
   resolveJobDiscoveryVisibility,
   toPublicJobLocation,
@@ -348,6 +354,8 @@ const buildPublicJob = ({
   visibility,
   detail = false,
   isSaved = undefined,
+  viewerApplication = undefined,
+  viewerPendingInvitationId = undefined,
 }) => {
   const publicJob = {
     id: job._id.toString(),
@@ -388,7 +396,79 @@ const buildPublicJob = ({
     publicJob.isSaved = isSaved;
   }
 
+  if (viewerApplication !== undefined) {
+    publicJob.viewerApplication = viewerApplication;
+  }
+
+  if (viewerPendingInvitationId !== undefined) {
+    publicJob.viewerPendingInvitationId = viewerPendingInvitationId;
+  }
+
   return publicJob;
+};
+
+const resolveCandidateJobDiscoveryStates = async ({
+  candidateUserId,
+  jobIds,
+  now = new Date(),
+}) => {
+  if (!candidateUserId || jobIds.length === 0) {
+    return {
+      savedJobIds: new Set(),
+      applicationByJobId: new Map(),
+      pendingInvitationIdByJobId: new Map(),
+    };
+  }
+
+  const [savedEntries, applications, pendingInvitations] = await Promise.all([
+    SavedJob.find({
+      candidateUserId,
+      jobId: { $in: jobIds },
+    })
+      .select("jobId")
+      .lean(),
+    Application.find({
+      candidateUserId,
+      jobId: { $in: jobIds },
+    })
+      .select("_id jobId status")
+      .lean(),
+    JobInvitation.find({
+      candidateUserId,
+      jobId: { $in: jobIds },
+      status: JOB_INVITATION_STATUS.PENDING,
+    }),
+  ]);
+
+  const pendingInvitationIdByJobId = new Map();
+  if (pendingInvitations.length > 0) {
+    const resources =
+      await loadJobInvitationCurrentStateResources(pendingInvitations);
+    for (const invitation of pendingInvitations) {
+      const evaluation = evaluateJobInvitationCurrentStateFromResources({
+        invitation,
+        resources,
+        now,
+      });
+      if (evaluation.currentStatus === JOB_INVITATION_STATUS.PENDING) {
+        pendingInvitationIdByJobId.set(
+          invitation.jobId.toString(),
+          invitation._id.toString(),
+        );
+      }
+    }
+  }
+
+  return {
+    savedJobIds: new Set(savedEntries.map((entry) => entry.jobId.toString())),
+    applicationByJobId: new Map(
+      applications.map((app) => [
+        app.jobId.toString(),
+        { id: app._id.toString(), status: app.status },
+      ]),
+    ),
+    pendingInvitationIdByJobId,
+  };
 };
 
 // Relevance priority (BR-31): Job title > required skills > Company name >
@@ -750,28 +830,34 @@ const listJobDiscoveryJobs = async ({
   });
   const totalPages = total === 0 ? 0 : Math.ceil(total / limit);
   const catalogData = await getDiscoveryCatalogData(pageJobs);
-  let savedJobIds = new Set();
-  if (actorUser?.role === USER_ROLE.CANDIDATE && pageJobs.length > 0) {
-    const saved = await SavedJob.find({
-      candidateUserId: actorUser._id,
-      jobId: { $in: pageJobs.map((job) => job._id) },
-    }).select("jobId").lean();
-    savedJobIds = new Set(saved.map((entry) => entry.jobId.toString()));
-  }
+  const isCandidateViewer = actorUser?.role === USER_ROLE.CANDIDATE;
+  const candidateStates = isCandidateViewer
+    ? await resolveCandidateJobDiscoveryStates({
+        candidateUserId: actorUser._id,
+        jobIds: pageJobs.map((job) => job._id),
+        now,
+      })
+    : null;
 
   return {
-    jobs: pageJobs.map((job) =>
-      buildPublicJob({
+    jobs: pageJobs.map((job) => {
+      const jobIdKey = job._id.toString();
+      return buildPublicJob({
         job,
         company: job.company,
         ...catalogData,
         visibility: JOB_DISCOVERY_VISIBILITY.DISCOVERABLE,
-        isSaved:
-          actorUser?.role === USER_ROLE.CANDIDATE
-            ? savedJobIds.has(job._id.toString())
-            : undefined,
-      }),
-    ),
+        isSaved: isCandidateViewer
+          ? candidateStates.savedJobIds.has(jobIdKey)
+          : undefined,
+        viewerApplication: isCandidateViewer
+          ? (candidateStates.applicationByJobId.get(jobIdKey) ?? null)
+          : undefined,
+        viewerPendingInvitationId: isCandidateViewer
+          ? (candidateStates.pendingInvitationIdByJobId.get(jobIdKey) ?? null)
+          : undefined,
+      });
+    }),
     pagination: {
       page,
       limit,
@@ -816,19 +902,19 @@ const loadPublicJobDiscoverySource = async ({
 };
 
 const getPublicJobDiscoveryDetail = async (input) => {
-  const { actorUser } = input ?? {};
+  const { actorUser, now = new Date() } = input ?? {};
   const { job, company, visibility } = await loadPublicJobDiscoverySource(input);
 
   const catalogData = await getDiscoveryCatalogData([job]);
-  const isSaved =
-    actorUser?.role === USER_ROLE.CANDIDATE
-      ? Boolean(
-          await SavedJob.exists({
-            candidateUserId: actorUser._id,
-            jobId: job._id,
-          }),
-        )
-      : undefined;
+  const isCandidateViewer = actorUser?.role === USER_ROLE.CANDIDATE;
+  const candidateStates = isCandidateViewer
+    ? await resolveCandidateJobDiscoveryStates({
+        candidateUserId: actorUser._id,
+        jobIds: [job._id],
+        now,
+      })
+    : null;
+  const jobIdKey = job._id.toString();
 
   return buildPublicJob({
     job,
@@ -836,7 +922,15 @@ const getPublicJobDiscoveryDetail = async (input) => {
     ...catalogData,
     visibility,
     detail: true,
-    isSaved,
+    isSaved: isCandidateViewer
+      ? candidateStates.savedJobIds.has(jobIdKey)
+      : undefined,
+    viewerApplication: isCandidateViewer
+      ? (candidateStates.applicationByJobId.get(jobIdKey) ?? null)
+      : undefined,
+    viewerPendingInvitationId: isCandidateViewer
+      ? (candidateStates.pendingInvitationIdByJobId.get(jobIdKey) ?? null)
+      : undefined,
   });
 };
 

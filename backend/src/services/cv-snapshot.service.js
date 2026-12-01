@@ -237,6 +237,94 @@ const captureCvSnapshot = async ({
   });
 };
 
+const sanitizeSnapshotPdfFileName = (name, fallback = "cv-snapshot.pdf") => {
+  const base =
+    typeof name === "string" && name.trim() !== ""
+      ? name.trim()
+      : fallback.replace(/\.pdf$/i, "");
+  const sanitized = base
+    .replace(/[^\w.\- ]+/g, "_")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 120);
+
+  if (sanitized === "") {
+    return fallback;
+  }
+
+  return sanitized.toLowerCase().endsWith(".pdf")
+    ? sanitized
+    : `${sanitized}.pdf`;
+};
+
+const renderGeneratedSnapshotPdfFallback = async (snapshot) => {
+  if (
+    snapshot?.sourceType !== CANDIDATE_CV_SOURCE_TYPE.GENERATED ||
+    snapshot.generatedContent == null
+  ) {
+    return null;
+  }
+
+  const pdfBuffer = await renderHarvardCandidateCvPdf(
+    deepCopyGeneratedContent(snapshot.generatedContent),
+  );
+
+  return {
+    buffer: pdfBuffer,
+    mimeType: "application/pdf",
+    fileName: sanitizeSnapshotPdfFileName(
+      snapshot.pdfFile?.originalFileName,
+      sanitizeSnapshotPdfFileName(snapshot.name),
+    ),
+    sourceType: snapshot.sourceType,
+  };
+};
+
+const deliverCvSnapshotPdf = async ({
+  snapshot,
+  storage,
+  field = "invitedCvSnapshot",
+} = {}) => {
+  const hasStoredPdf =
+    snapshot?.pdfFile != null &&
+    typeof snapshot.pdfFile.storageKey === "string" &&
+    snapshot.pdfFile.storageKey.trim() !== "";
+
+  if (!hasStoredPdf) {
+    const generatedFallback = await renderGeneratedSnapshotPdfFallback(snapshot);
+    if (generatedFallback) {
+      return generatedFallback;
+    }
+
+    throw new AppError(409, "CV snapshot is missing PDF", { field });
+  }
+
+  try {
+    const pdfBuffer = await downloadFileBuffer({
+      publicId: snapshot.pdfFile.storageKey,
+      resourceType: storage.resourceType,
+      deliveryType: storage.deliveryType,
+    });
+
+    return {
+      buffer: pdfBuffer,
+      mimeType: snapshot.pdfFile.mimeType || "application/pdf",
+      fileName: sanitizeSnapshotPdfFileName(
+        snapshot.pdfFile.originalFileName,
+        sanitizeSnapshotPdfFileName(snapshot.name),
+      ),
+      sourceType: snapshot.sourceType,
+    };
+  } catch {
+    const generatedFallback = await renderGeneratedSnapshotPdfFallback(snapshot);
+    if (generatedFallback) {
+      return generatedFallback;
+    }
+
+    throw new AppError(502, "Failed to retrieve CV snapshot PDF", { field });
+  }
+};
+
 export {
   APPLICATION_CV_SNAPSHOT_STORAGE,
   JOB_INVITATION_CV_SNAPSHOT_STORAGE,
@@ -245,5 +333,6 @@ export {
   captureUploadedCvSnapshot,
   deepCopyCvSnapshot,
   deepCopyGeneratedContent,
-  deleteCvSnapshotFile,
+   deleteCvSnapshotFile,
+  deliverCvSnapshotPdf,
 };

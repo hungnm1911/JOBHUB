@@ -60,7 +60,7 @@ function RecruiterLayout() {
         >
           <Outlet context={{ refreshUnreadCount }} />
         </main>
-        {!isFullBleedWorkspace && <AppFooter isRecruiter />}
+        {!isFullBleedWorkspace && <AppFooter />}
       </div>
     </UnsavedChangesProvider>
   )

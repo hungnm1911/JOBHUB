@@ -1,28 +1,33 @@
-import { MailOpen } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { MailOpen, RotateCcw, SearchX } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
-import { listJobInvitationsApi, revokeJobInvitationApi } from '@/apis/recruiter-sourcing.api'
+import {
+  listJobInvitationsApi,
+  previewPrimaryJobInvitationCvApi,
+  revokeJobInvitationApi,
+} from '@/apis/recruiter-sourcing.api'
 import { ErrorState, ListSkeleton, Pager, StateMessage } from '@/components/common/ListStates'
 import { Button } from '@/components/ui/button'
+import { NumberTicker } from '@/components/ui/number-ticker'
 import { SelectDropdown } from '@/components/ui/select-dropdown'
-import {
-  JOB_INVITATION_STATUS_LABEL,
-  JOB_INVITATION_STATUS_TONE,
-} from '@/features/candidate-invitations/utils'
+import { JOB_INVITATION_STATUS_LABEL } from '@/features/candidate-invitations/utils'
 import { cn } from '@/lib/utils'
+import { subscribeRealtimeEvent } from '@/socket/realtime-subscriptions'
+import { REALTIME_EVENT, SOCKET_LIFECYCLE_EVENT } from '@/utils/constant'
 
 import useListSearch, { toListQuery, useDebouncedValue } from '../hooks/useListSearch'
 import useResource from '../hooks/useResource'
-import {
-  INVITATION_INVALIDATION_LABEL,
-  INVITATION_STATUS_OPTIONS,
-  formatMoment,
-  toRecruiterErrorMessage,
-} from '../utils'
+import { INVITATION_STATUS_OPTIONS, toRecruiterErrorMessage } from '../utils'
 import ConfirmDialog from './ConfirmDialog'
-import DataTable from './DataTable'
-import { Avatar, FilterBar, ListCard, SearchInput } from './Panel'
+import InvitedCvPreviewDialog from './InvitedCvPreviewDialog'
+import { FilterBar, SearchInput } from './Panel'
+import SentInvitationsList, { SentInvitationCard } from './SentInvitationsList'
+
+const SCOPE_TABS = Object.freeze([
+  { key: 'all', label: 'Tất cả lời mời của Job' },
+  { key: 'mine', label: 'Lời mời đã gửi của tôi' },
+])
 
 const SORT_OPTIONS = [
   { value: '-createdAt', label: 'Tạo mới nhất' },
@@ -30,6 +35,7 @@ const SORT_OPTIONS = [
   { value: '-sentAt', label: 'Gửi mới nhất' },
   { value: 'sentAt', label: 'Gửi cũ nhất' },
 ]
+
 const SEARCH_SPEC = Object.freeze({
   q: 'text',
   status: ['', ...INVITATION_STATUS_OPTIONS],
@@ -38,72 +44,8 @@ const SEARCH_SPEC = Object.freeze({
 
 const loadInvitations = ({ jobId, query }) => listJobInvitationsApi(jobId, query)
 
-function invitationColumns(onRevoke) {
-  return [
-    {
-      header: 'Ứng viên',
-      cell: (invitation) => (
-        <span className="flex min-w-44 items-center gap-3 font-semibold">
-          <Avatar person={invitation.candidate} />
-          <span className="break-words">{invitation.candidate?.fullName ?? 'Ứng viên'}</span>
-        </span>
-      ),
-    },
-    { header: 'CV được mời', cell: (invitation) => invitation.invitedCvSnapshot?.name ?? 'Không rõ' },
-    {
-      header: 'Người gửi',
-      cell: (invitation) => (
-        <span className="block min-w-36">
-          <span className="block font-medium">{invitation.sender?.fullName ?? 'Không rõ'}</span>
-          <span className="block text-xs text-muted-foreground">{invitation.sender?.jobTitle}</span>
-        </span>
-      ),
-    },
-    {
-      header: 'Lời nhắn',
-      cell: (invitation) => (
-        <span className="block max-w-64 min-w-40 break-words whitespace-pre-wrap text-muted-foreground">
-          {invitation.greetingMessage || '—'}
-        </span>
-      ),
-    },
-    {
-      header: 'Trạng thái',
-      cell: (invitation) => (
-        <span className="block">
-          <span
-            className={cn(
-              'inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap',
-              JOB_INVITATION_STATUS_TONE[invitation.status],
-            )}
-          >
-            {JOB_INVITATION_STATUS_LABEL[invitation.status] ?? invitation.status}
-          </span>
-          {invitation.invalidationReason && (
-            <span className="mt-1 block max-w-48 text-xs text-muted-foreground">
-              {INVITATION_INVALIDATION_LABEL[invitation.invalidationReason] ?? invitation.invalidationReason}
-            </span>
-          )}
-        </span>
-      ),
-    },
-    { header: 'Gửi lúc', className: 'whitespace-nowrap tabular-nums', cell: (invitation) => formatMoment(invitation.sentAt) },
-    { header: 'Hết hạn', className: 'whitespace-nowrap tabular-nums', cell: (invitation) => formatMoment(invitation.expiresAt) },
-    {
-      header: 'Thao tác',
-      cell: (invitation) =>
-        invitation.canRevoke ? (
-          <Button onClick={() => onRevoke(invitation)} size="sm" type="button" variant="outline">
-            Thu hồi
-          </Button>
-        ) : (
-          '—'
-        ),
-    },
-  ]
-}
-
 function JobInvitationsTab({ jobId }) {
+  const [scope, setScope] = useState('all')
   const { search, setFilters, setPage, reset } = useListSearch(SEARCH_SPEC)
   const keyword = useDebouncedValue(search.q)
   const params = useMemo(
@@ -112,8 +54,26 @@ function JobInvitationsTab({ jobId }) {
   )
   const { data, loading, error, reload } = useResource(loadInvitations, params)
   const [revoking, setRevoking] = useState(null)
+  const [previewTarget, setPreviewTarget] = useState(null)
   const [busy, setBusy] = useState(false)
   const hasFilters = Boolean(search.q || search.status)
+
+  const previewInvitationId = previewTarget?.id ?? ''
+  const loadPreviewPdf = useCallback(
+    () => previewPrimaryJobInvitationCvApi(jobId, previewInvitationId),
+    [jobId, previewInvitationId],
+  )
+
+  useEffect(() => {
+    const offNotification = subscribeRealtimeEvent(REALTIME_EVENT.NOTIFICATION, (payload) => {
+      if (payload?.notification?.jobInvitationId) reload()
+    })
+    const offConnect = subscribeRealtimeEvent(SOCKET_LIFECYCLE_EVENT.CONNECT, reload)
+    return () => {
+      offNotification()
+      offConnect()
+    }
+  }, [reload])
 
   const revoke = async () => {
     setBusy(true)
@@ -130,80 +90,202 @@ function JobInvitationsTab({ jobId }) {
   }
 
   let body
-  if (loading) body = <ListSkeleton label="Đang tải lời mời" />
-  else if (error) body = <ErrorState error={error} onRetry={reload} />
-  else if (data.invitations.length === 0) {
+  if (loading) {
     body = (
-      <StateMessage
-        action={
-          hasFilters ? (
-            <Button onClick={reset} size="sm" type="button" variant="outline">
-              Xóa bộ lọc
-            </Button>
-          ) : null
-        }
-        description={hasFilters ? 'Không có lời mời nào khớp.' : 'Job này chưa gửi lời mời nào.'}
-        icon={MailOpen}
-        title={hasFilters ? 'Không có kết quả' : 'Chưa có lời mời'}
-      />
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <ListSkeleton label="Đang tải lời mời" />
+      </div>
+    )
+  } else if (error) {
+    body = (
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <ErrorState error={error} onRetry={reload} />
+      </div>
+    )
+  } else if (data.invitations.length === 0) {
+    body = (
+      <div className="overflow-hidden rounded-xl border bg-card">
+        <StateMessage
+          action={
+            hasFilters ? (
+              <Button onClick={reset} size="sm" type="button" variant="outline">
+                Xóa bộ lọc
+              </Button>
+            ) : null
+          }
+          description={
+            hasFilters ? 'Không có lời mời nào khớp.' : 'Job này chưa gửi lời mời nào.'
+          }
+          icon={hasFilters ? SearchX : MailOpen}
+          title={hasFilters ? 'Không có kết quả' : 'Chưa có lời mời'}
+        />
+      </div>
     )
   } else {
     body = (
       <>
-        <DataTable
-          className="min-w-5xl"
-          columns={invitationColumns(setRevoking)}
-          label="Bảng lời mời"
-          rowKey={(invitation) => invitation.id}
-          rows={data.invitations}
-        />
-        <Pager onPageChange={setPage} pagination={data.pagination} unit="lời mời" />
+        <ul aria-label="Bảng lời mời" className="space-y-3">
+          {data.invitations.map((invitation) => (
+            <SentInvitationCard
+              invitation={invitation}
+              key={invitation.id}
+              onPreviewCv={setPreviewTarget}
+              onRevoke={setRevoking}
+              primaryScope
+              showJobLink={false}
+            />
+          ))}
+        </ul>
+        {data.pagination?.totalPages > 1 && (
+          <div className="overflow-hidden rounded-xl border bg-card [&>div]:border-t-0">
+            <Pager onPageChange={setPage} pagination={data.pagination} unit="lời mời" />
+          </div>
+        )}
       </>
     )
   }
 
   return (
     <div className="space-y-4">
-      <FilterBar>
-        <SearchInput
-          label="Tìm theo tên ứng viên hoặc người gửi"
-          onChange={(q) => setFilters({ q })}
-          value={search.q}
-        />
-        <div className="grid gap-3 sm:grid-cols-2 lg:flex">
-          <SelectDropdown
-            ariaLabel="Lọc theo trạng thái"
-            className="lg:w-48"
-            onChange={(status) => setFilters({ status })}
-            options={[
-              { value: '', label: 'Mọi trạng thái' },
-              ...INVITATION_STATUS_OPTIONS.map((value) => ({
-                value,
-                label: JOB_INVITATION_STATUS_LABEL[value],
-              })),
-            ]}
-            value={search.status}
+      <div
+        aria-label="Phạm vi lời mời"
+        className="inline-flex flex-wrap items-center gap-1 rounded-xl border bg-card p-1 shadow-2xs"
+        role="tablist"
+      >
+        {SCOPE_TABS.map((item) => {
+          const isSelected = scope === item.key
+          return (
+            <button
+              aria-selected={isSelected}
+              className={cn(
+                'rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring sm:text-sm',
+                isSelected
+                  ? 'bg-primary text-primary-foreground shadow-2xs'
+                  : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground',
+              )}
+              key={item.key}
+              onClick={() => setScope(item.key)}
+              role="tab"
+              type="button"
+            >
+              {item.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {scope === 'mine' ? (
+        <SentInvitationsList fixedJobId={jobId} />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-card px-4 py-3 shadow-2xs">
+            <p className="text-sm font-medium text-muted-foreground tabular-nums" role="status">
+              {data?.pagination ? (
+                <>
+                  Tổng cộng{' '}
+                  <NumberTicker
+                    className="font-bold text-foreground"
+                    value={data.pagination.total}
+                  />{' '}
+                  lời mời thuộc Job này
+                </>
+              ) : (
+                'Đang tải lời mời của Job…'
+              )}
+            </p>
+            {hasFilters && (
+              <Button
+                className="h-8 px-2.5 text-xs"
+                onClick={reset}
+                size="sm"
+                type="button"
+                variant="ghost"
+              >
+                <RotateCcw aria-hidden="true" className="size-3.5" />
+                Đặt lại bộ lọc
+              </Button>
+            )}
+          </div>
+
+          <FilterBar className="space-y-3" stacked>
+            <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center">
+              <SearchInput
+                label="Tìm theo tên ứng viên hoặc người gửi"
+                onChange={(q) => setFilters({ q })}
+                value={search.q}
+              />
+              <SelectDropdown
+                ariaLabel="Sắp xếp"
+                className="lg:w-44"
+                onChange={(sort) => setFilters({ sort })}
+                options={SORT_OPTIONS}
+                value={search.sort}
+              />
+            </div>
+
+            <div
+              aria-label="Lọc nhanh trạng thái lời mời"
+              className="flex flex-wrap items-center gap-1.5 border-t pt-2.5"
+              role="toolbar"
+            >
+              <button
+                aria-pressed={!search.status}
+                className={cn(
+                  'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  !search.status
+                    ? 'bg-primary text-primary-foreground shadow-2xs'
+                    : 'bg-secondary/75 text-muted-foreground hover:bg-secondary hover:text-foreground',
+                )}
+                onClick={() => setFilters({ status: '' })}
+                type="button"
+              >
+                Mọi trạng thái
+              </button>
+              {INVITATION_STATUS_OPTIONS.map((status) => {
+                const active = search.status === status
+                return (
+                  <button
+                    aria-pressed={active}
+                    className={cn(
+                      'inline-flex h-8 items-center rounded-full px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      active
+                        ? 'bg-primary text-primary-foreground shadow-2xs'
+                        : 'bg-secondary/75 text-muted-foreground hover:bg-secondary hover:text-foreground',
+                    )}
+                    key={status}
+                    onClick={() => setFilters({ status: active ? '' : status })}
+                    type="button"
+                  >
+                    {JOB_INVITATION_STATUS_LABEL[status] ?? status}
+                  </button>
+                )
+              })}
+            </div>
+          </FilterBar>
+
+          {body}
+
+          <ConfirmDialog
+            busy={busy}
+            confirmLabel="Thu hồi"
+            description="Ứng viên sẽ không thể chấp nhận hay từ chối lời mời này nữa."
+            destructive
+            onCancel={() => setRevoking(null)}
+            onConfirm={revoke}
+            open={Boolean(revoking)}
+            title="Thu hồi lời mời?"
           />
-          <SelectDropdown
-            ariaLabel="Sắp xếp"
-            className="lg:w-40"
-            onChange={(sort) => setFilters({ sort })}
-            options={SORT_OPTIONS}
-            value={search.sort}
-          />
-        </div>
-      </FilterBar>
-      <ListCard label="Lời mời ứng tuyển">{body}</ListCard>
-      <ConfirmDialog
-        busy={busy}
-        confirmLabel="Thu hồi"
-        description="Ứng viên sẽ không thể chấp nhận hay từ chối lời mời này nữa."
-        destructive
-        onCancel={() => setRevoking(null)}
-        onConfirm={revoke}
-        open={Boolean(revoking)}
-        title="Thu hồi lời mời?"
-      />
+
+          {previewTarget ? (
+            <InvitedCvPreviewDialog
+              loadPdf={loadPreviewPdf}
+              onClose={() => setPreviewTarget(null)}
+              subtitle={previewTarget.candidate?.fullName ?? 'Ứng viên'}
+              title={previewTarget.invitedCvSnapshot?.name ?? 'CV đã mời'}
+            />
+          ) : null}
+        </>
+      )}
     </div>
   )
 }

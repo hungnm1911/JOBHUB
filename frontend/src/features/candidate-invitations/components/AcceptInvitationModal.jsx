@@ -18,10 +18,16 @@ function AcceptInvitationModal({ invitation, onClose, onAccepted }) {
     setBusy(true)
     try {
       const response = await acceptOwnJobInvitationApi(invitation.id)
-      toast.success('Đã chấp nhận lời mời. Đơn ứng tuyển đã được tạo.', {
+      const createdApplicationId = response.invitation?.applicationId
+      toast.success('Đã chấp nhận lời mời. Đơn ứng tuyển và lịch trống phỏng vấn đã được mở.', {
         action: {
-          label: 'Xem đơn',
-          onClick: () => navigate('/candidate/applications'),
+          label: 'Xem đơn & Lịch trống',
+          onClick: () =>
+            navigate(
+              createdApplicationId
+                ? `/candidate/applications/${encodeURIComponent(createdApplicationId)}`
+                : '/candidate/applications',
+            ),
         },
       })
       onAccepted(response.invitation)

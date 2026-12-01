@@ -1,11 +1,12 @@
 import { FileText } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import { listRecruiterJobsApi } from '@/apis/recruiter-job.api'
 import { sendJobInvitationApi } from '@/apis/recruiter-sourcing.api'
 import { ErrorState, ListSkeleton } from '@/components/common/ListStates'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import { JOB_STATUS } from '@/utils/constant'
 
 import useResource from '../hooks/useResource'
@@ -24,14 +25,21 @@ function toInvitationError(error) {
   if (error?.status === 409 && /pending/i.test(message)) {
     return 'Ứng viên đã có một lời mời đang chờ phản hồi cho Job này.'
   }
+  if (error?.status === 409 && /rejected/i.test(message)) {
+    return 'Ứng viên đã từ chối lời mời của Job này trước đó nên không thể gửi lại lời mời (ứng viên vẫn có thể tự ứng tuyển).'
+  }
+  if (error?.status === 409 && /application already exists/i.test(message)) {
+    return 'Ứng viên đã có hồ sơ ứng tuyển cho Job này nên không thể gửi thêm lời mời.'
+  }
   if (error?.status === 409) {
-    return 'Job không còn nhận lời mời cho ứng viên này (đã ứng tuyển, đã từ chối hoặc hết hạn).'
+    return 'Job không còn nhận lời mời cho ứng viên này (CV đã thay đổi hoặc hết hạn nhận hồ sơ).'
   }
   return toRecruiterErrorMessage(error, 'Không gửi được lời mời.')
 }
 
 // `cv` needs `cvId`; its names are shown when the caller knows them.
 function InviteDialog({ cv, onClose }) {
+  const navigate = useNavigate()
   // The dialog has no trigger element of its own, so it hands focus back to its opener.
   const [opener] = useState(() => document.activeElement)
   const { data, loading, error, reload } = useResource(listRecruiterJobsApi, JOB_QUERY)
@@ -54,7 +62,12 @@ function InviteDialog({ cv, onClose }) {
         candidateCvId: cv.cvId,
         ...(greeting.trim() ? { greetingMessage: greeting.trim() } : {}),
       })
-      toast.success('Đã gửi lời mời ứng tuyển.')
+      toast.success('Đã gửi lời mời ứng tuyển.', {
+        action: {
+          label: 'Xem đã gửi',
+          onClick: () => navigate('/recruiter/invitations'),
+        },
+      })
       close()
     } catch (sendError) {
       setFailure(toInvitationError(sendError))
@@ -74,22 +87,24 @@ function InviteDialog({ cv, onClose }) {
       </p>
     )
   } else {
+    const jobOptions = jobs.map((job) => ({
+      value: job.id,
+      label: `${job.title} (hạn nộp ${formatDay(job.applicationDeadline)})`,
+    }))
     list = (
-      <label className="block space-y-1.5 text-sm font-medium">
+      <div className="space-y-1.5 text-sm font-medium">
         <span>Job ứng tuyển</span>
-        <select
-          className="h-10 w-full rounded-lg border border-input bg-card px-3 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-          onChange={(event) => setJobId(event.target.value)}
+        <SelectDropdown
+          ariaLabel="Job ứng tuyển"
+          emptyText="Không tìm thấy Job phù hợp"
+          onChange={setJobId}
+          options={jobOptions}
+          placeholder="Chọn một Job đang tuyển"
+          searchable
+          searchPlaceholder="Tìm tên Job..."
           value={jobId}
-        >
-          <option value="">Chọn một Job đang tuyển</option>
-          {jobs.map((job) => (
-            <option key={job.id} value={job.id}>
-              {job.title} (hạn nộp {formatDay(job.applicationDeadline)})
-            </option>
-          ))}
-        </select>
-      </label>
+        />
+      </div>
     )
   }
 

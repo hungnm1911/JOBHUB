@@ -1546,7 +1546,7 @@ Primary được Revoke Invitation `PENDING` kể cả khi sender là Supporting
 
 ## BR-28 — Supporting không có Invitation management authority
 
-Supporting có thể Send nhưng không có quyền quản lý hoặc Invitation-detail authority riêng chỉ vì là sender.
+Supporting có thể Send và có thể xem danh sách các Invitation do chính mình đã gửi thuộc Company hiện tại (chế độ chỉ đọc — không xem được Invitation do người khác gửi và không có quyền Revoke), nhưng không có quyền quản lý lifecycle toàn Job hoặc Revoke chỉ vì là sender.
 
 ---
 
@@ -2313,3 +2313,18 @@ Nếu implementation hoặc data design mâu thuẫn với tài liệu này, **P
 F06: Primary Invitation list gains optional Candidate/sender-name search, evaluated-status filter, sort and pagination. Supporting and Manager still do not gain Invitation management/detail authority.
 
 HTTP fields, query controls and compatibility: [Recruiter API contract](../../../engineering/recruiter-api-contract.md). This approval implements the five read API items requested by the Product Owner; it does not approve unrelated recruitment capabilities.
+
+## Recruiter Sent Invitations read approved — 2026-11-30
+
+Approved extension to `BR-28`: any active Recruiter (`COMPANY_STAFF` + `RECRUITER` in an operational Company) may read the paginated list of Job Invitations they personally sent (`sentByRecruiterCompanyMemberId = actorMembershipId`) within their current Company (`BR-61`), with Candidate/Job/CV search, optional `jobId` and evaluated-status filters, and `createdAt`/`sentAt` sorting. Full Job-wide Invitation history and `PENDING → REVOKED` remain exclusive to the current Primary Recruiter (`F06`, `BR-27`); Company Manager gains no Invitation authority.
+
+## Invitation CV Snapshot preview and Accepted Application linkage approved — 2026-11-30
+
+Approved completion of `F03`, `F04`, `F06`, `F10`, `BR-13`, `BR-14`, `BR-26`–`BR-28`, `BR-39`, `BR-40`, and `BR-61`:
+
+1. **Frozen `invitedCvSnapshot` PDF preview (`private, no-store`, inline only, no public storage URL exposure, never live `CandidateCV`):**
+   - Candidate owner: `GET /api/candidate/invitations/:invitationId/invited-cv/preview`.
+   - Current Primary Recruiter of the owning Job in the operational Company: `GET /api/jobs/:jobId/invitations/:invitationId/invited-cv/preview`.
+   - Active Recruiter historical sender (`sentByRecruiterCompanyMemberId = actorMembershipId`) in the operational Company: `GET /api/jobs/my-invitations/:invitationId/invited-cv/preview`.
+2. **Derived `ACCEPTED` Application linkage (read-only projection, not persisted on `JobInvitation`):**
+   - Candidate, Primary, and Sender Invitation read views include derived `applicationId` (resolved from `Application.sourceInvitationId`, `null` when not `ACCEPTED`), and Sender views include derived `isCurrentPrimary` and `isAssignedToViewer` so UI navigation respects `BR-39`/`BR-40` without granting parallel Application authority.
