@@ -86,6 +86,32 @@ describe("AI-V06 Optimization Result contract", () => {
     "/certifications/0/credentialUrl");
   });
 
+  it("fills fields the provider omitted from the matching baseline item when a baseline is given", () => {
+    const generatedBaseline = {
+      workExperiences: [{ companyName: "Acme", position: "Dev",
+        startDate: new Date("2020-01-01T00:00:00.000Z"), endDate: null,
+        description: "Old", achievements: ["Kept"] }],
+      educations: [{ institutionName: "HUST", degree: "BS", fieldOfStudy: "IT",
+        startDate: new Date("2016-09-01T00:00:00.000Z"),
+        endDate: new Date("2020-06-30T00:00:00.000Z") }],
+    };
+    const omitted = { professionalSummary: "Summary", skills: null,
+      workExperiences: [{ companyName: "ACME ", position: "Dev", description: "New" }],
+      educations: [{ institutionName: "HUST", degree: "BS", fieldOfStudy: "IT" }],
+      certifications: [{ name: "IELTS", issuer: null, credentialId: null, credentialUrl: null }] };
+    const result = parseOptimizationResult(JSON.stringify(omitted), { generatedBaseline });
+    expect(result.workExperiences[0]).toEqual({ companyName: "ACME ", position: "Dev",
+      startDate: "2020-01-01T00:00:00.000Z", endDate: null, description: "New",
+      achievements: ["Kept"] });
+    expect(result.educations[0]).toMatchObject({ startDate: "2016-09-01T00:00:00.000Z",
+      endDate: "2020-06-30T00:00:00.000Z" });
+    expect(result.certifications[0]).toMatchObject({ issueDate: null, expirationDate: null });
+    expect(result).toMatchObject({ projects: null, languages: null });
+    // Without a baseline the contract stays strict.
+    expect(() => parseOptimizationResult(JSON.stringify(omitted)))
+      .toThrowError(expect.objectContaining({ code: "INVALID_OPTIMIZATION_RESULT" }));
+  });
+
   it("uses only provider-native strict JSON schema keywords with required fields at every object", () => {
     const visit = (schema) => {
       expect(Object.keys(schema).every((key) => ["type", "properties", "required",

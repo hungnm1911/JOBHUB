@@ -15,6 +15,7 @@ import {
   isNonEmptyTrimmedString,
   isPlainObject,
 } from "./normalization-support.js";
+import { fillOmittedNullableFields } from "../llm/omitted-nullable-fields.js";
 
 const UPLOADED_CV_NORMALIZATION_ERROR_CODES = Object.freeze({
   INVALID_UPLOADED_CV_INPUT: "INVALID_UPLOADED_CV_INPUT",
@@ -251,7 +252,7 @@ const parsePdfExtractionOutput = (pdfExtractionOutput) => {
   }
 
   try {
-    return JSON.parse(pdfExtractionOutput);
+    return fillOmittedNullableFields(JSON.parse(pdfExtractionOutput), UPLOADED_CV_PDF_EXTRACTION_SCHEMA);
   } catch {
     return undefined;
   }

@@ -12,7 +12,7 @@ async function previewOptimizedCandidateCvForJobApi({
   const response = await apiClient.post(
     `/candidate/jobs/${encodeURIComponent(jobId)}/optimize-cv/preview`,
     { candidateCvId, evaluationResult },
-    { ...AUTHENTICATED_REQUEST, timeout: API_CONFIG.EMAIL_DELIVERY_TIMEOUT_MS },
+    { ...AUTHENTICATED_REQUEST, timeout: API_CONFIG.AI_CV_OPTIMIZATION_TIMEOUT_MS },
   )
   return response.data
 }

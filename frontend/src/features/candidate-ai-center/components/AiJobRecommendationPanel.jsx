@@ -35,8 +35,7 @@ function AiJobRecommendationPanel({
   const hasResults = status === 'success' && recommendations.length > 0
   const emptyResults = status === 'success' && recommendations.length === 0
   const missingDefaultMessage =
-    error?.status === 409 ||
-    /default cv/i.test(error?.message || '') ||
+    (error?.status === 409 && /active default cv is required/i.test(error?.message || '')) ||
     /cv mặc định/i.test(error?.message || '')
 
   return (

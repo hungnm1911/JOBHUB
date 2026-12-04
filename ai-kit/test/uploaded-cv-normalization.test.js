@@ -261,6 +261,48 @@ describe("composeUploadedCvProfile — READY", () => {
     }));
   });
 
+  it("defaults omitted nullable item fields to null when a provider drops them", () => {
+    const extraction = makeExtraction({
+      workExperiences: [
+        {
+          companyName: "Nidec",
+          position: "Data Engineer Intern",
+          period: "Nov 2024 – Feb 2025",
+          achievements: [],
+          evidence: ["Nidec — Data Engineer Intern"],
+        },
+      ],
+      certifications: [
+        {
+          name: "AI Workflow: AI in Production",
+          issuer: "IBM",
+          date: "Sep 2025",
+          evidence: ["IBM — AI Workflow: AI in Production (Sep 2025)"],
+        },
+      ],
+    });
+    const diagnostic = vi.fn();
+    const result = composeUploadedCvProfile({
+      cvSource: makeCvSource(),
+      extractedText: EXTRACTED_TEXT,
+      pdfExtractionOutput: JSON.stringify(extraction),
+      diagnostic,
+    });
+
+    expect(result.status).toBe("READY");
+    expect(result.profile.pdfContent.workExperiences[0].description).toBeNull();
+    expect(result.profile.pdfContent.certifications[0]).toEqual({
+      name: "AI Workflow: AI in Production",
+      issuer: "IBM",
+      date: "Sep 2025",
+      credentialId: null,
+      evidence: ["IBM — AI Workflow: AI in Production (Sep 2025)"],
+    });
+    expect(diagnostic).toHaveBeenCalledWith(
+      expect.objectContaining({ gate: "schema_validation", status: "PASS" }),
+    );
+  });
+
   it("does not mutate the caller's source", () => {
     const cvSource = makeCvSource();
     const snapshot = structuredClone(cvSource);
@@ -303,6 +345,14 @@ describe("composeUploadedCvProfile — FAILED on invalid PDF interpretation outp
               evidence: ["Nguyễn Văn A"],
             },
           ],
+        }),
+      },
+    ],
+    [
+      "an item whose nullable fields were all omitted and states no value",
+      {
+        extraction: makeExtraction({
+          educations: [{ evidence: ["Nguyễn Văn A"] }],
         }),
       },
     ],
