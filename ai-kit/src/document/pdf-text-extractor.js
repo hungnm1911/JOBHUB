@@ -2,10 +2,11 @@ import { fileURLToPath } from "node:url";
 
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
+// PDF.js requires a trailing "/", but fileURLToPath ends Windows paths with "\".
 const standardFontDataUrl = fileURLToPath(new URL(
   "../../standard_fonts/",
   import.meta.resolve("pdfjs-dist/legacy/build/pdf.mjs"),
-));
+)).replace(/[\\/]?$/, "/");
 
 const PDF_TEXT_EXTRACTION_ERROR_CODE = Object.freeze({
   INVALID_PDF_INPUT: "INVALID_PDF_INPUT",

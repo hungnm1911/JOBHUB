@@ -572,7 +572,7 @@ Hệ thống AI-V05, phục vụ request của Candidate.
 ### Luồng chính
 
 1. Hệ thống chuẩn bị context cần thiết từ một CV và tập Job.
-2. Hệ thống thực hiện một batch generative inference.
+2. Hệ thống thực hiện batch generative inference cho tập Job, tối đa 3 inference song song trên các nhóm Job rời nhau (BR-AI-11).
 3. AI đánh giá semantic skills theo rubric V03 cho từng Job.
 4. AI tạo Recommendation Reason tương ứng.
 5. Hệ thống kiểm tra tính đầy đủ và chính xác về cấu trúc, ánh xạ của kết quả.
@@ -740,7 +740,11 @@ Vector Similarity không được trình bày thành Match Score.
 
 ## BR-AI-11 — Một batch generative assessment
 
-Một recommendation request sử dụng một generative inference cho semantic assessment và Recommendation Reason của batch Job.
+Một recommendation request sử dụng tối đa 3 generative inference chạy song song cho semantic assessment và Recommendation Reason của batch Job. Mỗi inference xử lý một nhóm Job rời nhau, cùng một CV; mỗi Job thuộc đúng một nhóm và không có generative call riêng cho từng Job.
+
+Toàn bộ các nhóm phải hoàn thành hợp lệ; một nhóm thất bại làm request thất bại theo BR-AI-17.
+
+Điều chỉnh được người dùng phê duyệt ngày 2026-12-04 để giảm thời gian chờ; trước đó mỗi request dùng đúng một generative inference.
 
 Ngoại lệ: Uploaded PDF CV có thể cần generative inference riêng của AI-V02 để chuẩn hóa đầu vào.
 

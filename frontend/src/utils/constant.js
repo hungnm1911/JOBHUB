@@ -15,6 +15,8 @@ const API_CONFIG = Object.freeze({
   AI_RECOMMENDATION_TIMEOUT_MS: 270_000,
   // Uploaded CV normalization (90s) and CV evaluation (120s) run sequentially.
   AI_CV_EVALUATION_TIMEOUT_MS: 240_000,
+  // CV optimization: Codex (90s) can fall back to another provider before responding.
+  AI_CV_OPTIMIZATION_TIMEOUT_MS: 240_000,
   // Cloudinary image uploads for company logo/banner.
   FILE_UPLOAD_TIMEOUT_MS: 60_000,
 })

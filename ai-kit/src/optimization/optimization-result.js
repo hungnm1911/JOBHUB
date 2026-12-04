@@ -113,13 +113,67 @@ const findSchemaIssues = (value, schema, path = "") => {
   ];
 };
 
-const parseOptimizationResult = (outputText) => {
+// Fields that identify the same item in the result and the baseline.
+const ITEM_IDENTITY = Object.freeze({
+  workExperiences: ["companyName", "position"],
+  projects: ["name"],
+  educations: ["institutionName"],
+  certifications: ["name"],
+  languages: ["name"],
+});
+
+const identityOf = (item, fields) => fields
+  .map((field) => String(item?.[field] ?? "").trim().toLowerCase()).join("\u0000");
+
+const findBaselineItem = (item, baselineItems, fields) => {
+  const items = baselineItems.filter(isPlainObject);
+  return items.find((candidate) => identityOf(candidate, fields) === identityOf(item, fields))
+    ?? items.find((candidate) => identityOf(candidate, fields.slice(0, 1))
+      === identityOf(item, fields.slice(0, 1)));
+};
+
+const omittedValue = (baselineValue, fieldSchema) => {
+  if (baselineValue instanceof Date) return baselineValue.toISOString();
+  if (baselineValue !== undefined) return baselineValue;
+  return [fieldSchema.type].flat().includes("null") ? null : [];
+};
+
+// Some providers drop fields despite the strict schema. An omitted section keeps
+// the baseline (null), and an omitted item field takes the matching baseline
+// item's value, so dates and other facts the model left out are not erased.
+const fillOmittedFields = (result, generatedBaseline) => {
+  if (!isPlainObject(result)) return result;
+  const filled = { ...result };
+  for (const [section, sectionSchema] of Object.entries(OPTIMIZATION_RESULT_SCHEMA.properties)) {
+    if (!Object.hasOwn(filled, section)) {
+      filled[section] = null;
+      continue;
+    }
+    const identity = ITEM_IDENTITY[section];
+    if (!identity || !Array.isArray(filled[section])) continue;
+    const { properties } = sectionSchema.items;
+    const baselineItems = Array.isArray(generatedBaseline?.[section]) ? generatedBaseline[section] : [];
+    filled[section] = filled[section].map((item) => {
+      if (!isPlainObject(item)) return item;
+      const match = findBaselineItem(item, baselineItems, identity);
+      const completed = { ...item };
+      for (const [key, fieldSchema] of Object.entries(properties)) {
+        if (!Object.hasOwn(completed, key)) completed[key] = omittedValue(match?.[key], fieldSchema);
+      }
+      return completed;
+    });
+  }
+  return filled;
+};
+
+const parseOptimizationResult = (outputText, { generatedBaseline } = {}) => {
   let result;
   try {
     result = JSON.parse(outputText);
   } catch {
     throw new OptimizationResultError(["/ must be valid JSON"]);
   }
+  if (generatedBaseline !== undefined) result = fillOmittedFields(result, generatedBaseline);
 
   const issues = findSchemaIssues(result, OPTIMIZATION_RESULT_SCHEMA);
   if (issues.length > 0) {

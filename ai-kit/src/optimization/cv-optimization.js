@@ -107,7 +107,7 @@ const createCvOptimizer = ({ llm, logger }) => async ({
           }
           throw error;
         }
-        return parseOptimizationResult(outputText);
+        return parseOptimizationResult(outputText, { generatedBaseline });
       },
     })),
     logger,
