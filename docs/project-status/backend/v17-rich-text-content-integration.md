@@ -14,8 +14,10 @@ email confirmation/activation, and a later active profile update; the snapshot
 remained unchanged. Final E2E Phase 02 is **ACCEPTED within the Product Owner's
 Vietnamese Harvard PDF scope**: Generated CV, V09 and V15 snapshot flows, and
 read-only migration preflight passed. The original Japanese glyph finding is
-outside acceptance scope and is not a blocker. V17 remains in progress and is
-not yet Final Accepted.
+outside acceptance scope and is not a blocker. On 2026-12-04 the owner
+accepted the current implemented scope and the documented verification gaps.
+V17 remains in progress; this decision does not assert version-level completion
+or a full Backend verification pass.
 Product and Data authority remain
 `docs/product/backend/versions/v17-rich-text-content-integration.md` and
 `docs/data/backend/versions/v17-rich-text-content-integration-data-model.md`.
@@ -31,11 +33,12 @@ Product and Data authority remain
   `node scripts/run-migration.js v17-legacy-rich-text-backfill --preflight`
   report before any explicit production backfill.
 - The common backend `verify:agent` gate and full regression suite were not run
-  for Slices 01–06 at the user's request. V17 is not marked complete.
+  for Slices 01–06 at the user's request. The owner accepted this gap on
+  2026-12-04; V17 is not marked complete.
 - Final E2E Phases 01 and 02 are complete; Phase 02 is ACCEPTED for Generated
   CV, Vietnamese Harvard PDF, and V09/V15 snapshots. Japanese glyph coverage
   is outside acceptance scope. The common verification gate remains unrun;
-  confirm its disposition before V17 Final Acceptance. See
+  the owner accepted that limit for the current scope on 2026-12-04. See
   `tmp/evidence/v17/e2e-phase01/checkpoint.md` and
   `tmp/evidence/v17/e2e-phase02/checkpoint.md`.
 

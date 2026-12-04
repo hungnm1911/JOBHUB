@@ -31,10 +31,15 @@ uses shadcn/ui Charts + Recharts 3.8.0 with four KPI totals and six current-stat
 breakdowns from the existing API. The redesign and its documentation are included in that delivery. No new Backend
 behavior was added in this delta.
 
+On 2026-12-04 the owner accepted the current Admin interface and the remaining
+review/rollout limits below. This decision does not assert an unperformed visual,
+assistive-technology, production, or load test.
+
 ## Deferred / not started
 
-User visual acceptance, native zoom/assistive-technology testing, production
-deployment and load tests are not claimed. Existing production build still warns
+Human visual review, native zoom/assistive-technology testing, production
+deployment and load tests remain unperformed; the owner accepted these limits
+for the current interface. Existing production build still warns
 about the main chunk exceeding 500 kB (about 2.06 MB minified); chart code is a
 separate lazy-loaded chunk (about 348 kB). No time-series/trend API or date filter
 is provided. The support-retirement migration was tested on temporary databases;

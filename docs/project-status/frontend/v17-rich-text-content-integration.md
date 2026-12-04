@@ -12,8 +12,9 @@ legacy fallback, and published Rich Text and legacy Job detail on desktop and
 mobile. The common frontend `verify:agent` gate was not run in that phase by
 user scope.
 Admin review of the newly captured Company HTML snapshot and public display
-after activation passed on 2026-11-03. Phase 01 is complete; V17 is not marked
-complete.
+after activation passed on 2026-11-03. On 2026-12-04 the owner accepted the
+current implemented scope and the deferred Frontend work below. Phase 01 is
+complete; V17 is not marked complete and no new Frontend gate pass is claimed.
 
 - `/onboarding/company` (Company Staff in the existing pending-activation flow)
   uses the Full `RichTextEditor`. `PATCH /api/company` omits both description

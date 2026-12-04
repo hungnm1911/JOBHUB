@@ -32,8 +32,10 @@ and is reached after Company Manager registration (F01) or after login with
   use sans-serif, and media frames fit uncropped images. The confirmation area
   ends the main surface; account controls remain secondary. Code gate and
   isolated-fixture Chrome checks passed; human visual review, native 200% zoom
-  and live authenticated workflow validation remain pending. `[Đo]` values have
-  fixture evidence only; none have become fixed Design Contract tokens.
+  and live authenticated workflow validation remain unperformed. The owner
+  accepted these limits for the current implementation on 2026-12-04; no
+  visual or live workflow test pass is claimed. `[Đo]` values have fixture
+  evidence only; none have become fixed Design Contract tokens.
 - **After submit / F08:** onboarding access only reads the Company while
   `NOT_SUBMITTED`, so `GET /api/company` answering `409` on `approvalStatus` is
   shown as one combined "submitted" screen. It explains the remaining steps and

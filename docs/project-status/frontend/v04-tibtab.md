@@ -4,8 +4,9 @@
 
 V04 has Slices 01–03 (F01 editor, F02 toolbar/presets, F03 viewer/sanitization)
 and Slice 04 (F04 standalone preview) implemented with focused Node tests and
-the full frontend verification gate passed. Browser acceptance and version-level
-completion are pending. There is no
+the full frontend verification gate passed. On 2026-12-04 the owner accepted
+the current implemented scope with interactive browser acceptance still
+unverified. Version-level completion remains open. There is no
 formal BR/PT/TX specification for this technical Rich Text track.
 
 ## Deferred / not started

@@ -7,7 +7,8 @@ The public homepage and Job detail screens for Backend V8 F02, F03, F04
 PASSED` baseline as of 2026-10-31. The V8 Enhancement (F01–F03B) is
 **ACCEPTED within the focused verification scope** as of 2026-11-03, with
 Product Owner acceptance of each slice. This does not newly accept all V8 or
-V17 work. Human visual review against the provided homepage mockup is pending.
+V17 work. The owner accepted the current homepage implementation on 2026-12-04
+with human visual review against the mockup still unperformed.
 The Homepage Featured UX consuming Backend V8 F02/F05, BR-42/BR-43 and
 API-V8-01 is **IMPLEMENTED / ACCEPTED within the focused verification scope**
 as of 2026-11-07 by Product Owner decision, with the known risks below.

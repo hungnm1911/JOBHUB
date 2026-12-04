@@ -3,8 +3,9 @@
 ## Current project state
 
 AI-V01 F01/F02 and Backend B1/B2 are **implemented and verified offline**.
-Final Acceptance remains **pending recheck, not approved**; AI-V01 is not
-declared complete. The approved [Product Specification](../../product/ai-kit/versions/v01-job-cv-normalization.md)
+The owner **ACCEPTED Final Acceptance on 2026-12-04** for this implemented
+scope, including the recorded BSON type-6 end-to-end verification limit. The
+decision does not claim a new test run or full engineering gate. The approved [Product Specification](../../product/ai-kit/versions/v01-job-cv-normalization.md)
 and [Data Contract](../../data/ai-kit/versions/ai-v01-job-cv-normalization-data-model.md)
 define its requirements. Shared package and provider state is tracked in the
 [AI Kit foundation](foundation.md).
@@ -13,8 +14,8 @@ define its requirements. Shared package and provider state is tracked in the
   and verified offline in the scope above. Final Acceptance H1 (persisted-source
   integrity and B1 visibility recheck), H2 (canonical local Location validity),
   and H3 (typed source-dependency failure semantics) are resolved with the
-  evidence below. **Final Acceptance remains pending recheck and has not been
-  approved; AI-V01 is not declared COMPLETE.**
+  evidence below. **Final Acceptance was accepted by the owner on 2026-12-04**
+  with the H1 residual verification limit retained.
 
 - **AI-V01 H1 residual — persisted Undefined defaulting (2026-10-22):** the
   existing persisted-source overlay distinguishes absent object keys and array
