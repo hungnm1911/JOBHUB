@@ -32,7 +32,7 @@ When a detailed version specification exists and has been reviewed and approved,
 | V4.2 | Structured Salary, Metadata Catalog & Candidate Skill Keyword Search | COMPLETED / ACCEPTED |
 | V5 | Job và vòng đời phê duyệt Job | COMPLETED AND VERIFIED |
 | V6 | Recruitment Team và chuyển giao trách nhiệm | COMPLETED AND VERIFIED |
-| V7 | Candidate Profile và thư viện CV | IN PROGRESS |
+| V7 | Candidate Profile và thư viện CV | COMPLETED AND VERIFIED |
 | V8 | Job Discovery | Baseline COMPLETED AND VERIFIED; Featured ACCEPTED (focused scope); Recruiter Discovery REMOVED (2026-11-29) |
 | V9 | Candidate chủ động Apply và tạo Application | COMPLETED AND VERIFIED |
 | V10 | Phân công Application và Recruitment Pipeline | COMPLETED AND VERIFIED |
@@ -41,8 +41,8 @@ When a detailed version specification exists and has been reviewed and approved,
 | V13 | Notification và phân phối realtime | COMPLETED AND VERIFIED |
 | V14 | Candidate Search trên CV PUBLIC | COMPLETED AND VERIFIED |
 | V15 | Job Invitation và nhánh Recruiter săn ứng viên | COMPLETED AND VERIFIED |
-| V16 | Saved Jobs | PLANNED |
-| V17 | Rich Text Content Integration | READY FOR IMPLEMENTATION |
+| V16 | Saved Jobs | PLANNED — Product scope approved; Data Contract absent |
+| V17 | Rich Text Content Integration | IN PROGRESS — current scope accepted by owner |
 | V18 | Admin announcements and platform statistics | COMPLETED AND VERIFIED |
 
 V18 Admin announcements và thống kê tổng hợp được người dùng duyệt ngày 2026-11-28; authority: [Product V18](versions/v18-admin-communication-statistics.md) và [Data V18](../../data/backend/versions/v18-admin-communication-statistics-data-model.md). Các dashboard tuyển dụng nâng cao, tăng trưởng và giám sát ngoài phạm vi V18 vẫn `PLANNED`. Summary số lượng hồ sơ xét duyệt Company thuộc mở rộng F04 của V2 được duyệt ngày 2026-11-27, không mở phạm vi dashboard toàn nền tảng.
@@ -53,7 +53,9 @@ V18 Admin announcements và thống kê tổng hợp được người dùng duy
 
 ### PLANNED
 
-The version exists in the product roadmap but its repository-level business specification has not yet been approved for implementation.
+The version exists in the product roadmap but its full Product/Data authority
+for implementation is not yet in place. V16's Product scope was approved by
+the owner on 2026-12-04; its separate Data Contract is still absent.
 
 Agents must not infer detailed requirements from the version name.
 
@@ -86,9 +88,9 @@ Review in addition to implementation and repository verification.
 
 ## Current project state
 
-V1 through V6 are `COMPLETED AND VERIFIED`. V7's previously approved baseline is
-completed and verified; its Generated CV `creationIntent` extension (F03/F04)
-is approved in Product/Data V7 and pending implementation and verification.
+V1 through V7 are `COMPLETED AND VERIFIED`. V7's Generated CV `creationIntent`
+extension (F03/F04) and later Builder repair are implemented; the V7 status
+leaf records the focused checks and full gate that followed.
 
 V4.1 has canonical Product/Data contracts and is `COMPLETED / ACCEPTED` as of
 2026-10-07. Final Acceptance passed across F01–F06 and BR-01–BR-24 after Slices
@@ -129,7 +131,8 @@ closure passed across F01–F05, BR-01–BR-33, and TX-01–TX-03 after its reco
 remediations and the required backend verification gate. V7 Final Acceptance /
 regression closure passed against the earlier F01–F10, BR-01–BR-46, and TX-01
 baseline after Slices 01–11 and the recorded acceptance remediations. The later
-F03/F04 `creationIntent` extension remains pending. V8's previously verified
+F03/F04 `creationIntent` extension and Builder repair have since passed the
+verification recorded in the V7 status leaf. V8's previously verified
 Job Discovery baseline remains `COMPLETED AND VERIFIED`. Its Backend Featured
 Ranking (F02/F05, BR-42/BR-43, API-V8-01 and Data V8 §6.7/§14.1) is
 **IMPLEMENTED / ACCEPTED within the focused verification scope** as of
@@ -193,9 +196,13 @@ passed; V15 is therefore `COMPLETED AND VERIFIED` against the approved Job
 Invitation Product/Data contracts. Sourcing KPI/report/dashboard, Company
 Manager Invitation management, Invitation audit/history, configurable
 lifetime, `EXPIRED` notification, Candidate Accept self-notification, and a
-new realtime protocol remain outside V15 by product boundary. V16 must not be
-implemented merely from its roadmap title. V17 Rich Text Content Integration
-follows its approved Product Specification and Data Contract.
+new realtime protocol remain outside V15 by product boundary. The owner approved
+the V16 Product scope on 2026-12-04, but no separate V16 Data Contract exists;
+the version is not ready for implementation authority or a completion claim.
+V17 Rich Text Content Integration follows its approved Product Specification
+and Data Contract. The owner accepted its current implemented scope and
+documented verification gaps on 2026-12-04; version-level completion remains
+in progress as described in its Backend and Frontend status leaves.
 
 V17 canonical specification:
 

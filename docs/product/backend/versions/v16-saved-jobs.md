@@ -4,6 +4,7 @@
 > **Vai trò:** Product Specification + Implementation Contract cho V16 — Saved Jobs.  
 > **Ngôn ngữ:** Tiếng Việt  
 > **Mục đích:** Chốt business flow, API surface và các implementation decision cần thiết để triển khai V16 trên backend hiện tại của JOBHUB.
+> **Product approval:** Phạm vi Product hiện tại được owner chấp nhận ngày 2026-12-04. Data Contract V16 riêng chưa có; trạng thái này không xác nhận implementation, verification hoặc quyền triển khai dựa trên Product Specification một mình.
 
 ---
 

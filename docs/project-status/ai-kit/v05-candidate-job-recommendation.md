@@ -36,12 +36,15 @@ references through a request-specific strict schema. The shared V03 evidence
 resolver also takes REQUIRED priority from a structured requiredSkill source
 when the model labels it otherwise. Focused offline tests passed; these fixes
 have not produced a new live end-to-end pass.
-AI-V05 Final Acceptance is
-**PENDING**.
+The owner **ACCEPTED AI-V05 Final Acceptance on 2026-12-04** for the current
+implemented scope and the limits listed below. This decision does not claim a
+new live rerun, representative semantic-quality result, token-usage measurement,
+or official Backend full-gate pass.
 
 ## Deferred / not started
 
-- AI-V05 Final Acceptance is PENDING.
+- Owner acceptance is recorded above; engineering and live-quality gaps below
+  remain open.
 - Atlas Automated Embedding token usage and retrieval quality remain unverified.
 - CCPro batch input/output limits and representative semantic quality remain
   unverified beyond the two live end-to-end checkpoints below. Uploaded CV
@@ -51,7 +54,7 @@ AI-V05 Final Acceptance is
   provider calls but failed F03 evidence resolution for Job index 9. The old
   batch prompt reused Job source IDs across Jobs, while its strict schema did
   not constrain references to the corresponding Job. The updated schema and
-  unique IDs are verified offline; live acceptance remains pending.
+  unique IDs are verified offline; a live rerun of this case remains pending.
 - Uploaded CV request `4ec997a8-14c1-4075-ac0e-da5980452f5b` completed both
   provider calls with the per-Job schema but failed evidence resolution at Job
   index 0: the model labelled a structured PostgreSQL requiredSkill as

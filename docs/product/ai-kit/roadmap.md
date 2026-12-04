@@ -19,8 +19,9 @@ boundaries and canonical data semantics.
 - **Product/Data approval status:** `APPROVED`
 - **Implementation status:** `IMPLEMENTED — VERIFIED OFFLINE` (F01/F02 and
   Backend B1 internal Job / B2 own Generated CV runtime consumers)
-- **Final Acceptance status:** `PENDING RECHECK — NOT APPROVED`; AI-V01 is
-  not declared `COMPLETE`.
+- **Final Acceptance status:** `ACCEPTED` by owner on 2026-12-04 for the
+  implemented F01/F02 and Backend B1/B2 scope, with the recorded BSON type-6
+  end-to-end verification limit. This decision does not add a full-gate claim.
 - **Functional requirements:** `F01`, `F02`
 - **Business rules:** `BR-AI-01` through `BR-AI-14`
 - **Canonical Product Specification:**
@@ -28,9 +29,8 @@ boundaries and canonical data semantics.
 - **Canonical Data Contract:**
   [`../../data/ai-kit/versions/ai-v01-job-cv-normalization-data-model.md`](../../data/ai-kit/versions/ai-v01-job-cv-normalization-data-model.md)
 
-AI-V01 is an approved AI Kit business version. Approval establishes
-Product/Data authority; it does not itself establish implementation or Final
-Acceptance. Implementation and verification evidence, including resolved
+AI-V01 is an approved AI Kit business version. Implementation and verification
+evidence, including resolved
 Final Acceptance H1/H2/H3 findings, is recorded in the
 [AI-V01 status leaf](../../project-status/ai-kit/v01-job-cv-normalization.md).
 Public Job access, Uploaded CV processing, HTTP integration, Job/CV CRUD hooks,
@@ -101,8 +101,12 @@ and the verification limit are recorded in the
 ### AI-V05 — Candidate Job Recommendation
 
 - **Product/Data approval status:** `APPROVED` (Product/Data Decisions supplied for AI-V05)
-- **Implementation status:** `NOT STARTED`
-- **Final Acceptance status:** `NOT STARTED`
+- **Implementation status:** `IMPLEMENTED — FOCUSED OFFLINE VERIFIED`; two
+  Generated/Uploaded Default CV live HTTP checkpoints passed. The later F03
+  evidence and timeout fixes have not been rerun live.
+- **Final Acceptance status:** `ACCEPTED` by owner on 2026-12-04 for the
+  current implemented scope, with the live quality, timeout, token-usage,
+  and full-gate limits recorded in the status leaf.
 - **Functional requirements:** `F01` through `F04`
 - **Business rules:** `BR-AI-01` through `BR-AI-19`
 - **Canonical Product Specification:**
@@ -110,8 +114,7 @@ and the verification limit are recorded in the
 - **Canonical Data Contract:**
   [`../../data/ai-kit/versions/v05-candidate-job-recommendation.md`](../../data/ai-kit/versions/v05-candidate-job-recommendation.md)
 
-Approval establishes Product/Data authority, not implementation or Final
-Acceptance. Current state and documentation alignment are recorded in the
+Current implementation, acceptance decision, and verification limits are recorded in the
 [AI-V05 project-status leaf](../../project-status/ai-kit/v05-candidate-job-recommendation.md).
 
 ### AI-V06 — Job-Targeted CV Optimization and Generated Draft
