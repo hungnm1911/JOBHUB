@@ -2653,3 +2653,20 @@ The explicitly requested development QA backfill uses ten stable
 recipient. Source references must resolve within that Company. These are
 separate historical projections, not modifications to prior events or source
 state. Repeating the seed must not duplicate events or reset `readAt`.
+
+## Primary recovery awareness extension — approved 2026-12-05
+
+V13 F13 reuses `NotificationEvent` and `Notification` with type
+`RECRUITER_PRIMARY_RECOVERY_REQUIRED`. The reference matrix requires
+`companyId` and `recruiterUserId`; all other resource references are null.
+The source User status transition and durable NotificationEvent obligation
+commit in one MongoDB transaction when an eligible Manager and affected
+unfinished Primary Job exist. Recipient and content are snapshotted there;
+post-commit materialization uses existing bounded recovery. The logical key
+is stable per outgoing User eligibility loss, so retries and later termination
+of an already locked User do not duplicate the alert. No new collection,
+index, Job field, recovery task or recovery status is stored.
+
+The primary-recovery read joins current CompanyMember, User and Job state
+within the authorized Company. It uses V6 unfinished-Job status/deadline
+semantics and does not modify these entities.

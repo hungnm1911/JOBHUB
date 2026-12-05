@@ -10,6 +10,7 @@ import {
   getInternalJob,
   getJobRecruitmentTeam,
   listInternalJobs,
+  listJobsNeedingPrimaryRecovery,
   listJobRecruiterOptions,
   reassignPrimaryRecruiter,
   rejectPendingJob,
@@ -78,6 +79,15 @@ const listInternalJobsHandler = async (request, response, next) => {
       message: "Jobs retrieved.",
       ...result,
     });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+const listJobsNeedingPrimaryRecoveryHandler = async (request, response, next) => {
+  try {
+    const result = await listJobsNeedingPrimaryRecovery({ managerUser: request.auth.user });
+    return response.status(200).json({ message: "Jobs needing Primary recovery retrieved.", ...result });
   } catch (error) {
     return next(error);
   }
@@ -299,6 +309,7 @@ export {
   getJobRecruitmentTeamHandler,
   addSupportingRecruiterHandler,
   listInternalJobsHandler,
+  listJobsNeedingPrimaryRecoveryHandler,
   reassignPrimaryRecruiterHandler,
   rejectPendingJobHandler,
   removeSupportingRecruiterHandler,

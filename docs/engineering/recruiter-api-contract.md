@@ -167,6 +167,14 @@ CV preview/download, Conversation, Invitation or Interview mutations.
   be an eligible current Supporting. Assignment options are paginated; the UI
   intersects eligible current-team choices with current Supporting for this
   operation. Every mutation independently revalidates current eligibility.
+- `GET /api/jobs/primary-recovery` is a Company Manager-only, current-state
+  list of own-Company unfinished Jobs whose persisted Primary User is LOCKED
+  or TERMINATED. Each item contains `id`, `title` (null for DRAFT), `status`,
+  `applicationDeadline`, and `primaryRecruiter` (`userId`,
+  `companyMemberId`, `fullName`, `userStatus`). It does not mutate the team or
+  expose DRAFT content. The inbox type `RECRUITER_PRIMARY_RECOVERY_REQUIRED`
+  carries Company and Recruiter references and prompts this recovery flow;
+  the existing replace-primary endpoint performs the actual mutation.
 - Manager Application list uses `GET /api/jobs/:jobId/applications`. Both legacy and
   paginated responses enforce canonical internal Job visibility before embedding
   Job content: a Manager receives 403 for DRAFT (V5 BR-37), even with no Applications. It displays

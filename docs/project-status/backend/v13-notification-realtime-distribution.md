@@ -2,6 +2,14 @@
 
 ## Current project state
 
+2026-12-05: F13 backend Primary recovery awareness is implemented. A Platform
+Admin ACTIVE→LOCKED/TERMINATED transition for a Recruiter with unfinished
+Primary Jobs atomically records one eligible same-Company Manager notification
+obligation; existing inbox recovery materializes it. `GET /api/jobs/primary-recovery`
+returns current unresolved own-Company Jobs, without persisting a recovery
+task or changing the existing Primary replacement workflow. Focused verification
+passed; frontend consumption remains a separate slice.
+
 2026-11-30: The approved Company Manager operational extension (F12) is
 implemented and verified. Existing Job submit, Recruiter activation,
 Application creation/manual and automatic Unassign, Job team changes and
@@ -43,7 +51,11 @@ add `InterviewSchedule.COMPLETED` or `INTERVIEW_SCHEDULE_COMPLETED`.
 
 ## Deferred / not started
 
-- **V13 closure:** Final Acceptance is complete; no V13 business slice remains.
+- **F13 frontend consumption:** the Company Manager UI does not yet expose
+  the primary-recovery list or route the new inbox type to it; backend read and
+  durable notification source are complete.
+- **Original V13 closure:** F01–F11 Final Acceptance is complete; F13 frontend
+  consumption is tracked above.
   V12 is `COMPLETED AND VERIFIED`, so the V12 closure gate for Slices 06–08 is
   satisfied. Job Invitation Notification (owned by V15), Message read receipt,
   typing/presence, mark-all/mark-unread/delete/archive, Notification
@@ -228,6 +240,15 @@ Focused coverage in
 `test/notification/v13-slice12-offline-reconnect-resync.test.js` (6 tests).
 
 ## Verification status
+
+- F13 backend, 2026-12-05: focused Admin lock/terminate, V10 Platform User
+  lifecycle/automatic Unassign, V6 Primary replacement and CM Notification
+  suites passed **6 files / 70 tests**. The changed CM Notification suite was
+  rerun after adding HTTP route coverage: **1 file / 8 tests** passed.
+  `npm run lint` passed with 0 errors and 2 pre-existing warnings;
+  architecture verification passed ARCH-001–ARCH-019 before the full test run
+  was stopped at user request. `git diff --check` passed. The full backend
+  gate was intentionally not completed, so no full-suite result is claimed.
 
 - CM operational follow-up, 2026-11-30: `cd backend && npm run verify:agent`
   passed **228 files / 2,288 tests**, ARCH-001–ARCH-019, ESLint 0 errors /

@@ -35,6 +35,7 @@ const assertNotificationReferenceInvariant = (event) => {
   const managerRecruiterTypes = [
     NOTIFICATION_TYPE.RECRUITER_ACTIVATED,
     NOTIFICATION_TYPE.RECRUITER_HANDOVER_COMPLETED,
+    NOTIFICATION_TYPE.RECRUITER_PRIMARY_RECOVERY_REQUIRED,
   ];
   if ([...managerJobTypes, ...managerRecruiterTypes].includes(event.type)) {
     const required = managerJobTypes.includes(event.type)

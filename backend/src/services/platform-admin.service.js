@@ -16,6 +16,9 @@ import AuthToken from "../models/auth-token.model.js";
 import Company from "../models/company.model.js";
 import CompanyMember from "../models/company-member.model.js";
 import User from "../models/user.model.js";
+import NOTIFICATION_TYPE from "../constants/notification-type.js";
+import { findAllUnfinishedJobsAsPrimary } from "./job.service.js";
+import { createCompanyManagerNotificationEvent, materializeNotificationEventBestEffort } from "./notification.service.js";
 import sendMail from "./mail.service.js";
 import {
   findCompanyManagerMembership,
@@ -583,6 +586,50 @@ const materializePendingJobInvitationsAfterCompanySourceBestEffort = async ({
   }
 };
 
+const commitAccountStatusAndPrimaryRecoveryNotice = async ({ targetUser, nextStatus, actorUserId }) => {
+  const membership = targetUser.role === USER_ROLE.COMPANY_STAFF
+    ? await CompanyMember.findOne({ userId: targetUser._id, role: COMPANY_MEMBER_ROLE.RECRUITER })
+    : null;
+  const primaryJobs = membership && targetUser.status === USER_STATUS.ACTIVE
+    ? await findAllUnfinishedJobsAsPrimary({
+      companyId: membership.companyId,
+      primaryRecruiterCompanyMemberId: membership._id,
+    })
+    : [];
+  if (primaryJobs.length === 0) {
+    targetUser.status = nextStatus;
+    await targetUser.save();
+    return;
+  }
+  const session = await mongoose.startSession();
+  let notificationEvent = null;
+  try {
+    await session.withTransaction(async () => {
+      const result = await User.updateOne(
+        { _id: targetUser._id, status: targetUser.status },
+        { $set: { status: nextStatus } },
+        { session },
+      );
+      if (result.modifiedCount !== 1) {
+        throw new AppError(409, "Account status changed; refresh and retry", { field: "status" });
+      }
+      notificationEvent = await createCompanyManagerNotificationEvent({
+        eventKey: `cm-primary-recovery:${targetUser._id}`,
+        type: NOTIFICATION_TYPE.RECRUITER_PRIMARY_RECOVERY_REQUIRED,
+        companyId: membership.companyId,
+        recruiterUserId: targetUser._id,
+        actorUserId,
+        content: `Recruiter ${targetUser.fullName} không thể tiếp tục phụ trách ${primaryJobs.length} Job chưa kết thúc. Vui lòng thay Primary Recruiter.`,
+        session,
+      });
+    });
+  } finally {
+    await session.endSession();
+  }
+  targetUser.status = nextStatus;
+  await materializeNotificationEventBestEffort(notificationEvent);
+};
+
 const lockAccount = async ({ targetUserId, actorUserId }) => {
   if (!mongoose.Types.ObjectId.isValid(targetUserId)) {
     throw new AppError(400, "Invalid account id", {
@@ -641,8 +688,9 @@ const lockAccount = async ({ targetUserId, actorUserId }) => {
     nextStatus: USER_STATUS.LOCKED,
   });
 
-  targetUser.status = USER_STATUS.LOCKED;
-  await targetUser.save();
+  await commitAccountStatusAndPrimaryRecoveryNotice({
+    targetUser, nextStatus: USER_STATUS.LOCKED, actorUserId,
+  });
 
   await AuthSession.deleteMany({ userId: targetUser._id });
 
@@ -801,8 +849,9 @@ const terminateAccount = async ({ targetUserId, actorUserId }) => {
     nextStatus: USER_STATUS.TERMINATED,
   });
 
-  targetUser.status = USER_STATUS.TERMINATED;
-  await targetUser.save();
+  await commitAccountStatusAndPrimaryRecoveryNotice({
+    targetUser, nextStatus: USER_STATUS.TERMINATED, actorUserId,
+  });
 
   await AuthSession.deleteMany({ userId: targetUser._id });
 

@@ -1970,3 +1970,26 @@ projection using existing An Phúc source records and canonical outbox
 materialization. It does not replay source transitions, rewrite earlier
 recipient snapshots, broadcast platform announcements or notify other actors.
 Stable backfill keys make reruns additive and preserve read state.
+
+## F13 — Primary recovery awareness after Platform User restriction (approved 2026-12-05)
+
+When Platform Admin changes an ACTIVE Recruiter User to LOCKED or TERMINATED,
+and that Recruiter is still Primary of at least one unfinished Job, the source
+transition creates one durable `RECRUITER_PRIMARY_RECOVERY_REQUIRED` obligation
+for the eligible Company Manager of the same Company. Its content identifies
+the Recruiter and number of affected unfinished Jobs; the destination is the
+Recruiter detail. The event is recorded with the User status transition and
+uses the existing V13 inbox/recovery path. A retry or subsequent LOCKED to
+TERMINATED transition creates no second alert for the same eligibility loss.
+No alert is required when there is no eligible Manager or no affected Job.
+
+Company Manager can read `GET /api/jobs/primary-recovery`. The response is a
+current-state list of own-Company unfinished Jobs whose persisted Primary
+Recruiter has User status LOCKED or TERMINATED. Use the V6 unfinished-Job
+definition; do not expose DRAFT Job title. The list changes as current Job/User
+state changes and does not persist a recovery task or status. Existing V6
+Primary replacement remains the only mutation; neither the alert nor this
+read changes Platform Admin authority, Application assignment or Job team.
+The existing per-Application `APPLICATION_UNASSIGNED` notifications remain
+independent and may refer to CLOSED/EXPIRED Jobs that are absent from this list.
+Frontend consumption is a separate slice.

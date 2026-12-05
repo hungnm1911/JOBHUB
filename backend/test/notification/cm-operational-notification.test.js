@@ -16,8 +16,11 @@ import NotificationEvent from "../../src/models/notification-event.model.js";
 import AuthToken from "../../src/models/auth-token.model.js";
 import {
   addSupportingRecruiter,
+  listJobsNeedingPrimaryRecovery,
+  replacePrimaryRecruiter,
   removeSupportingRecruiter,
 } from "../../src/services/job.service.js";
+import { lockAccount, terminateAccount } from "../../src/services/platform-admin.service.js";
 import { lockRecruiter } from "../../src/services/recruiter.service.js";
 import { completeRecruiterActivation } from "../../src/services/auth.service.js";
 import {
@@ -29,11 +32,14 @@ import {
   createActiveCompanyManagerContext,
   createActiveRecruiterContext,
   createPendingRecruiterWithActivationToken,
+  DEFAULT_PASSWORD,
+  loginAndGetAccessToken,
 } from "../helpers/auth-fixtures.js";
 import {
   connectTestDatabase,
   disconnectTestDatabase,
   clearDatabase,
+  createTestAgent,
 } from "../helpers/database.js";
 
 const setup = async () => {
@@ -249,5 +255,59 @@ describe("Company Manager operational Notification source obligations", () => {
       await session.endSession();
     }
     expect(await NotificationEvent.countDocuments()).toBe(0);
+  });
+  it("alerts the Manager once for a Platform-restricted Primary and lists only unresolved own Jobs", async () => {
+    const { manager, primary, support, job } = await setup();
+    const adminId = new mongoose.Types.ObjectId();
+    await addSupportingRecruiter({
+      actorUser: manager.user,
+      jobId: job.id,
+      supportingRecruiterCompanyMemberId: support.membership.id,
+    });
+    await lockAccount({ targetUserId: primary.user.id, actorUserId: adminId });
+    const notice = await Notification.findOne({ type: "RECRUITER_PRIMARY_RECOVERY_REQUIRED" });
+    expect(String(notice.recipientUserId)).toBe(manager.user.id);
+    expect(String(notice.recruiterUserId)).toBe(primary.user.id);
+    const recovery = await listJobsNeedingPrimaryRecovery({ managerUser: manager.user });
+    expect(recovery.jobs).toHaveLength(1);
+    expect(recovery.jobs[0].id).toBe(job.id);
+    expect(recovery.jobs[0].primaryRecruiter.userStatus).toBe("LOCKED");
+    const agent = createTestAgent();
+    const accessToken = await loginAndGetAccessToken(agent, {
+      email: manager.user.email,
+      password: DEFAULT_PASSWORD,
+    });
+    const response = await agent.get("/api/jobs/primary-recovery")
+      .set("Authorization", `Bearer ${accessToken}`);
+    expect(response.status).toBe(200);
+    expect(response.body.jobs.map(({ id }) => id)).toEqual([job.id]);
+    const other = await createActiveCompanyManagerContext({
+      email: "other.primary-recovery@example.com",
+      businessRegistrationNumber: "OTHER-PRIMARY-RECOVERY",
+    });
+    expect((await listJobsNeedingPrimaryRecovery({ managerUser: other.user })).jobs).toHaveLength(0);
+    await terminateAccount({ targetUserId: primary.user.id, actorUserId: adminId });
+    expect(await Notification.countDocuments({ type: "RECRUITER_PRIMARY_RECOVERY_REQUIRED" })).toBe(1);
+    await replacePrimaryRecruiter({
+      managerUser: manager.user,
+      jobId: job.id,
+      newPrimaryCompanyMemberId: support.membership.id,
+      keepOldPrimaryAsSupporting: false,
+    });
+    expect((await listJobsNeedingPrimaryRecovery({ managerUser: manager.user })).jobs).toHaveLength(0);
+  });
+  it("does not create a Primary recovery notice for a Recruiter without unfinished Primary Jobs", async () => {
+    const { support } = await setup();
+    await terminateAccount({ targetUserId: support.user.id, actorUserId: new mongoose.Types.ObjectId() });
+    expect(await Notification.countDocuments({ type: "RECRUITER_PRIMARY_RECOVERY_REQUIRED" })).toBe(0);
+  });
+  it("rolls back Platform lock when its required recovery notice cannot be recorded", async () => {
+    const { primary } = await setup();
+    vi.spyOn(NotificationEvent, "create").mockRejectedValueOnce(new Error("outbox unavailable"));
+    await expect(lockAccount({
+      targetUserId: primary.user.id,
+      actorUserId: new mongoose.Types.ObjectId(),
+    })).rejects.toThrow("outbox unavailable");
+    expect((await User.findById(primary.user.id)).status).toBe("ACTIVE");
   });
 });

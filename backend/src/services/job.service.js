@@ -3535,6 +3535,44 @@ const findAllUnfinishedJobsAsPrimary = async ({
     .lean();
 };
 
+const listJobsNeedingPrimaryRecovery = async ({ managerUser }) => {
+  const context = await resolveCompanyManagerRecruiterManagementContext({ user: managerUser });
+  const members = await CompanyMember.find({
+    companyId: context.companyId,
+    role: COMPANY_MEMBER_ROLE.RECRUITER,
+  }).select("_id userId").lean();
+  if (members.length === 0) return { jobs: [] };
+  const users = await User.find({
+    _id: { $in: members.map((member) => member.userId) },
+    status: { $in: [USER_STATUS.LOCKED, USER_STATUS.TERMINATED] },
+  }).select("_id fullName status").lean();
+  const userById = new Map(users.map((user) => [String(user._id), user]));
+  const ineligibleMembers = members.filter((member) => userById.has(String(member.userId)));
+  if (ineligibleMembers.length === 0) return { jobs: [] };
+  const jobs = await Job.find(buildUnfinishedJobFilter({
+    companyId: context.companyId,
+    primaryRecruiterCompanyMemberId: { $in: ineligibleMembers.map((member) => member._id) },
+  })).select("_id title status applicationDeadline primaryRecruiterCompanyMemberId")
+    .sort({ createdAt: -1, _id: -1 }).lean();
+  const memberById = new Map(ineligibleMembers.map((member) => [String(member._id), member]));
+  return { jobs: jobs.map((job) => {
+    const member = memberById.get(String(job.primaryRecruiterCompanyMemberId));
+    const user = userById.get(String(member.userId));
+    return {
+      id: String(job._id),
+      title: job.status === JOB_STATUS.DRAFT ? null : job.title,
+      status: job.status,
+      applicationDeadline: job.applicationDeadline ?? null,
+      primaryRecruiter: {
+        userId: String(user._id),
+        companyMemberId: String(member._id),
+        fullName: user.fullName,
+        userStatus: user.status,
+      },
+    };
+  }) };
+};
+
 const findAllUnfinishedJobsAsSupporting = async ({
   companyId,
   supportingRecruiterCompanyMemberId,
@@ -3911,6 +3949,7 @@ export {
   executeForcedPrimaryTransfer,
   executeForcedSupportingRemoval,
   findAllUnfinishedJobsAsPrimary,
+  listJobsNeedingPrimaryRecovery,
   findAllUnfinishedJobsAsSupporting,
   getJobRecruitmentTeam,
   assertCompanyManagerJobApprovalAuthority,

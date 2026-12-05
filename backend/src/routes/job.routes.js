@@ -19,6 +19,7 @@ import {
   listJobRecruiterOptionsHandler,
   addSupportingRecruiterHandler,
   listInternalJobsHandler,
+  listJobsNeedingPrimaryRecoveryHandler,
   reassignPrimaryRecruiterHandler,
   rejectPendingJobHandler,
   removeSupportingRecruiterHandler,
@@ -87,6 +88,13 @@ router.get(
   authenticateAccess,
   authorizeRecruiterBusinessAccess,
   listManagedJobsHandler,
+);
+
+router.get(
+  "/primary-recovery",
+  authenticateAccess,
+  authorizeCompanyManagerBusinessAccess,
+  listJobsNeedingPrimaryRecoveryHandler,
 );
 
 router.get("/my-conversations", authenticateAccess,
