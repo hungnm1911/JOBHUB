@@ -1977,8 +1977,8 @@ When Platform Admin changes an ACTIVE Recruiter User to LOCKED or TERMINATED,
 and that Recruiter is still Primary of at least one unfinished Job, the source
 transition creates one durable `RECRUITER_PRIMARY_RECOVERY_REQUIRED` obligation
 for the eligible Company Manager of the same Company. Its content identifies
-the Recruiter and number of affected unfinished Jobs; the destination is the
-Recruiter detail. The event is recorded with the User status transition and
+the Recruiter and number of affected unfinished Jobs; Company Manager opens
+the current-state recovery modal from the inbox. The event is recorded with the User status transition and
 uses the existing V13 inbox/recovery path. A retry or subsequent LOCKED to
 TERMINATED transition creates no second alert for the same eligibility loss.
 No alert is required when there is no eligible Manager or no affected Job.
@@ -1993,3 +1993,23 @@ read changes Platform Admin authority, Application assignment or Job team.
 The existing per-Application `APPLICATION_UNASSIGNED` notifications remain
 independent and may refer to CLOSED/EXPIRED Jobs that are absent from this list.
 Frontend consumption is a separate slice.
+
+### Company Manager modal and Primary options — approved 2026-12-06
+
+Opening `RECRUITER_PRIMARY_RECOVERY_REQUIRED` from the Company Manager bell
+or inbox shows a modal with the original notification, the current number of
+unfinished Jobs that still have that Recruiter as ineligible Primary, and a
+list of those Jobs. The modal reads current state; a resolved notification
+shows an empty state instead of retaining its historical count. DRAFT Job
+titles remain hidden. Do not show illustrative Supporting or Application
+counts as live data.
+
+For each affected Job, Company Manager may start the existing Primary
+replacement operation. `GET /api/jobs/:jobId/team/primary-recovery-options`
+returns only currently eligible Supporting Recruiters for that Job while its
+outgoing Primary is platform-ineligible and the Job is unfinished, including
+DRAFT and PENDING_APPROVAL. It is a read-only selection source; the existing
+`POST /api/jobs/:jobId/team/replace-primary` remains the sole mutation and
+still revalidates all rules. Recovery must remove the ineligible former
+Primary from the active team. Re-read the list after an attempt. No new
+assignment/pipeline authority, Job state or stored recovery status is added.

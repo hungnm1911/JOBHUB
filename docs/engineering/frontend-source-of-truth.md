@@ -137,6 +137,14 @@ Escape close it; Escape restores bell focus. “Xem tất cả thông báo” op
 `/company/notifications` without changing read state. Admin's default link mode
 is preserved; no Recruiter destination or authority is reused. The existing unread API/useAdminResource
 owner handles focus, reconnect, Notification and read-event resynchronization;
+`company-management/components/PrimaryRecoveryModal.jsx` owns the F13
+notification-linked current Job list and modal state. Notification metadata
+routes the new type from the existing bell and inbox to the modal URL;
+`recruiter-workspace/components/JobTeamTab.jsx` remains the owner of the
+reused ReplacePrimaryDialog and existing replacement mutation. The recovery
+option source is the Company Manager-only Job API; no eligibility rule or
+replacement mutation is recreated in the modal.
+
 Manager identity changes remount the bell. At widths below xl, Manager links
 use the scrollable second row to preserve space for account actions.
 AppFooter reuses its Candidate/public website

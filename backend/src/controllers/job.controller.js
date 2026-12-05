@@ -221,7 +221,8 @@ const listJobRecruiterOptionsHandler = async (request, response, next) => {
       { sorts: ["fullName"], defaultSort: "fullName" });
     const result = await listJobRecruiterOptions({ actorUser: request.auth.user,
       jobId: request.params.jobId, clientCompanyId: readClientCompanyId(request), options,
-      purpose: request.path.endsWith("assignment-options") ? "assignment" : "supporting" });
+      purpose: request.path.endsWith("primary-recovery-options") ? "primary-recovery"
+        : request.path.endsWith("assignment-options") ? "assignment" : "supporting" });
     return response.status(200).json(result);
   } catch (error) { return next(error); }
 };

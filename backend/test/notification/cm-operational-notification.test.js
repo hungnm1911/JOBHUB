@@ -310,4 +310,27 @@ describe("Company Manager operational Notification source obligations", () => {
     })).rejects.toThrow("outbox unavailable");
     expect((await User.findById(primary.user.id)).status).toBe("ACTIVE");
   });
+  it("offers only eligible Supporting Recruiters for DRAFT Primary recovery", async () => {
+    const { manager, primary, support } = await setup();
+    const draft = await Job.create({
+      companyId: manager.company._id,
+      createdByCompanyMemberId: primary.membership._id,
+      primaryRecruiterCompanyMemberId: primary.membership._id,
+      supportingRecruiterCompanyMemberIds: [support.membership._id],
+      status: "DRAFT",
+      title: "Confidential draft",
+      salary: { type: "NEGOTIABLE" },
+    });
+    const agent = createTestAgent();
+    const accessToken = await loginAndGetAccessToken(agent, {
+      email: manager.user.email,
+      password: DEFAULT_PASSWORD,
+    });
+    const path = `/api/jobs/${draft.id}/team/primary-recovery-options`;
+    expect((await agent.get(path).set("Authorization", `Bearer ${accessToken}`)).status).toBe(409);
+    await lockAccount({ targetUserId: primary.user.id, actorUserId: new mongoose.Types.ObjectId() });
+    const response = await agent.get(path).set("Authorization", `Bearer ${accessToken}`);
+    expect(response.status).toBe(200);
+    expect(response.body.recruiters.map((item) => item.companyMemberId)).toEqual([support.membership.id]);
+  });
 });

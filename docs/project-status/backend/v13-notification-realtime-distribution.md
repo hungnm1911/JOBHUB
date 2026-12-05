@@ -2,6 +2,12 @@
 
 ## Current project state
 
+2026-12-06: F13 adds a Company Manager-only Primary recovery option read for
+unfinished Jobs, including DRAFT/PENDING_APPROVAL. It returns eligible current
+Supporting Recruiters and leaves the existing replace-primary mutation as the
+single write owner. Focused backend verification passed; the frontend modal is
+being implemented separately.
+
 2026-12-05: F13 backend Primary recovery awareness is implemented. A Platform
 Admin ACTIVE→LOCKED/TERMINATED transition for a Recruiter with unfinished
 Primary Jobs atomically records one eligible same-Company Manager notification
@@ -240,6 +246,12 @@ Focused coverage in
 `test/notification/v13-slice12-offline-reconnect-resync.test.js` (6 tests).
 
 ## Verification status
+
+- F13 recovery options, 2026-12-06: focused CM Notification/Primary recovery
+  and V6 Primary replacement suites passed **2 files / 22 tests**. Backend
+  ESLint passed with 0 errors and 2 pre-existing warnings; architecture
+  verification passed ARCH-001–ARCH-019. Full backend gate was not run in
+  accordance with the user's focused-verification preference.
 
 - F13 backend, 2026-12-05: focused Admin lock/terminate, V10 Platform User
   lifecycle/automatic Unassign, V6 Primary replacement and CM Notification

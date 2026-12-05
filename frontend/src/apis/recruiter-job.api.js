@@ -27,6 +27,7 @@ async function remove(url) {
 const listRecruiterJobsApi = (params) => get('/jobs', params)
 // V10 F06: Primary-only projection with Application counts per managed Job.
 const listManagedJobsApi = (params) => get('/jobs/managed', params)
+const listPrimaryRecoveryJobsApi = () => get('/jobs/primary-recovery')
 const getRecruiterJobApi = (jobId) => get(toJobPath(jobId))
 const createDraftJobApi = (content) => post('/jobs', content)
 
@@ -55,6 +56,8 @@ const listSupportingOptionsApi = (jobId, params) =>
   get(`${toJobPath(jobId)}/team/supporting-options`, params)
 const listAssignmentOptionsApi = (jobId, params) =>
   get(`${toJobPath(jobId)}/assignment-options`, params)
+const listPrimaryRecoveryOptionsApi = (jobId, params) =>
+  get(`${toJobPath(jobId)}/team/primary-recovery-options`, params)
 const addSupportingRecruiterApi = (jobId, supportingRecruiterCompanyMemberId) =>
   post(`${toJobPath(jobId)}/team/supporting`, {
     supportingRecruiterCompanyMemberId,
@@ -78,7 +81,9 @@ export {
   getJobTeamApi,
   getRecruiterJobApi,
   listAssignmentOptionsApi,
+  listPrimaryRecoveryOptionsApi,
   listManagedJobsApi,
+  listPrimaryRecoveryJobsApi,
   listRecruiterJobsApi,
   listSupportingOptionsApi,
   removeSupportingRecruiterApi,

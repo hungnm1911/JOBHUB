@@ -80,6 +80,12 @@ const { default: AssignmentPanel } = await vite.ssrLoadModule(
 const { default: JobTeamTab } = await vite.ssrLoadModule(
   '/src/features/recruiter-workspace/components/JobTeamTab.jsx',
 )
+const { default: PrimaryRecoveryModal } = await vite.ssrLoadModule(
+  '/src/features/company-management/components/PrimaryRecoveryModal.jsx',
+)
+const { getCompanyManagerNotificationMeta } = await vite.ssrLoadModule(
+  '/src/features/company-management/notification-utils.js',
+)
 const { default: AppHeader } = await vite.ssrLoadModule(
   '/src/components/common/AppHeader.jsx',
 )
@@ -415,6 +421,45 @@ test('Manager replaces Primary with an eligible Supporting and explicit old-Prim
   assert.equal(button('Thay Primary'), undefined)
   assert.equal(button('Thêm người hỗ trợ'), undefined)
   assert.match(view.container.textContent, /Hà/)
+  await view.close()
+})
+
+test('Primary recovery notification opens current DRAFT Job list and reuses replacement with forced team departure', async () => {
+  const notice = {
+    _id: '000000000000000000000099',
+    type: 'RECRUITER_PRIMARY_RECOVERY_REQUIRED',
+    recruiterUserId: id,
+    content: 'Recruiter Huy không thể tiếp tục phụ trách 1 Job chưa kết thúc.',
+    createdAt: '2026-12-06T00:00:00Z',
+  }
+  assert.equal(
+    getCompanyManagerNotificationMeta(notice).to,
+    `/company/notifications?recovery=${notice._id}`,
+  )
+  mock({
+    [`/notifications/${notice._id}`]: { notification: notice },
+    '/jobs/primary-recovery': () => ({ jobs: writes.some((item) => item.url.endsWith('/replace-primary')) ? [] : [{
+      id,
+      title: null,
+      status: 'DRAFT',
+      primaryRecruiter: { userId: id, userStatus: 'TERMINATED' },
+    }] }),
+    [`/jobs/${id}/team/primary-recovery-options`]: {
+      recruiters: [{ companyMemberId: newMemberId, fullName: 'Hà', jobTitle: 'Recruiter' }],
+      pagination: page,
+    },
+  })
+  const view = await mount(PrimaryRecoveryModal, { notificationId: notice._id, onClose: () => {} })
+  assert.match(document.body.textContent, new RegExp(`Job nháp · ${id}`))
+  await click(button('Thay Primary'))
+  assert.ok(gets.some((item) => item.url === `/jobs/${id}/team/primary-recovery-options`))
+  await click(document.querySelector('input[name="new-primary"]'))
+  await click([...document.querySelectorAll('[role="alertdialog"] button')].at(-1))
+  assert.deepEqual(writes.at(-1).payload, {
+    newPrimaryCompanyMemberId: newMemberId,
+    keepOldPrimaryAsSupporting: false,
+  })
+  assert.match(document.body.textContent, /Không còn Job cần thay Primary/)
   await view.close()
 })
 

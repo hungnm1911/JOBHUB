@@ -2535,17 +2535,31 @@ const listJobRecruiterOptions = async ({ actorUser, jobId, clientCompanyId, opti
     throw new AppError(403, "Only Company Manager or current Primary Recruiter can view Recruiter options", { field: "role" });
   }
   const status = resolveEffectiveJobStatus(job);
-  if (purpose === "supporting" ? status !== JOB_STATUS.PUBLISHED :
+  if (purpose === "primary-recovery") {
+    const [unfinished, ineligible] = await Promise.all([
+      Job.exists(buildUnfinishedJobFilter({ _id: job._id, companyId: context.companyId })),
+      isPlatformIneligibleRecruiterRecovery({
+        companyId: context.companyId,
+        recruiterCompanyMemberId: job.primaryRecruiterCompanyMemberId,
+      }),
+    ]);
+    if (context.companyRole !== COMPANY_MEMBER_ROLE.COMPANY_MANAGER || !unfinished || !ineligible) {
+      throw new AppError(409, "Primary recovery options are unavailable for this Job", { field: "jobId" });
+    }
+  } else if (purpose === "supporting" ? status !== JOB_STATUS.PUBLISHED :
       ![JOB_STATUS.PUBLISHED, JOB_STATUS.CLOSED, JOB_STATUS.EXPIRED].includes(status)) {
     throw new AppError(409, "Job is not eligible for this operation", { field: "status", status });
   }
   const teamIds = [job.primaryRecruiterCompanyMemberId, ...(job.supportingRecruiterCompanyMemberIds ?? [])];
   const filter = { companyId: context.companyId, role: COMPANY_MEMBER_ROLE.RECRUITER,
-    status: COMPANY_MEMBER_STATUS.ACTIVE, _id: purpose === "assignment" ? { $in: teamIds } : { $nin: teamIds } };
+    status: COMPANY_MEMBER_STATUS.ACTIVE,
+    _id: purpose === "assignment" ? { $in: teamIds }
+      : purpose === "primary-recovery" ? { $in: job.supportingRecruiterCompanyMemberIds ?? [] }
+        : { $nin: teamIds } };
   const stages = [{ $match: filter }, { $lookup: { from: User.collection.name,
     localField: "userId", foreignField: "_id", pipeline: [{ $match: {
       role: USER_ROLE.COMPANY_STAFF, status: USER_STATUS.ACTIVE,
-      ...(purpose === "supporting" ? { mustChangePassword: false } : {}),
+      ...(purpose === "supporting" || purpose === "primary-recovery" ? { mustChangePassword: false } : {}),
     } }, { $project: { fullName: 1, avatarUrl: 1 } }], as: "user" } }, { $unwind: "$user" },
     ...(options?.q ? [{ $match: { $or: ["user.fullName", "jobTitle"].map((field) =>
       ({ [field]: { $regex: escapeRegex(options.q), $options: "i" } })) } }] : [])];

@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import {
   getJobTeamApi,
   listAssignmentOptionsApi,
+  listPrimaryRecoveryOptionsApi,
   removeSupportingRecruiterApi,
   replaceJobPrimaryApi,
 } from '@/apis/recruiter-job.api'
@@ -18,25 +19,29 @@ import AddSupportingDialog from './AddSupportingDialog'
 import ConfirmDialog from './ConfirmDialog'
 import Panel, { Avatar } from './Panel'
 
-const loadPrimaryOptions = ({ jobId, query }) =>
-  listAssignmentOptionsApi(jobId, query)
+const loadPrimaryOptions = ({ jobId, query, recovery }) =>
+  recovery
+    ? listPrimaryRecoveryOptionsApi(jobId, query)
+    : listAssignmentOptionsApi(jobId, query)
 
-function ReplacePrimaryDialog({ jobId, supporting, onClose, onDone }) {
+function ReplacePrimaryDialog({ jobId, supporting = [], onClose, onDone, recovery = false }) {
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState('')
-  const [keep, setKeep] = useState(true)
+  const [keep, setKeep] = useState(!recovery)
   const [busy, setBusy] = useState(false)
   const params = useMemo(
-    () => ({ jobId, query: { page, limit: 20 } }),
-    [jobId, page],
+    () => ({ jobId, query: { page, limit: 20 }, recovery }),
+    [jobId, page, recovery],
   )
   const { data, loading, refreshing, error, reload } = useResource(
     loadPrimaryOptions,
     params,
   )
-  const members = (data?.recruiters ?? []).filter((member) =>
-    supporting.some((item) => item.companyMemberId === member.companyMemberId),
-  )
+  const members = recovery
+    ? (data?.recruiters ?? [])
+    : (data?.recruiters ?? []).filter((member) =>
+        supporting.some((item) => item.companyMemberId === member.companyMemberId),
+      )
   const confirm = async () => {
     setBusy(true)
     try {
@@ -62,7 +67,9 @@ function ReplacePrimaryDialog({ jobId, supporting, onClose, onDone }) {
         !members.some((member) => member.companyMemberId === selected)
       }
       confirmLabel="Thay Primary"
-      description="Primary mới phải là Supporting hợp lệ của chính Job này."
+      description={recovery
+        ? 'Primary cũ đã mất điều kiện hoạt động và sẽ rời đội. Chọn Supporting hợp lệ của Job để thay thế.'
+        : 'Primary mới phải là Supporting hợp lệ của chính Job này.'}
       onCancel={onClose}
       onConfirm={confirm}
       open
@@ -108,7 +115,7 @@ function ReplacePrimaryDialog({ jobId, supporting, onClose, onDone }) {
           />
         </>
       )}
-      <label className="flex items-start gap-2 text-sm">
+      {!recovery && <label className="flex items-start gap-2 text-sm">
         <input
           checked={keep}
           className="mt-1"
@@ -116,7 +123,7 @@ function ReplacePrimaryDialog({ jobId, supporting, onClose, onDone }) {
           type="checkbox"
         />
         Giữ Primary cũ làm Supporting
-      </label>
+      </label>}
       <p className="text-sm text-muted-foreground">
         Nếu Primary cũ rời đội, hồ sơ chưa kết thúc đang giao cho họ sẽ về Chưa
         phân công. Không tự giao hồ sơ sang Primary mới.
@@ -296,3 +303,4 @@ function JobTeamTab({ job, isPrimary, isManager = false, onChanged }) {
 }
 
 export default JobTeamTab
+export { ReplacePrimaryDialog }

@@ -310,6 +310,8 @@ router.post(
 
 router.get("/:jobId/team/supporting-options", authenticateAccess,
   authorizeCompanyStaffBusinessAccess, listJobRecruiterOptionsHandler);
+router.get("/:jobId/team/primary-recovery-options", authenticateAccess,
+  authorizeCompanyManagerBusinessAccess, listJobRecruiterOptionsHandler);
 router.get("/:jobId/assignment-options", authenticateAccess,
   authorizeCompanyStaffBusinessAccess, listJobRecruiterOptionsHandler);
 

@@ -8,6 +8,7 @@ const CM_NOTIFICATION_LABELS = Object.freeze({
   [NOTIFICATION_TYPE.APPLICATION_UNASSIGNED]: 'Hồ sơ chưa phân công',
   [NOTIFICATION_TYPE.JOB_TEAM_CHANGED]: 'Thay đổi đội tuyển dụng',
   [NOTIFICATION_TYPE.RECRUITER_HANDOVER_COMPLETED]: 'Hoàn tất bàn giao',
+  [NOTIFICATION_TYPE.RECRUITER_PRIMARY_RECOVERY_REQUIRED]: 'Primary cần thay thế',
 })
 const CM_NOTIFICATION_TONES = Object.freeze({
   [NOTIFICATION_TYPE.JOB_SUBMITTED_FOR_APPROVAL]: 'warning',
@@ -17,6 +18,7 @@ const CM_NOTIFICATION_TONES = Object.freeze({
   [NOTIFICATION_TYPE.APPLICATION_UNASSIGNED]: 'warning',
   [NOTIFICATION_TYPE.JOB_TEAM_CHANGED]: 'team',
   [NOTIFICATION_TYPE.RECRUITER_HANDOVER_COMPLETED]: 'success',
+  [NOTIFICATION_TYPE.RECRUITER_PRIMARY_RECOVERY_REQUIRED]: 'warning',
 })
 function getCompanyManagerNotificationMeta(item) {
   const type = item.type
@@ -26,6 +28,12 @@ function getCompanyManagerNotificationMeta(item) {
     to: null,
     action: null,
   }
+  if (type === NOTIFICATION_TYPE.RECRUITER_PRIMARY_RECOVERY_REQUIRED)
+    return {
+      ...base,
+      to: `/company/notifications?recovery=${encodeURIComponent(item._id)}`,
+      action: 'Xem trách nhiệm cần xử lý',
+    }
   if (
     [
       NOTIFICATION_TYPE.RECRUITER_ACTIVATED,

@@ -16,6 +16,14 @@ async function getOwnUnreadNotificationCountApi() {
   return response.data
 }
 
+async function getOwnNotificationApi(notificationId) {
+  const response = await apiClient.get(
+    `/notifications/${encodeURIComponent(notificationId)}`,
+    AUTHENTICATED_REQUEST,
+  )
+  return response.data
+}
+
 async function openOwnNotificationApi(notificationId) {
   const response = await apiClient.post(
     `/notifications/${encodeURIComponent(notificationId)}/open`,
@@ -26,6 +34,7 @@ async function openOwnNotificationApi(notificationId) {
 }
 
 export {
+  getOwnNotificationApi,
   getOwnUnreadNotificationCountApi,
   listOwnNotificationsApi,
   openOwnNotificationApi,

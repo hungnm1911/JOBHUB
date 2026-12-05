@@ -175,6 +175,13 @@ CV preview/download, Conversation, Invitation or Interview mutations.
   expose DRAFT content. The inbox type `RECRUITER_PRIMARY_RECOVERY_REQUIRED`
   carries Company and Recruiter references and prompts this recovery flow;
   the existing replace-primary endpoint performs the actual mutation.
+- `GET /api/jobs/:jobId/team/primary-recovery-options` is available only to
+  the owning Company Manager while an unfinished Job has a Platform-ineligible
+  Primary. It returns paginated, eligible current Supporting Recruiters using
+  the existing option projection, including on DRAFT and PENDING_APPROVAL Jobs.
+  The read does not select a replacement or change the team. Recovery submits
+  `POST /api/jobs/:jobId/team/replace-primary` with
+  `keepOldPrimaryAsSupporting: false`; the mutation rechecks eligibility.
 - Manager Application list uses `GET /api/jobs/:jobId/applications`. Both legacy and
   paginated responses enforce canonical internal Job visibility before embedding
   Job content: a Manager receives 403 for DRAFT (V5 BR-37), even with no Applications. It displays
