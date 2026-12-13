@@ -393,8 +393,11 @@ AI-V04 F01 Slice 1 CV Evaluation (`src/evaluation/cv-evaluation.js`):
   supplies or changes scores.
 - Accepts empty review text and an empty improvement list. Specific CV item
   references are resolved from the existing source-aware career view; null
-  references retain section-level feedback. Invalid structured output fails
-  the request, while sparse evidence and low scores remain business results.
+  references retain section-level feedback. The provider schema requires all
+  improvement keys. AI Kit fills omitted `cvSourceId`, `suggestion`, and
+  `rewrite` with `null` before validating the item. Invalid structured output
+  after this normalization fails the request. Sparse evidence and low scores
+  remain business results.
 - Does not persist, edit CV content, apply to Jobs, or call another provider
   automatically.
 

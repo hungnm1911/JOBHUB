@@ -106,6 +106,38 @@ describe("AI-V04 F01 CV Evaluation", () => {
     expect(result.matchScore).toBe(92);
   });
 
+  it("fills omitted nullable improvement fields without losing feedback or scoring", async () => {
+    codexCall.mockResolvedValue(response(feedback({ cvImprovements: [
+      { section: "skills", comment: "Highlight verified skills", suggestion: "Add context" },
+      { section: "workExperiences", cvSourceId: "C1", comment: "Clarify the wording",
+        rewrite: "Built backend APIs with Node.js." },
+      { section: "projects", cvSourceId: null, comment: "Describe the project outcome",
+        suggestion: null },
+    ] })));
+
+    const result = await aiKit.evaluateCv({ jobNormalizationResult: ready(job),
+      cvNormalizationResult: ready(generatedCv) });
+
+    expect(codexCall).toHaveBeenCalledOnce();
+    const { instructions, text } = codexCall.mock.calls[0][0];
+    expect(text.format).toMatchObject({ type: "json_schema", name: "cv_evaluation", strict: true });
+    const itemSchema = text.format.schema.properties.cvImprovements.items;
+    expect(itemSchema.required).toEqual(["section", "cvSourceId", "comment", "suggestion", "rewrite"]);
+    expect(instructions).toContain(`Every cvImprovements item must include ${itemSchema.required.join(", ")}.`);
+    expect(instructions).toContain("Use JSON null for unavailable cvSourceId, suggestion, rewrite");
+    expect(result.matchScore).toBe(92);
+    expect(result.cvImprovements).toEqual([
+      { section: "skills", sourceReference: null, comment: "Highlight verified skills",
+        suggestion: "Add context", rewrite: null },
+      { section: "workExperiences",
+        sourceReference: { sourcePath: "/generatedContent/workExperiences/0",
+          fieldSourcePaths: { description: "/generatedContent/workExperiences/0/description" }, evidence: [] },
+        comment: "Clarify the wording", suggestion: null, rewrite: "Built backend APIs with Node.js." },
+      { section: "projects", sourceReference: null, comment: "Describe the project outcome",
+        suggestion: null, rewrite: null },
+    ]);
+  });
+
   it.each([
     ["Generated", generatedCv, "workExperiences", "/generatedContent/workExperiences/0"],
     ["Uploaded", uploadedCv, "projects", null],
@@ -432,8 +464,12 @@ describe("AI-V04 F01 CV Evaluation", () => {
       semanticScore: 0, evidenceState: "NO_EVIDENCE" }] }],
     ["invalid improvement source type", { cvImprovements: [{ section: "workExperiences",
       cvSourceId: 99, comment: "Invalid", suggestion: null, rewrite: null }] }],
-    ["missing improvement field", { cvImprovements: [{ section: "workExperiences",
-      cvSourceId: "C1", comment: "Invalid", suggestion: null }] }],
+    ["invalid improvement rewrite type", { cvImprovements: [{ section: "workExperiences",
+      cvSourceId: "C1", comment: "Invalid", suggestion: null, rewrite: [] }] }],
+    ["missing improvement comment", { cvImprovements: [{ section: "workExperiences",
+      cvSourceId: "C1", suggestion: null, rewrite: null }] }],
+    ["unexpected improvement field", { cvImprovements: [{ section: "workExperiences",
+      comment: "Invalid", replacement: "Unexpected field" }] }],
   ])("rejects %s without a low-score business result", async (_case, invalid) => {
     codexCall.mockResolvedValue(response(feedback(invalid)));
     await expect(aiKit.evaluateCv({ jobNormalizationResult: ready(job),
