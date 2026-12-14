@@ -4,6 +4,9 @@
 
 The evaluation prompt now prefers Vietnamese feedback and CV rewrites, with
 English only when the Job explicitly requires it.
+CV evaluation also recovers otherwise valid improvements when a provider
+omits a nullable field. The result includes explicit `null` values and
+the available feedback after one inference.
 
 AI-V04 F01 (BR-AI-01–07) is **implemented** in AI Kit and through the
 authenticated Candidate Backend HTTP entry. The use case prepares an authorized
@@ -29,8 +32,7 @@ checked against a live provider.
 No approved AI-V04 functional slice remains deferred. The recorded live cases do not
 establish repeatable semantic scores across inferences or provider-wide quality.
 The revised Uploaded CV timeouts have no live end-to-end verification.
-The V04 Backend full gate remains unrun; Product/Functional phase closure does
-not establish official engineering closure.
+A completed Backend full gate result remains pending for V04.
 
 ## Implementation record (slice detail)
 
@@ -43,6 +45,14 @@ not establish official engineering closure.
   preparation and calls AI Kit `evaluateCv`. Results remain runtime-only.
 
 ## Verification status
+
+- **2026-12-12 — Nullable improvement fields:** The regression reproduced
+  `INVALID_CV_EVALUATION` and HTTP 502 before the fix. After the fix, the
+  captured provider output replay returned all four improvements offline,
+  the focused AI Kit and Backend suites passed (34 and 11 tests), and
+  `cd ai-kit && npm run verify:agent` passed (539 tests). The Backend full
+  gate was stopped during its test stage at the user's request. Verification
+  used a simulated provider response.
 
 - **2026-11-22 — Language prompt guidance:** The focused AI Kit prompt suites
   passed (5 files, 152 tests). No full gate or live provider call was run per

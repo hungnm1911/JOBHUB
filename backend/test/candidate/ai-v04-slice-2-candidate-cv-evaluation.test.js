@@ -52,15 +52,14 @@ const providerResponse = (output) => ({
   output: [{ type: "message", role: "assistant", status: "completed",
     content: [{ type: "output_text", text: JSON.stringify(output) }] }],
 });
-const feedback = (overrides = {}) => ({
+const feedback = () => ({
   requirementGroups: [{ requirement: "Node.js", priority: "REQUIRED", semanticScore: 0,
     evidenceState: "NO_EVIDENCE", jobSourceIds: ["J0"], cvSourceIds: [] }],
   overallSummary: "Add verified evidence of Node.js work if available.",
   fieldReviews: { skills: "No evidence", category: "Aligned", experience: "Unknown",
     employmentType: "Unknown", workMode: "Unknown" },
-  cvImprovements: [{ section: "professionalSummary", cvSourceId: null,
-    comment: "No summary yet", suggestion: "Describe relevant verified work", rewrite: null }],
-  ...overrides,
+  cvImprovements: [{ section: "professionalSummary", comment: "No summary yet",
+    suggestion: "Describe relevant verified work" }],
 });
 
 const setup = async ({ jobStatus = JOB_STATUS.PUBLISHED,
@@ -134,7 +133,7 @@ describe("AI-V04 Slice 2 — Candidate CV Evaluation HTTP", () => {
   });
   afterAll(disconnectTestDatabase);
 
-  it("returns the complete runtime evaluation from an own private Generated Draft and persisted Job", async () => {
+  it("returns a complete evaluation for an own Generated Draft when the provider omits nullable fields", async () => {
     const { job, candidateCv, requestEvaluation } = await setup();
     const { aiKit } = await vi.importActual("../../src/services/ai-kit.service.js");
     evaluateSpy.mockImplementation(aiKit.evaluateCv);
