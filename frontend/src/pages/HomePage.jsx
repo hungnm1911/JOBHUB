@@ -98,7 +98,7 @@ function HomePage() {
         <DiscoveryJobsSection
           id={JOBS_SECTION_ID}
           onPageChange={(nextPage) => {
-            setSearchParams(nextPage > 1 ? { page: String(nextPage) } : {})
+            setSearchParams(nextPage > 1 ? { page: String(nextPage) } : {}, { preventScrollReset: true })
             scrollToJobs()
           }}
           page={page}

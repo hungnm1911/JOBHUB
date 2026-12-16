@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
@@ -11,9 +12,10 @@ import { ErrorState, ListSkeleton, Pager } from '@/components/common/ListStates'
 import useUnsavedChangesPrompt from '@/components/common/UnsavedChangesProvider/hooks/useUnsavedChangesPrompt'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/Input'
+import { SelectDropdown } from '@/components/ui/select-dropdown'
 import {
   ConfirmDialog,
-  JOB_STATUS_LABEL,
+  JobStatusBadge,
   useDebouncedValue,
   useResource,
 } from '@/features/recruiter-workspace/public'
@@ -129,7 +131,7 @@ function RecruiterHandover({ recruiterId }) {
         <h2 className="font-semibold">1. Chọn Primary thay thế</h2>
         <p className="text-sm text-muted-foreground">
           Mỗi Job chưa kết thúc phải có Primary mới. Job nháp chỉ hiển thị mã
-          định danh và trạng thái phục vụ bàn giao.
+          định danh và trạng thái, không hiển thị tiêu đề.
         </p>
         {data.primaryJobs.length === 0 ? (
           <p className="text-sm">
@@ -137,65 +139,68 @@ function RecruiterHandover({ recruiterId }) {
           </p>
         ) : (
           <>
-            <label className="block space-y-1 text-sm">
-              <span>
-                Tìm người thay thế theo tên, email, mã nhân viên hoặc chức danh
-              </span>
-              <Input
-                onChange={(e) => {
-                  setKeyword(e.target.value)
-                  setPage(1)
-                }}
-                type="search"
-                value={keyword}
-              />
+            <label className="block space-y-1.5 text-sm">
+              <span className="font-medium">Tìm người thay thế</span>
+              <div className="relative">
+                <Search
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted-foreground"
+                />
+                <Input
+                  className="pl-9"
+                  onChange={(e) => {
+                    setKeyword(e.target.value)
+                    setPage(1)
+                  }}
+                  placeholder="Tên, email, mã nhân viên hoặc chức danh…"
+                  type="search"
+                  value={keyword}
+                />
+              </div>
             </label>
-            {data.primaryJobs.map((job) => {
-              const selected = selections[job.jobId]
-              const options =
-                selected &&
-                !data.recruiters.some(
-                  (member) =>
-                    member.companyMemberId === selected.companyMemberId,
+            <ul className="space-y-4">
+              {data.primaryJobs.map((job) => {
+                const selected = selections[job.jobId]
+                const options =
+                  selected &&
+                  !data.recruiters.some(
+                    (member) =>
+                      member.companyMemberId === selected.companyMemberId,
+                  )
+                    ? [selected, ...data.recruiters]
+                    : data.recruiters
+                return (
+                  <li className="space-y-2 text-sm" key={job.jobId}>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <p className="min-w-0 font-medium break-words">
+                        {job.title || `Job ${job.jobId}`}
+                      </p>
+                      <JobStatusBadge status={job.status} />
+                    </div>
+                    <SelectDropdown
+                      ariaLabel={`Primary thay thế cho ${job.title || `Job ${job.jobId}`}`}
+                      disabled={busy || resource.refreshing}
+                      onChange={(value) => {
+                        const member = options.find(
+                          (item) => item.companyMemberId === value,
+                        )
+                        setSelections((current) => ({
+                          ...current,
+                          [job.jobId]: member,
+                        }))
+                      }}
+                      options={options.map((member) => ({
+                        value: member.companyMemberId,
+                        label: `${member.fullName} · ${member.jobTitle}`,
+                      }))}
+                      placeholder="Chọn Recruiter hợp lệ"
+                      searchPlaceholder="Lọc trong trang này..."
+                      value={selected?.companyMemberId ?? ''}
+                    />
+                  </li>
                 )
-                  ? [selected, ...data.recruiters]
-                  : data.recruiters
-              return (
-                <label
-                  className="block space-y-2 border-t pt-4 text-sm"
-                  key={job.jobId}
-                >
-                  <span className="block break-all">
-                    Job {job.jobId} · {JOB_STATUS_LABEL[job.status]}
-                  </span>
-                  <select
-                    aria-label={`Primary thay thế cho Job ${job.jobId}`}
-                    className="min-h-10 w-full rounded-md border bg-card px-3"
-                    disabled={busy || resource.refreshing}
-                    onChange={(e) => {
-                      const member = options.find(
-                        (item) => item.companyMemberId === e.target.value,
-                      )
-                      setSelections((current) => ({
-                        ...current,
-                        [job.jobId]: member,
-                      }))
-                    }}
-                    value={selected?.companyMemberId ?? ''}
-                  >
-                    <option value="">Chọn Recruiter hợp lệ</option>
-                    {options.map((member) => (
-                      <option
-                        key={member.companyMemberId}
-                        value={member.companyMemberId}
-                      >
-                        {member.fullName} · {member.jobTitle}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              )
-            })}
+              })}
+            </ul>
             {data.recruiters.length === 0 && (
               <p className="text-sm text-destructive">
                 Không có người phù hợp trong kết quả này. Nếu công ty không có

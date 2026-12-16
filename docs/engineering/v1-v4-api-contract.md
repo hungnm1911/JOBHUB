@@ -435,7 +435,7 @@ Response:
 
 ```text
 {
-  primaryJobs: [{ jobId, status }],
+  primaryJobs: [{ jobId, status, title? }],
   supportingJobCount,
   recruiters: [{ companyMemberId, fullName, jobTitle }],
   pagination: { page, limit, total, totalPages }
@@ -445,8 +445,9 @@ Response:
 `primaryJobs` is the complete unfinished Primary responsibility set, stable
 by Job ID; it is independent of replacement pagination/search. The unfinished
 Job predicates are the existing forced-transfer owners (DRAFT, PENDING_APPROVAL,
-and PUBLISHED before deadline). All Jobs expose only ID/status, never title or
-content. Replacements exclude the outgoing member and require same-Company
+and PUBLISHED before deadline). Every Job exposes ID/status; non-DRAFT Jobs
+also expose `title` (Company Manager may already read them per V5 BR-37). DRAFT
+Jobs omit `title`, and no Job exposes content. Replacements exclude the outgoing member and require same-Company
 Recruiter membership ACTIVE, User ACTIVE and mustChangePassword=false. Totals
 count eligible replacements before slicing. Empty/out-of-range pages return [].
 Missing/foreign/non-Recruiter target returns 404; malformed ID 400; target

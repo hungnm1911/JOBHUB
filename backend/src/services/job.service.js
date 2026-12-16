@@ -3545,7 +3545,7 @@ const findAllUnfinishedJobsAsPrimary = async ({
       now,
     ),
   )
-    .select("_id status applicationDeadline primaryRecruiterCompanyMemberId supportingRecruiterCompanyMemberIds companyId")
+    .select("_id status title applicationDeadline primaryRecruiterCompanyMemberId supportingRecruiterCompanyMemberIds companyId")
     .lean();
 };
 

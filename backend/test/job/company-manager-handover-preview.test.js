@@ -23,7 +23,7 @@ describe("Company Manager forced-transfer preview", () => {
   afterEach(clearDatabase);
   afterAll(disconnectTestDatabase);
 
-  it("projects only unfinished Primary identifiers, counts Supporting, and pages eligible same-Company replacements without writes", async () => {
+  it("projects unfinished Primary identifiers (titles only for non-DRAFT), counts Supporting, and pages eligible same-Company replacements without writes", async () => {
     const agent = createTestAgent();
     const manager = await createActiveCompanyManagerContext();
     const source = await createActiveRecruiterContext({ company: manager.company, email: "source@example.com", employeeCode: "SOURCE" });
@@ -34,7 +34,7 @@ describe("Company Manager forced-transfer preview", () => {
     const pending = await createActiveRecruiterContext({ company: manager.company, email: "pending@example.com", employeeCode: "PENDING" });
     pending.user.mustChangePassword = true; await pending.user.save();
     const draft = await jobFor(manager.company, source, JOB_STATUS.DRAFT);
-    const awaiting = await jobFor(manager.company, source, JOB_STATUS.PENDING_APPROVAL);
+    const awaiting = await jobFor(manager.company, source, JOB_STATUS.PENDING_APPROVAL, { title: "Submitted Backend Role" });
     await jobFor(manager.company, source, JOB_STATUS.PUBLISHED, { applicationDeadline: new Date("2020-01-01") });
     await jobFor(manager.company, source, JOB_STATUS.CLOSED);
     await jobFor(manager.company, replacement, JOB_STATUS.PUBLISHED, { supportingRecruiterCompanyMemberIds: [source.membership._id] });
@@ -45,7 +45,7 @@ describe("Company Manager forced-transfer preview", () => {
     expect(response.status).toBe(200);
     expect(response.body.primaryJobs).toEqual(expect.arrayContaining([
       { jobId: String(draft._id), status: JOB_STATUS.DRAFT },
-      { jobId: String(awaiting._id), status: JOB_STATUS.PENDING_APPROVAL },
+      { jobId: String(awaiting._id), status: JOB_STATUS.PENDING_APPROVAL, title: "Submitted Backend Role" },
     ]));
     expect(response.body.primaryJobs).toHaveLength(2);
     expect(response.body.supportingJobCount).toBe(1);

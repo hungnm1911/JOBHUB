@@ -346,7 +346,10 @@ test('handover requires every Primary replacement, posts User route + member tra
   const previewPath = `/company/recruiters/${id}/handover`
   mock({
     [previewPath]: {
-      primaryJobs: [{ jobId: 'draft-job-id', status: 'DRAFT' }],
+      primaryJobs: [
+        { jobId: 'draft-job-id', status: 'DRAFT' },
+        { jobId: 'open-job-id', status: 'PUBLISHED', title: 'Backend Developer' },
+      ],
       supportingJobCount: 1,
       recruiters: [
         { companyMemberId: newMemberId, fullName: 'Hà', jobTitle: 'Recruiter' },
@@ -360,11 +363,18 @@ test('handover requires every Primary replacement, posts User route + member tra
     `/company/recruiters/${id}/handover?intent=terminate`,
   )
   assert.equal(button('Bàn giao và chấm dứt').disabled, true)
-  const select = view.container.querySelector('select')
-  await act(async () => {
-    select.value = newMemberId
-    select.dispatchEvent(new window.Event('change', { bubbles: true }))
-  })
+  assert.match(view.container.textContent, /Backend Developer/)
+  const choose = async (label) => {
+    await click(view.container.querySelector(`button[aria-label="${label}"]`))
+    await click(
+      [...view.container.querySelectorAll('[role="option"]')].find((option) =>
+        option.textContent.includes('Hà · Recruiter'),
+      ),
+    )
+  }
+  await choose('Primary thay thế cho Job draft-job-id')
+  assert.equal(button('Bàn giao và chấm dứt').disabled, true)
+  await choose('Primary thay thế cho Backend Developer')
   assert.equal(button('Bàn giao và chấm dứt').disabled, false)
   await click(button('Bàn giao và chấm dứt'))
   assert.equal(writes.length, 0)
@@ -374,6 +384,7 @@ test('handover requires every Primary replacement, posts User route + member tra
   assert.deepEqual(writes[0].payload, {
     transfers: [
       { jobId: 'draft-job-id', replacementCompanyMemberId: newMemberId },
+      { jobId: 'open-job-id', replacementCompanyMemberId: newMemberId },
     ],
   })
   assert.match(view.container.textContent, /Một số bước có thể đã hoàn tất/)

@@ -819,7 +819,10 @@ Recruiter thay thế hợp lệ cùng Company bằng danh sách tìm kiếm/phâ
 Recruiter nguồn bị loại khỏi lựa chọn. Membership TERMINATED không còn bước
 bàn giao lifecycle.
 
-Projection này chỉ cung cấp `jobId` và `status`, kể cả với DRAFT; không cấp
+Projection này cung cấp `jobId` và `status` cho mọi Job. Với Job không phải
+DRAFT (`PENDING_APPROVAL`, `PUBLISHED`), projection cung cấp thêm `title`, vì
+Company Manager vốn được xem các Job này theo V5 BR-37 (sửa đổi được duyệt
+2026-12-16). Với DRAFT, projection chỉ cung cấp `jobId` và `status`; không cấp
 quyền đọc tiêu đề, nội dung hoặc sửa Job nháp. Không mở rộng Job list/detail
 visibility của V5. Preview không ghi dữ liệu, không giữ chỗ replacement và
 không bảo đảm mutation tiếp theo thành công. Lock/terminate vẫn dùng owner

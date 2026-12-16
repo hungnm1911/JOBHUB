@@ -339,6 +339,13 @@ and its injected AI Kit logger.
   activation links and asset provenance remain only in the ignored 0600 manifest.
   Reapplication preserves manual test progress. No SMTP messages were sent;
   delivery needs a real inbox rather than the fixture's reserved `.example` domain.
+- **2026-12-16 existing Company Manager fixture:** the development Company
+  Phạm Trung Kiên now has 25 Jobs, 9 Recruiters, 31 Applications and 7 own
+  Notifications (5 unread at provisioning). The additive fixture and manual
+  scenarios are in `work/company-manager-seed/extend-existing.mjs` and
+  `KIEN.md`; credentials/provenance stay in the ignored manifest. Existing
+  records and the Manager password were preserved. No SMTP, AI or file upload
+  was invoked; shared synthetic CV snapshot assets were not download-verified.
 
 ## Previously completed and verified baseline
 
@@ -356,6 +363,21 @@ and its injected AI Kit logger.
 - **Documented only:** repository-level and backend-specific agent contracts exist.
 
 ## Verification status
+
+- 2026-12-16 Phạm Trung Kiên fixture: `node --check`, scoped ESLint (zero
+  warnings/errors), operational dry-run,
+  transactional apply and final `--verify --public-dns` passed against Atlas
+  development. Final verification checked the documented Manager password,
+  Recruiter list, all four Manager Job status lists, all 15 new Job details
+  and teams, 12 Application lists/counts and Notification read-state/count APIs.
+  Temporary verification sessions were deleted. No Backend runtime source,
+  schema, production dependency or Frontend implementation changed for this
+  fixture; browser rendering and external delivery were not checked.
+  `npm.cmd run verify:agent` passed lint (zero errors/two existing warnings)
+  and ARCH-001–019. The broad test run was interrupted after recording six
+  AI-V01 Job normalization failures and five HTTP logging failures; the full
+  Backend gate did not pass. Its partial log is in the ignored private seed
+  manifest directory, `verify-backend-kien.log`.
 
 - 2026-11-30 An Phúc enrichment: operational dry-run, apply and final verify
   passed canonical model/local invariants, collision checks and transactional

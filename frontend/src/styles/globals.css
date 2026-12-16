@@ -273,7 +273,8 @@
 /* Company Manager: website navigation, task-first content and restrained surfaces. */
 .cm-workspace { overflow-wrap: anywhere; }
 .cm-workspace :is(input, select, textarea) { min-width: 0; max-width: 100%; }
-.cm-workspace :is(a, button, input, select, textarea):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
+/* The shared Input already draws its own border + ring on focus; stacking this outline on it overlaps adjacent labels. */
+.cm-workspace :is(a, button, input, select, textarea):not([data-slot="input"]):focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
 .cm-page-header h1 { font-size: 1.5rem; line-height: 1.35; font-weight: 650; letter-spacing: -.035em; }
 .cm-page-header > div p { max-width: 48rem; }
 .cm-workspace .admin-panel { border-radius: .75rem; }
