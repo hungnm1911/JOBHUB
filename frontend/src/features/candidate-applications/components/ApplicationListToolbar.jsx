@@ -16,10 +16,10 @@ function ApplicationListToolbar({
 }) {
   return (
     <section className="space-y-3 rounded-xl border bg-card p-3 sm:p-4">
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+      <div className="flex flex-wrap gap-1.5">
         <button
           className={cn(
-            'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+            'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
             status == null
               ? 'bg-primary text-primary-foreground'
               : 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
@@ -39,7 +39,7 @@ function ApplicationListToolbar({
             <button
               aria-pressed={status === tabStatus}
               className={cn(
-                'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+                'rounded-full px-2.5 py-1 text-xs font-medium transition-colors',
                 status === tabStatus
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
