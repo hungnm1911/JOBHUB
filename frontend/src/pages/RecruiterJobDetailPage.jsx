@@ -128,7 +128,7 @@ function JobDetail({ job, membershipId, onChanged }) {
           <JobOverviewTab isPrimary={isPrimary} job={job} onChanged={onChanged} />
         )}
         {active === 'pipeline' && <JobPipelineTab jobId={job.id} />}
-        {active === 'applications' && <JobApplicationsTab jobId={job.id} />}
+        {active === 'applications' && <JobApplicationsTab canAssign={isPrimary} job={job} membershipId={membershipId} />}
         {active === 'my-applications' && (
           <MyJobApplicationsPreview id="job-my-applications" job={job} />
         )}
