@@ -347,7 +347,7 @@ test('handover requires every Primary replacement, posts User route + member tra
   mock({
     [previewPath]: {
       primaryJobs: [
-        { jobId: 'draft-job-id', status: 'DRAFT' },
+        { jobId: 'draft-job-id', status: 'DRAFT', title: 'Thực tập sinh Frontend' },
         { jobId: 'open-job-id', status: 'PUBLISHED', title: 'Backend Developer' },
       ],
       supportingJobCount: 1,
@@ -367,12 +367,14 @@ test('handover requires every Primary replacement, posts User route + member tra
   const choose = async (label) => {
     await click(view.container.querySelector(`button[aria-label="${label}"]`))
     await click(
-      [...view.container.querySelectorAll('[role="option"]')].find((option) =>
+      [...document.querySelectorAll('[role="option"]')].find((option) =>
         option.textContent.includes('Hà · Recruiter'),
       ),
     )
   }
-  await choose('Primary thay thế cho Job draft-job-id')
+  assert.match(view.container.textContent, /Thực tập sinh Frontend/)
+  assert.doesNotMatch(view.container.textContent, /draft-job-id/)
+  await choose('Primary thay thế cho Thực tập sinh Frontend')
   assert.equal(button('Bàn giao và chấm dứt').disabled, true)
   await choose('Primary thay thế cho Backend Developer')
   assert.equal(button('Bàn giao và chấm dứt').disabled, false)

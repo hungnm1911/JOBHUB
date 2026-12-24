@@ -1,5 +1,6 @@
 import { ArrowUpRight, LoaderCircle, X } from 'lucide-react'
 import { useCallback, useEffect, useId, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 
 import { listOwnCandidateCvsApi } from '@/apis/candidate-cv.api'
@@ -71,7 +72,7 @@ function ApplyJobDialog({
     return () => document.removeEventListener('keydown', closeOnEscape)
   }, [handleClose, submitting])
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-hero/50 p-4 sm:items-center"
       onClick={() => {
@@ -189,7 +190,8 @@ function ApplyJobDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

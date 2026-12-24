@@ -12,7 +12,7 @@ function AlertDialogContent({ className, children, ...props }) {
       <AlertDialogPrimitive.Overlay className="fixed inset-0 z-[60] bg-hero/50 data-[state=open]:animate-in data-[state=closed]:animate-out" />
       <AlertDialogPrimitive.Content
         className={cn(
-          'fixed top-1/2 left-1/2 z-[60] grid w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg',
+          'fixed top-1/2 left-1/2 z-[60] grid w-[calc(100%-2rem)] max-w-lg min-w-0 -translate-x-1/2 -translate-y-1/2 gap-4 rounded-lg border bg-background p-6 shadow-lg [&>*]:min-w-0',
           className,
         )}
         data-slot="alert-dialog-content"

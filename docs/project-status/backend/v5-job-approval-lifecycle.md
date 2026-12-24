@@ -7,6 +7,10 @@
 V5 Slices 01–12 and the recorded acceptance corrections are implemented;
 Final Acceptance / regression closure passed across F01–F12.
 
+2026-12-24: BR-37 still hides DRAFT Jobs from Company Manager list, detail,
+content and edit. The V6 F05 handover preview may show a DRAFT `title` so the
+Manager can choose a replacement Primary.
+
 ## Deferred / not started
 
 - V5 Slices 01–12 cover F01–F12 including the F03/F12 DRAFT privacy and delete-authority correction, plus verified acceptance corrections for submit/edit stale validation, reassign/close effective-`PUBLISHED` and mutation-boundary deadline (`$$NOW`), public-eligibility owning-Company binding, and Product/Data/Engineering documentation alignment. Final Acceptance / regression closure passed; no V5 business slice remains.

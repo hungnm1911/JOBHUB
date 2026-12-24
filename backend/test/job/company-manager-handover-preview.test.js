@@ -15,6 +15,7 @@ const jobFor = (company, primary, status, extra = {}) => Job.create({
   companyId: company._id, createdByCompanyMemberId: primary.membership._id,
   primaryRecruiterCompanyMemberId: primary.membership._id,
   status, salary: { type: "NEGOTIABLE" }, title: "CONFIDENTIAL DRAFT CONTENT",
+  jobDescription: "SECRET DRAFT BODY",
   applicationDeadline: new Date(Date.now() + 86_400_000), ...extra,
 });
 
@@ -23,7 +24,7 @@ describe("Company Manager forced-transfer preview", () => {
   afterEach(clearDatabase);
   afterAll(disconnectTestDatabase);
 
-  it("projects unfinished Primary identifiers (titles only for non-DRAFT), counts Supporting, and pages eligible same-Company replacements without writes", async () => {
+  it("projects unfinished Primary identifiers and titles, including DRAFT titles, counts Supporting, and pages eligible same-Company replacements without writes", async () => {
     const agent = createTestAgent();
     const manager = await createActiveCompanyManagerContext();
     const source = await createActiveRecruiterContext({ company: manager.company, email: "source@example.com", employeeCode: "SOURCE" });
@@ -44,14 +45,14 @@ describe("Company Manager forced-transfer preview", () => {
     const response = await agent.get(`/api/company/recruiters/${source.user._id}/handover?limit=1&q=Eligible`).set("Authorization", `Bearer ${token}`);
     expect(response.status).toBe(200);
     expect(response.body.primaryJobs).toEqual(expect.arrayContaining([
-      { jobId: String(draft._id), status: JOB_STATUS.DRAFT },
+      { jobId: String(draft._id), status: JOB_STATUS.DRAFT, title: "CONFIDENTIAL DRAFT CONTENT" },
       { jobId: String(awaiting._id), status: JOB_STATUS.PENDING_APPROVAL, title: "Submitted Backend Role" },
     ]));
     expect(response.body.primaryJobs).toHaveLength(2);
     expect(response.body.supportingJobCount).toBe(1);
     expect(response.body.recruiters).toEqual([{ companyMemberId: String(replacement.membership._id), fullName: "Eligible Person", jobTitle: replacement.membership.jobTitle }]);
     expect(response.body.pagination).toEqual({ page: 1, limit: 1, total: 1, totalPages: 1 });
-    expect(JSON.stringify(response.body)).not.toMatch(/CONFIDENTIAL|password|token|email|companyId|applicationDeadline/);
+    expect(JSON.stringify(response.body)).not.toMatch(/SECRET DRAFT BODY|password|token|email|companyId|applicationDeadline/);
     expect(JSON.stringify(await Job.find().sort({ _id: 1 }).lean())).toBe(beforeJobs);
     expect(JSON.stringify(await CompanyMember.find().sort({ _id: 1 }).lean())).toBe(beforeMembers);
     const secondPage = await agent.get(`/api/company/recruiters/${source.user._id}/handover?page=2&limit=1`).set("Authorization", `Bearer ${token}`);

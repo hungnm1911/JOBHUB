@@ -137,7 +137,8 @@ function CandidateCv({ cvId, cv, backTo }) {
         />
         <div className="min-w-0">
           <PdfPreview
-            className="h-[calc(100svh-14rem)] min-h-128 rounded-xl shadow-2xs"
+            className="rounded-xl"
+            flow
             title="CV ứng viên"
             url={view.url}
             viewOnly

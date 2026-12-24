@@ -205,9 +205,10 @@ Company Manager được:
 * đóng Job đang `PUBLISHED`;
 * xóa hoàn toàn Job chưa từng được publish khi business rule cho phép.
 
-Company Manager không được xem Job `DRAFT`.
+Company Manager không được xem Job `DRAFT`, trừ tiêu đề trên bước xem trước
+bàn giao V6 F05.
 
-Company Manager không được xem hoặc hard-delete Job `DRAFT`.
+Company Manager không được xem nội dung hoặc hard-delete Job `DRAFT`.
 
 Company Manager không được chỉnh sửa nội dung tuyển dụng thay Recruiter.
 
@@ -551,7 +552,7 @@ Cho phép actor xem Job trong phạm vi Company và responsibility được V5 c
 Đối với Company Manager:
 
 1. Company Manager được xem Job thuộc Company mình khi Job đang ở `PENDING_APPROVAL`, `PUBLISHED`, `CLOSED` hoặc `EXPIRED`.
-2. Company Manager không được xem Job `DRAFT`.
+2. Company Manager không được xem Job `DRAFT`, trừ tiêu đề trên bước xem trước bàn giao V6 F05.
 3. Trong phạm vi Job được phép xem, Company Manager được xem nội dung, trạng thái, người tạo Job và Primary Recruiter hiện tại.
 
 ### Kết quả
@@ -1509,6 +1510,10 @@ Company Manager được xem Job thuộc Company mình khi Job đang ở một t
 * `EXPIRED`.
 
 Company Manager không được xem Job `DRAFT`.
+
+Ngoại lệ hẹp: bước xem trước bàn giao V6 F05 được cung cấp `title` của Job
+`DRAFT` để Company Manager chọn Primary thay thế. Ngoại lệ này không cấp quyền
+xem nội dung, danh sách, chi tiết hoặc sửa Job `DRAFT`.
 
 Đối với Job thuộc scope được phép xem, Company Manager được xem:
 

@@ -68,9 +68,9 @@ test('status and source dropdowns combine, while the default CV has its own sect
   assert.equal(otherSection.querySelectorAll('article').length, 3)
 
   await click(container.querySelector('button[aria-label="Lọc theo trạng thái"]'))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Đang dùng')))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Đang dùng')))
   await click(container.querySelector('button[aria-label="Lọc theo loại CV"]'))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('PDF tải lên')))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('PDF tải lên')))
   assert.deepEqual([...container.querySelectorAll('article')].map((card) => card.textContent.includes('CV PDF')), [true])
   assert.equal(container.querySelector('section[aria-labelledby="default-cv-heading"]'), null)
   assert.equal(container.querySelector('section[aria-labelledby="other-cvs-heading"]')?.querySelectorAll('article').length, 1)
@@ -107,13 +107,13 @@ test('visibility combines with status and source, and all resets every dropdown'
   const { container } = view
 
   await click(container.querySelector('button[aria-label="Lọc theo hiển thị"]'))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Riêng tư')))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Riêng tư')))
   assert.equal(container.querySelectorAll('article').length, 2)
 
   await click(container.querySelector('button[aria-label="Lọc theo trạng thái"]'))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Đang dùng')))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Đang dùng')))
   await click(container.querySelector('button[aria-label="Lọc theo loại CV"]'))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Tạo trên JOBHUB')))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes('Tạo trên JOBHUB')))
   assert.equal(container.querySelectorAll('article').length, 1)
   assert.match(container.querySelector('article').textContent, /CV tạo mới/)
 

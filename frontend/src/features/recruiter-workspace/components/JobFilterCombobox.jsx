@@ -1,7 +1,9 @@
 import { BriefcaseBusiness, Check, ChevronDown, LoaderCircle, Search, X } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { getRecruiterJobApi, listRecruiterJobsApi } from '@/apis/recruiter-job.api'
+import useAnchoredPanel from '@/components/ui/useAnchoredPanel'
 import { cn } from '@/lib/utils'
 import { JOB_STATUS } from '@/utils/constant'
 
@@ -22,12 +24,23 @@ const loadSelectedJobOrNull = (jobId) =>
 
 function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className }) {
   const containerRef = useRef(null)
+  const panelRef = useRef(null)
   const triggerRef = useRef(null)
   const inputRef = useRef(null)
   const listboxId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebouncedValue(query.trim())
+  const resolvePanelWidth = useCallback((anchorRect) => {
+    const minimum = window.innerWidth >= 640 ? 384 : 288
+    return Math.max(anchorRect.width, minimum)
+  }, [])
+  const panelBox = useAnchoredPanel({
+    open,
+    anchorRef: containerRef,
+    preferredMaxHeight: 360,
+    resolveWidth: resolvePanelWidth,
+  })
 
   const searchParams = useMemo(
     () => ({
@@ -97,7 +110,10 @@ function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className 
     if (!open) return undefined
 
     const closeOnOutsidePointer = (event) => {
-      if (!containerRef.current?.contains(event.target)) {
+      if (
+        !containerRef.current?.contains(event.target) &&
+        !panelRef.current?.contains(event.target)
+      ) {
         setOpen(false)
         setQuery('')
       }
@@ -119,8 +135,8 @@ function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className 
   }, [open])
 
   useEffect(() => {
-    if (open) inputRef.current?.focus()
-  }, [open])
+    if (open && panelBox) inputRef.current?.focus()
+  }, [open, panelBox])
 
   const selectJob = (nextId, nextTitle = '') => {
     onChange(nextId, nextTitle)
@@ -186,13 +202,24 @@ function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className 
         </button>
       )}
 
-      {open && (
+      {open && panelBox
+        ? createPortal(
         <div
-          className="absolute top-full left-0 z-50 mt-1.5 w-full min-w-72 overflow-hidden rounded-xl border bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-border/40 sm:w-96"
+          className="pointer-events-auto fixed z-[70] flex flex-col overflow-hidden rounded-xl border bg-popover p-2 text-popover-foreground shadow-lg ring-1 ring-border/40"
           id={listboxId}
+          onClick={(event) => event.stopPropagation()}
+          onPointerDown={(event) => event.stopPropagation()}
+          ref={panelRef}
           role="listbox"
+          style={{
+            top: panelBox.top,
+            bottom: panelBox.bottom,
+            left: panelBox.left,
+            width: panelBox.width,
+            maxHeight: panelBox.maxHeight,
+          }}
         >
-          <div className="mb-1.5">
+          <div className="mb-1.5 shrink-0">
             <div className="flex h-9 items-center gap-2 rounded-lg border bg-secondary/40 px-2.5 focus-within:border-ring focus-within:bg-background">
               {isSearching ? (
                 <LoaderCircle
@@ -221,7 +248,10 @@ function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className 
             </div>
           </div>
 
-          <ul className="max-h-72 space-y-0.5 overflow-y-auto overscroll-contain">
+          <ul
+            className="min-h-0 space-y-0.5 overflow-y-auto overscroll-contain"
+            style={{ maxHeight: Math.max(120, panelBox.maxHeight - 64) }}
+          >
             {!query.trim() && (
               <li>
                 <button
@@ -286,12 +316,14 @@ function JobFilterCombobox({ value = '', onChange, fallbackJobs = [], className 
           </ul>
 
           {totalServerJobs > PAGE_LIMIT && !query.trim() && (
-            <p className="mt-1.5 border-t px-2 pt-2 text-[11px] text-muted-foreground">
+            <p className="mt-1.5 shrink-0 border-t px-2 pt-2 text-[11px] text-muted-foreground">
               Hiển thị các Job gần nhất — gõ từ khóa để tìm trong toàn bộ danh sách Job.
             </p>
           )}
-        </div>
-      )}
+        </div>,
+        document.body,
+      )
+        : null}
     </div>
   )
 }

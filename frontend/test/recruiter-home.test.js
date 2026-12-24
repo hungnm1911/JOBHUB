@@ -85,7 +85,7 @@ test('changing Home scope resets paging and keeps the published restriction; pag
   try {
     assert.equal(view.requests.find(({ url }) => url === '/jobs').params.q, 'React')
     await click(view.container.querySelector('button[aria-label="Phạm vi Job"]'))
-    await click([...view.container.querySelectorAll('[role="option"]')].find((element) => element.textContent.includes('Tôi tham gia')))
+    await click([...document.querySelectorAll('[role="option"]')].find((element) => element.textContent.includes('Tôi tham gia')))
     const scopeQuery = view.requests.filter(({ url }) => url === '/jobs').at(-1).params
     assert.equal(scopeQuery.scope, 'MY_TEAM')
     assert.equal(scopeQuery.page, 1)

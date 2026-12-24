@@ -2,14 +2,14 @@
 
 ## Current project state
 
-2026-11-27 Company Manager workspace: the F05 read-only handover preview is
-implemented and Backend verified. `GET /api/company/recruiters/:recruiterId/handover`
-reuses the existing unfinished-Job predicates and Recruiter list aggregation;
-it exposes only Primary Job IDs/statuses, Supporting count and paginated eligible
-replacement summaries. General DRAFT content visibility and existing lifecycle
-mutations remain unchanged. API handoff is in the
+2026-12-24: the F05 handover preview now includes each unfinished Primary Job
+`title`, including `DRAFT`, so the Company Manager can choose a suitable
+replacement. `GET /api/company/recruiters/:recruiterId/handover` still reuses
+the unfinished-Job predicates and Recruiter list aggregation, and still returns
+Supporting count and paginated eligible replacements. DRAFT content, list,
+detail and edit access remain closed. API handoff is in the
 [V1–V4 contract](../../engineering/v1-v4-api-contract.md#company-manager-handover-preview--2026-11-27).
-Frontend scope and its separate gate limitation are recorded in
+Frontend scope is recorded in
 [Company Manager workspace](../frontend/company-manager-workspace.md).
 
 2026-11-26 Recruiter FE API read extension: Job-scoped eligible Supporting choices and minimal team display summaries are implemented; dedicated team-read policy is preserved. Focused verification and the common Backend gate now pass after the logging fix and list-read follow-up. The earlier accepted baseline below is retained. HTTP contract: [Recruiter API](../../engineering/recruiter-api-contract.md).
@@ -66,6 +66,13 @@ retain their existing contracts.
 
 ## Verification status
 
+- 2026-12-24 DRAFT title on handover: `npm test -- test/job/company-manager-handover-preview.test.js`
+  passed **2/2**. `npm run lint` and `npm run verify:architecture` passed
+  (ARCH-001–ARCH-019; 2 existing lint warnings). `npm run verify:agent` failed
+  **11** unrelated tests: AI-V01 fixtures use `applicationDeadline`
+  `2026-12-01`, already past on 2026-12-24, so close returns 409; error-logging
+  stacks no longer include the test file frame. Suite result: **2286 passed /
+  11 failed**.
 - 2026-11-27 handover preview: `npm test -- test/job/company-manager-handover-preview.test.js`
   passed **2/2** tests: tenant/role/target boundaries, immutable minimal DRAFT
   projection, unfinished/effective-expiration predicates, eligible replacement

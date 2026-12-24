@@ -25,6 +25,11 @@ import CompanyPageHeader from './CompanyPageHeader'
 
 import { companyErrorMessage } from '../utils'
 
+function handoverJobLabel(job) {
+  const title = typeof job.title === 'string' ? job.title.trim() : ''
+  return title || 'Chưa đặt tiêu đề'
+}
+
 function RecruiterHandover({ recruiterId }) {
   const [params] = useSearchParams()
   const terminating = params.get('intent') === 'terminate'
@@ -130,8 +135,8 @@ function RecruiterHandover({ recruiterId }) {
       <section className="space-y-4 rounded-xl border bg-card p-5">
         <h2 className="font-semibold">1. Chọn Primary thay thế</h2>
         <p className="text-sm text-muted-foreground">
-          Mỗi Job chưa kết thúc phải có Primary mới. Job nháp chỉ hiển thị mã
-          định danh và trạng thái, không hiển thị tiêu đề.
+          Mỗi Job chưa kết thúc phải có Primary mới, kể cả Job nháp. Chọn người
+          thay thế phù hợp với từng Job.
         </p>
         {data.primaryJobs.length === 0 ? (
           <p className="text-sm">
@@ -169,16 +174,17 @@ function RecruiterHandover({ recruiterId }) {
                   )
                     ? [selected, ...data.recruiters]
                     : data.recruiters
+                const jobLabel = handoverJobLabel(job)
                 return (
                   <li className="space-y-2 text-sm" key={job.jobId}>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <p className="min-w-0 font-medium break-words">
-                        {job.title || `Job ${job.jobId}`}
+                        {jobLabel}
                       </p>
                       <JobStatusBadge status={job.status} />
                     </div>
                     <SelectDropdown
-                      ariaLabel={`Primary thay thế cho ${job.title || `Job ${job.jobId}`}`}
+                      ariaLabel={`Primary thay thế cho ${jobLabel}`}
                       disabled={busy || resource.refreshing}
                       onChange={(value) => {
                         const member = options.find(

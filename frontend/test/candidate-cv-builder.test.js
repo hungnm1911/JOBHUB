@@ -107,7 +107,7 @@ async function input(element, value) {
 }
 async function select(container, id, label) {
   await click(container.querySelector(`#${id}`))
-  await click([...container.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes(label)))
+  await click([...document.querySelectorAll('[role="option"]')].find((option) => option.textContent.includes(label)))
 }
 
 test('restores a saved POSITION and experience after the metadata form remounts', async () => {

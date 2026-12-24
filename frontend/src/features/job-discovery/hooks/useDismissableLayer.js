@@ -1,13 +1,15 @@
 import { useEffect } from 'react'
 
-function useDismissableLayer(containerRef, open, onDismiss) {
+function useDismissableLayer(containerRef, open, onDismiss, panelRef) {
   useEffect(() => {
     if (!open) {
       return undefined
     }
 
     const dismissOnOutsidePointer = (event) => {
-      if (!containerRef.current?.contains(event.target)) {
+      const insideTrigger = containerRef.current?.contains(event.target)
+      const insidePanel = panelRef?.current?.contains(event.target)
+      if (!insideTrigger && !insidePanel) {
         onDismiss()
       }
     }
@@ -24,7 +26,7 @@ function useDismissableLayer(containerRef, open, onDismiss) {
       document.removeEventListener('pointerdown', dismissOnOutsidePointer)
       document.removeEventListener('keydown', dismissOnEscape)
     }
-  }, [containerRef, open, onDismiss])
+  }, [containerRef, open, onDismiss, panelRef])
 }
 
 export default useDismissableLayer

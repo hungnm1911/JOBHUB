@@ -43,10 +43,12 @@ CM presentation, with the existing inbox API and realtime owner.
   List rows show identity, employee metadata and readiness. Detail separates
   employee information from access controls. Creation includes contextual
   guidance without changing fields, validation or activation behavior.
-- `/:recruiterId/handover?intent=lock|terminate` retains unfinished Primary Job
-  IDs/statuses, Supporting count and mandatory eligible replacements. Two visual
-  sections explain replacement selection and access/Application consequences.
-  Conflict handling, partial-progress rereads, member IDs and confirmations remain.
+- `/:recruiterId/handover?intent=lock|terminate` shows unfinished Primary Job
+  titles, including DRAFT titles, plus status, Supporting count and mandatory
+  eligible replacements. A DRAFT without a title shows “Chưa đặt tiêu đề”.
+  DRAFT content, Job detail and edit stay unavailable. Two visual sections
+  explain replacement selection and access/Application consequences. Conflict
+  handling, partial-progress rereads, member IDs and confirmations remain.
 - `/company/profile` keeps the active CompanyProfileForm owner, immutable legal
   identity, image upload locking, rich text and unsaved-change protection.
   Contextual guidance sits beside the form on desktop and below it on mobile.
@@ -75,6 +77,11 @@ CM presentation, with the existing inbox API and realtime owner.
 
 ## Verification status
 
+- 2026-12-24 DRAFT title on handover: `yarn test:company-manager` passed
+  **25/25**. `yarn verify:agent` passed, including lint and production build;
+  the existing large-chunk warning remains. Browser check as Company Manager
+  on lock and terminate handover showed `[UI TEST] Bản nháp - Thực tập sinh
+  Frontend` with the Bản nháp badge. `/company/jobs` still omitted that DRAFT.
 - CM semantic color follow-up, 2026-11-30: `cd frontend &&
   NODE_OPTIONS=--no-experimental-global-navigator corepack yarn verify:agent`
   passed **179/179 tests**, ESLint and production build, exit 0. The existing

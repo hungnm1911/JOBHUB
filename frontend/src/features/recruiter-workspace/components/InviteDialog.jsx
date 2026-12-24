@@ -92,7 +92,7 @@ function InviteDialog({ cv, onClose }) {
       label: `${job.title} (hạn nộp ${formatDay(job.applicationDeadline)})`,
     }))
     list = (
-      <div className="space-y-1.5 text-sm font-medium">
+      <div className="min-w-0 space-y-1.5 text-sm font-medium">
         <span>Job ứng tuyển</span>
         <SelectDropdown
           ariaLabel="Job ứng tuyển"

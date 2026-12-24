@@ -5,7 +5,6 @@ import mongoose from "mongoose";
 import AUTH_TOKEN_TYPE from "../constants/auth-token-type.js";
 import COMPANY_MEMBER_ROLE from "../constants/company-member-role.js";
 import COMPANY_MEMBER_STATUS from "../constants/company-member-status.js";
-import JOB_STATUS from "../constants/job-status.js";
 import USER_ROLE from "../constants/user-role.js";
 import USER_STATUS from "../constants/user-status.js";
 import config from "../config/index.js";
@@ -456,8 +455,9 @@ const buildLifecycleTransferMap = (transfers = []) => {
 };
 
 // Read-only input to V6 forced transfer. Reuse the same unfinished-Job owners
-// as lifecycle completion. Non-DRAFT titles are already Manager-visible (V5
-// BR-37); never expose DRAFT title or content through this projection.
+// as lifecycle completion. Handover includes each unfinished Job title,
+// including DRAFT, so the Manager can choose a suitable replacement. Content
+// stays omitted, and this read does not grant DRAFT list, detail, or edit access.
 const getRecruiterHandover = async ({ managerUser, recruiterId, clientCompanyId, options }) => {
   const context = await resolveCompanyManagerRecruiterManagementContext({
     user: managerUser, clientCompanyId,
@@ -479,8 +479,9 @@ const getRecruiterHandover = async ({ managerUser, recruiterId, clientCompanyId,
   ]);
   return {
     primaryJobs: primaryJobs.map((job) => ({
-      jobId: String(job._id), status: job.status,
-      ...(job.status === JOB_STATUS.DRAFT ? {} : { title: job.title }),
+      jobId: String(job._id),
+      status: job.status,
+      title: job.title ?? null,
     }))
       .sort((left, right) => left.jobId.localeCompare(right.jobId)),
     supportingJobCount: supportingJobs.length,
