@@ -162,6 +162,7 @@ function ManagedJobCard({ item, locationLabel, onChanged }) {
   const applicationsId = useId()
   const hasApplications = item.applicationCount > 0
   const [open, setOpen] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('')
   const [adding, setAdding] = useState(false)
   const status = getEffectiveJobStatus(job)
   // The team can only change while the Job is recruiting.
@@ -289,22 +290,58 @@ function ManagedJobCard({ item, locationLabel, onChanged }) {
 
         {counts.length > 0 && (
           <ul aria-label="Hồ sơ theo trạng thái" className="flex flex-wrap gap-2">
-            {counts.map((pipelineStatus) => (
-              <li
+            <li>
+              <button
+                aria-controls={applicationsId}
+                aria-pressed={open && statusFilter === ''}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                  APPLICATION_STAGE_THEME[pipelineStatus]?.badge ??
-                    'border-border bg-secondary/45 text-muted-foreground',
+                  'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-secondary/45 px-2.5 py-0.5 text-xs font-medium text-foreground outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring',
+                  open && statusFilter === '' ? 'ring-2 ring-primary' : 'hover:shadow-sm',
                 )}
-                key={pipelineStatus}
+                onClick={() => {
+                  setStatusFilter('')
+                  setOpen(true)
+                }}
+                title="Hiện tất cả hồ sơ"
+                type="button"
               >
-                <StatusDot status={pipelineStatus} />
-                <span>{APPLICATION_STATUS_LABEL[pipelineStatus]}</span>
-                <span className="font-bold tabular-nums">
-                  {item.countsByStatus[pipelineStatus]}
-                </span>
-              </li>
-            ))}
+                <span>Tất cả</span>
+                <span className="font-bold tabular-nums">{item.applicationCount}</span>
+              </button>
+            </li>
+            {counts.map((pipelineStatus) => {
+              const active = open && statusFilter === pipelineStatus
+              return (
+                <li key={pipelineStatus}>
+                  <button
+                    aria-controls={applicationsId}
+                    aria-pressed={active}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium outline-none transition-shadow focus-visible:ring-2 focus-visible:ring-ring',
+                      APPLICATION_STAGE_THEME[pipelineStatus]?.badge ??
+                        'border-border bg-secondary/45 text-muted-foreground',
+                      active ? 'ring-2 ring-primary' : 'hover:shadow-sm',
+                    )}
+                    onClick={() => {
+                      if (active) {
+                        setStatusFilter('')
+                      } else {
+                        setStatusFilter(pipelineStatus)
+                        setOpen(true)
+                      }
+                    }}
+                    title={active ? 'Bỏ lọc' : `Lọc hồ sơ ${APPLICATION_STATUS_LABEL[pipelineStatus]}`}
+                    type="button"
+                  >
+                    <StatusDot status={pipelineStatus} />
+                    <span>{APPLICATION_STATUS_LABEL[pipelineStatus]}</span>
+                    <span className="font-bold tabular-nums">
+                      {item.countsByStatus[pipelineStatus]}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         )}
 
@@ -331,7 +368,12 @@ function ManagedJobCard({ item, locationLabel, onChanged }) {
           </div>
         )}
         {hasApplications && open && (
-          <JobApplicationsPreview id={applicationsId} job={job} onChanged={onChanged} />
+          <JobApplicationsPreview
+            id={applicationsId}
+            job={job}
+            onChanged={onChanged}
+            status={statusFilter}
+          />
         )}
         {adding && (
           <AddSupportingDialog

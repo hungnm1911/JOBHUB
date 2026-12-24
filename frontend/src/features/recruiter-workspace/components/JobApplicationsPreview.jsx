@@ -18,15 +18,21 @@ import { Avatar, SearchInput } from './Panel'
 
 const PREVIEW_LIMIT = 5
 
-const loadPreview = ({ jobId, q }) =>
-  listJobApplicationsApi(jobId, { page: 1, limit: PREVIEW_LIMIT, sort: '-createdAt', ...(q ? { q } : {}) })
+const loadPreview = ({ jobId, q, status }) =>
+  listJobApplicationsApi(jobId, {
+    page: 1,
+    limit: PREVIEW_LIMIT,
+    sort: '-createdAt',
+    ...(q ? { q } : {}),
+    ...(status ? { status } : {}),
+  })
 
 // Latest Applications of a Job the actor is Primary of, with assignment in place.
-function JobApplicationsPreview({ id, job, onChanged }) {
+function JobApplicationsPreview({ id, job, onChanged, status = '' }) {
   const membership = useAppSelector(selectMembership)
   const [keyword, setKeyword] = useState('')
   const q = useDebouncedValue(keyword.trim())
-  const params = useMemo(() => ({ jobId: job.id, q }), [job.id, q])
+  const params = useMemo(() => ({ jobId: job.id, q, status }), [job.id, q, status])
   const { data, loading, refreshing, error, reload } = useResource(loadPreview, params)
   const total = data?.pagination?.total ?? 0
   const [assigning, setAssigning] = useState(null)
@@ -37,7 +43,7 @@ function JobApplicationsPreview({ id, job, onChanged }) {
   else if (data.applications.length === 0) {
     content = (
       <p className="px-3 py-4 text-sm text-muted-foreground">
-        {q ? `Không có hồ sơ nào khớp “${q}”.` : 'Job này chưa có hồ sơ.'}
+        {q || status ? 'Không có hồ sơ nào khớp bộ lọc.' : 'Job này chưa có hồ sơ.'}
       </p>
     )
   } else {
@@ -95,7 +101,7 @@ function JobApplicationsPreview({ id, job, onChanged }) {
         {total > data.applications.length && (
           <Link
             className="flex items-center justify-center gap-1.5 border-t px-3 py-2.5 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
-            to={`/recruiter/jobs/${job.id}?tab=applications${q ? `&q=${encodeURIComponent(q)}` : ''}`}
+            to={`/recruiter/jobs/${job.id}?tab=applications${q ? `&q=${encodeURIComponent(q)}` : ''}${status ? `&status=${encodeURIComponent(status)}` : ''}`}
           >
             Xem tất cả {total} hồ sơ
             <ArrowRight aria-hidden="true" className="size-4" />
@@ -108,7 +114,7 @@ function JobApplicationsPreview({ id, job, onChanged }) {
   return (
     <section aria-label={`Hồ sơ của ${job.title || 'Job'}`} className="overflow-hidden rounded-xl border bg-secondary/35" id={id}>
       {/* Only Jobs with more Applications than the preview shows need a search. */}
-      {(keyword || total > PREVIEW_LIMIT) && (
+      {(keyword || status || total > PREVIEW_LIMIT) && (
         <div className="border-b bg-card/70 p-2.5">
           <SearchInput label="Tìm theo tên ứng viên" onChange={setKeyword} value={keyword} />
         </div>
